@@ -5343,6 +5343,8 @@ function appendLinkified(el, text) {
   });
 }
 
+const CHAT_GROUP_MS = 5 * 60 * 1000;
+
 function renderChatMessage({ from, name, text, image, ts, system }) {
   const list = $('chat-list');
   const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
@@ -5360,6 +5362,13 @@ function renderChatMessage({ from, name, text, image, ts, system }) {
 
   const li = document.createElement('li');
   li.className = 'chat-msg' + (from === selfId ? ' mine' : '');
+  // Aynı kişinin ard arda (arada sistem mesajı olmadan, 5 dk içinde) mesajları gruplanır: simge ve ad yalnız ilkinde.
+  const prev = list.lastElementChild;
+  li.dataset.name = name;
+  li.dataset.ts = ts;
+  if (prev?.classList.contains('chat-msg') && prev.dataset.name === name && ts - Number(prev.dataset.ts) < CHAT_GROUP_MS) {
+    li.classList.add('cont');
+  }
   const content = document.createElement('div');
   const who = document.createElement('span');
   who.className = 'who';
@@ -5377,6 +5386,7 @@ function renderChatMessage({ from, name, text, image, ts, system }) {
   }
   appendLinkified(body, text);
   content.append(who, when, body);
+  body.title = when.textContent; // gruplanan mesajda saat gizli; üstüne gelince görünür
   if (image) {
     const link = document.createElement('a');
     link.href = abs(image);

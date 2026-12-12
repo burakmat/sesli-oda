@@ -773,6 +773,11 @@ button.person:active:not(:disabled) { transform: none; }
 .chat-msg .when { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chat-msg .text { margin-top: 1px; white-space: pre-wrap; line-height: 1.45; }
 .chat-msg .text.big { font-size: 32px; line-height: 1.2; }
+/* Aynı kişinin ard arda mesajı: simge ve ad/saat gizli, üstteki mesaja yaklaşır (app.js CHAT_GROUP_MS) */
+.chat-msg.cont { margin-top: calc(var(--space-3) * -0.7); }
+.chat-msg.cont > .avatar { visibility: hidden; height: 0; }
+.chat-msg.cont .who, .chat-msg.cont .when { display: none; }
+.chat-msg.cont .text { margin-top: 0; }
 .chat-msg a { color: var(--accent); }
 .chat-msg .queue-add { justify-self: start; min-height: 28px; margin-top: 6px; padding: 0 10px 0 8px; font-size: 12px; font-weight: 600; gap: 4px; border-radius: var(--radius-pill); }
 .chat-msg .queue-add .ic { width: 14px; height: 14px; }
@@ -2021,6 +2026,7 @@ button.room-card.is-busy .room-go {
 .room-layout.cinema-chat .chat-msg .who { display: inline; font-size: 15px; color: #f0abfc; }
 .room-layout.cinema-chat .chat-msg.mine .who { color: #67e8f9; }
 .room-layout.cinema-chat .chat-msg .when { display: none; }
+.room-layout.cinema-chat .chat-msg.cont { margin-top: 0; }
 .room-layout.cinema-chat .chat-msg .text { display: inline; margin: 0; }
 .room-layout.cinema-chat .chat-msg .text.big { display: block; font-size: 26px; }
 .room-layout.cinema-chat .chat-msg a { color: #a5f3fc; }

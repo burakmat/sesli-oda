@@ -52,6 +52,51 @@ test('Yapboz saçma: hiçbir parça çerçevede değil, hepsi sınır içinde, h
   }
 });
 
+test('Yapboz saçma: parçalar üst üste binmez ve kendiliğinden yapışacak kadar yakın durmaz (her seviye, her oran)', () => {
+  for (const level of ['kolay', 'orta', 'zor']) {
+    for (const [w, h] of [[2400, 1600], [1600, 2400], [2400, 600], [1000, 1000]]) {
+      const { cols, rows } = Y.grid(level, w, h);
+      const p = { w, h, cols, rows, seed: 7 };
+      Y.scatter(p, Math.random);
+      const pw = w / cols, ph = h / rows;
+      for (let i = 0; i < p.x.length; i++) {
+        for (let j = i + 1; j < p.x.length; j++) {
+          const dx = Math.abs(p.x[i] - p.x[j]), dy = Math.abs(p.y[i] - p.y[j]);
+          assert.ok(!(dx < pw * 0.9 && dy < ph * 0.9), `${level} ${w}x${h}: ${i} ile ${j} üst üste`);
+          // yan yana (aynı satır/sütun) duranlar arasında yapışma toleransından fazla boşluk
+          if (dy < ph * 0.5) assert.ok(dx - pw > Y.SNAP * Math.min(pw, ph), `${level}: ${i}-${j} çok yakın`);
+          if (dx < pw * 0.5) assert.ok(dy - ph > Y.SNAP * Math.min(pw, ph), `${level}: ${i}-${j} çok yakın`);
+        }
+      }
+    }
+  }
+});
+
+test('Yapboz yerleştirme: başka parçanın üstüne bırakılan grup parça boyu adımlarla en yakın boş yere itilir', () => {
+  const p = make('kolay');
+  const { pw, ph } = { pw: p.w / p.cols, ph: p.h / p.rows };
+  // 5'i 9'un tam üstüne koy
+  p.x[5] = p.x[9] + 3; p.y[5] = p.y[9] - 2;
+  const before = [p.x[5], p.y[5]];
+  assert.equal(Y.place(p, 5), true);
+  const dx = p.x[5] - before[0], dy = p.y[5] - before[1];
+  assert.ok(dx % Math.round(pw) === 0 && dy % Math.round(ph) === 0, 'ızgara adımı');
+  assert.ok(Math.abs(dx) <= Math.round(pw) && Math.abs(dy) <= Math.round(ph), 'en yakın halka');
+  for (let j = 0; j < p.x.length; j++) {
+    if (j === 5) continue;
+    assert.ok(!(Math.abs(p.x[5] - p.x[j]) < pw * 0.9 && Math.abs(p.y[5] - p.y[j]) < ph * 0.9), `5 hâlâ ${j} ile üst üste`);
+  }
+  // Boş yerdeki grup yerinden oynamaz
+  assert.equal(Y.place(p, 5), false);
+  // Birleşmiş grup bütün olarak itilir, iç düzeni bozulmaz
+  const d = Y.home(p, 1).x - Y.home(p, 0).x;
+  p.x[0] = p.x[20]; p.y[0] = p.y[20];
+  p.x[1] = p.x[0] + d; p.y[1] = p.y[0]; p.g[1] = 0;
+  assert.equal(Y.place(p, 0), true);
+  assert.equal(p.x[1] - p.x[0], d);
+  assert.equal(p.y[1], p.y[0]);
+});
+
 test('Yapboz grup taşıma: göreli konum korunur, sınıra kırpılır, NaN reddedilir', () => {
   const p = make('kolay');
   // 0 ve 1'i elle birleştir
@@ -91,7 +136,8 @@ test('Yapboz yapışma: tolerans içindeki komşu birleşir ve hizalanır, dış
 test('Yapboz yapışma zinciri: bırakılan grup iki ayrı grubu birden yakalar', () => {
   const p = make('kolay');
   const d = Y.home(p, 1).x - Y.home(p, 0).x;
-  // 0 ve 2 yerinde, 1 aralarına bırakılıyor
+  // 0 ve 2 yerinde, 1 aralarına bırakılıyor (çerçevenin içinde: saçılma oraya parça koymaz, başka komşu yok)
+  p.x[0] = Math.round(p.w / 3); p.y[0] = Math.round(p.h / 3);
   p.x[2] = p.x[0] + 2 * d; p.y[2] = p.y[0];
   p.x[1] = p.x[0] + d + 3; p.y[1] = p.y[0] - 2;
   const g = Y.snap(p, 1, new Set());

@@ -179,12 +179,15 @@
   const size = () => ({ pw: cur.w / cur.cols, ph: cur.h / cur.rows });
 
   // Çıkıntılı kenar: A'dan B'ye, n normal yönünde (mutlak: yatay kenarda aşağı, dikeyde sağ) sign · L · t kadar.
-  // Şekil ortadan simetrik; iki komşu aynı eğriyi ters yönde çizer.
+  // Şekil ortadan simetrik; iki komşu aynı eğriyi ters yönde çizer. Klasik kancalı yapboz biçimi: dar boyun
+  // (kenarın %16'sı) ve ondan iki kat geniş, yuvarlak baş (%34); baş en çok kenarın %30'u kadar dışarı çıkar.
   const TAB = [
-    [0.34, 0, 0.40, 0.02, 0.38, 0.11],
-    [0.35, 0.22, 0.42, 0.28, 0.50, 0.28],
-    [0.58, 0.28, 0.65, 0.22, 0.62, 0.11],
-    [0.60, 0.02, 0.66, 0, 1, 0],
+    [0.30, 0, 0.44, 0.01, 0.42, 0.08],
+    [0.40, 0.13, 0.33, 0.14, 0.33, 0.20],
+    [0.33, 0.27, 0.42, 0.30, 0.50, 0.30],
+    [0.58, 0.30, 0.67, 0.27, 0.67, 0.20],
+    [0.67, 0.14, 0.60, 0.13, 0.58, 0.08],
+    [0.56, 0.01, 0.70, 0, 1, 0],
   ];
   function edge(path, ax, ay, bx, by, nx, ny, sign) {
     if (!sign) return path.lineTo(bx, by);
