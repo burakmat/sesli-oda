@@ -6025,12 +6025,78 @@ const xReady = new Promise((resolve) => {
 // X'in mp4 seçenekleri genelde ~0.3 / 0.8 / 2.2 / 10 Mbps (270p / 480p / 720p / 1080p).
 const X_MAX_BITRATE = { auto: 2500000, 2160: Infinity, 1440: Infinity, 1080: Infinity, 720: 2500000, 480: 1000000, 360: 1000000, 240: 400000, 144: 0 };
 
+// Yüklenen dosyalarda sunucu kaynağın görüntü türünü (codec) yazar: bu cihazın çözemediği (ör. HEVC desteği olmayan
+// tarayıcı, 10-bit H.264) kaynak atlanır; H.264 kopyalar her yerde oynar.
+const CODEC_TYPES = {
+  hevc: 'video/mp4; codecs="hvc1.1.6.L120.90"',
+  'hevc-10': 'video/mp4; codecs="hvc1.2.4.L120.90"',
+  av1: 'video/mp4; codecs="av01.0.08M.08"',
+  'av1-10': 'video/mp4; codecs="av01.0.08M.10"',
+  vp9: 'video/webm; codecs="vp9"',
+  'vp9-10': 'video/webm; codecs="vp09.02.10.10"',
+  vp8: 'video/webm; codecs="vp8"',
+};
+function canDecode(source) {
+  const codec = source.codec || '';
+  if (!codec || codec === 'h264' || codec === 'mpeg4') return true;
+  if (codec === 'h264-10') return false;
+  const type = CODEC_TYPES[codec];
+  return !type || Boolean(xVideo?.canPlayType(type));
+}
+
+// "Otomatik" kalitede yüklenen videolar için üst sınır: bu bağlantıda ölçülen hız ve sık donunca düşürülen sınır.
+// İlk yüklenen videoda kaynağın ilk 1 MB'ı indirilip hız ölçülür (tarayıcının kendi tahmini çok yanılıyor); ölçüm
+// bitene kadar ~720p kopya seçilir, sonra hıza uyan kaynağa kaldığı yerden geçilir. Yavaş internette 480p kopya.
+const SPEED_PROBE_BYTES = 1024 * 1024;
+const SPEED_START_CAP = 1500000;
+let fileAutoCap = Infinity;
+let measuredBps = null; // null: ölçülmedi; ölçülürken 'busy'
+function fileAutoMax() {
+  const speed = typeof measuredBps === 'number' ? measuredBps * 0.6 : SPEED_START_CAP;
+  return Math.min(fileAutoCap, speed);
+}
+async function measureSpeed(url) {
+  if (measuredBps !== null) return;
+  measuredBps = 'busy';
+  try {
+    const started = performance.now();
+    const res = await fetch(url, { headers: { range: `bytes=0-${SPEED_PROBE_BYTES - 1}` }, cache: 'no-store' });
+    const bytes = (await res.arrayBuffer()).byteLength;
+    const secs = (performance.now() - started) / 1000;
+    measuredBps = bytes >= 256 * 1024 ? (bytes * 8) / Math.max(secs, 0.05) : null;
+  } catch {
+    measuredBps = null;
+  }
+  if (typeof measuredBps === 'number') xPlayer.applySource();
+}
+
 function xSource(item) {
   const mode = $('audio-only').checked ? '144' : $('quality').value;
-  const max = X_MAX_BITRATE[mode] ?? X_MAX_BITRATE.auto;
-  const fit = item.sources.filter((s) => s.bitrate <= max);
+  let max = X_MAX_BITRATE[mode] ?? X_MAX_BITRATE.auto;
+  let list = item.sources;
+  if (item.videoId?.startsWith('f:')) {
+    const ok = list.filter(canDecode);
+    if (ok.length) list = ok;
+    if (mode === 'auto') {
+      max = Math.min(max, fileAutoMax());
+      if (measuredBps === null && list.length > 1) measureSpeed(list.at(-1).url);
+    }
+  }
+  const fit = list.filter((s) => s.bitrate <= max);
   // Mutlak adres: applySource xVideo.src ile karşılaştırır (yüklenen dosyaların adresi göreli gelir).
-  return new URL((fit.at(-1) || item.sources[0]).url, location.href).href;
+  return new URL((fit.at(-1) || list[0]).url, location.href).href;
+}
+
+// Otomatik kalitede yüklenen video sık donuyorsa bir alt kaynağa geçer; geçtiyse true.
+function stepDownFile() {
+  const cur = media?.current;
+  if (!cur?.videoId?.startsWith('f:') || $('quality').value !== 'auto' || !xVideo?.src) return false;
+  const list = cur.sources.filter(canDecode);
+  const at = list.findIndex((s) => new URL(s.url, location.href).href === xVideo.src);
+  if (at <= 0) return false;
+  fileAutoCap = list[at - 1].bitrate;
+  xPlayer.applySource();
+  return true;
 }
 
 const xPlayer = {
@@ -6164,6 +6230,7 @@ $('audio-only').onchange = () => {
   applyAudioOnly();
 };
 $('quality').onchange = () => {
+  fileAutoCap = Infinity; // elle seçilince donma yüzünden düşürülen sınır sıfırlanır
   try {
     localStorage.setItem('quality', $('quality').value);
   } catch {}
@@ -6380,6 +6447,11 @@ function trackBuffering(buffering) {
       reportedBuffering = true;
       socket.emit('video-state', 'buffering');
       freezes = freezes.filter((t) => Date.now() - t < 60000).concat(Date.now());
+      if (freezes.length >= 3 && stepDownFile()) {
+        freezes = [];
+        toast('Bağlantın yavaş; video daha düşük kaliteye geçti.');
+        return;
+      }
       if (freezes.length >= 3 && Number($('quality').value) > 240 && !$('audio-only').checked && !qualityHintShown) {
         qualityHintShown = true;
         toast('Videon sık donuyor. Ayarlardan "Sadece ses"i ya da düşük kaliteyi dene.');

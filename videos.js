@@ -19,10 +19,6 @@ const TTL = (Number(process.env.VIDEO_TTL_HOURS) || 72) * 3600 * 1000;
 const CHUNK = 8 * 1024 * 1024;
 const STALE_UPLOAD = 10 * 60 * 1000; // an upload with no chunk for this long is dropped
 const THUMB_MAX_BYTES = 200 * 1024;
-// A video above this bit rate (or larger than 1080p) also gets a 720p copy (~2.5 Mbps), made in the background
-// with ffmpeg; the player picks it on "auto" quality. The original keeps playing until the copy is ready.
-const LOW_IF_ABOVE = 4000000;
-const LOW_MAXRATE = 2500000;
 // Text subtitle tracks inside an upload (SRT, ASS, MP4 timed text) are converted to WebVTT next to the video; each
 // viewer picks a track (or none) and styles it in the browser. Picture subtitles (Blu-ray PGS, DVD) are not text and
 // are left out.
@@ -52,16 +48,14 @@ const SCAN = process.env.VIDEO_SCAN !== 'off';
 const ID_RE = /^[0-9a-f-]{36}$/;
 const files = new Map(); // id -> { id, title, size, type, createdAt, thumb, room, by, byKey }
 let onChange = () => {}; // (room) => void: a room's uploaded-video list changed
-let onTranscoded = () => {}; // (id) => void: the 720p copy of a video is ready
-const lowQueue = []; // ids waiting for a 720p copy, made one at a time
-let lowJob = null; // { id, child }
+let onTranscoded = () => {}; // (id) => void: a video's sources, thumbnail or subtitles changed (background work)
 const uploads = new Map(); // id -> { id, token, owner, size, type, title, received: Set, fd, touched }
 const checking = new Map(); // id -> size: complete uploads being inspected (still on disk as .part)
 let enabled = false;
 
 const filePath = (id, ext) => path.join(DIR, `${id}.${ext}`);
 const usedBytes = () =>
-  [...files.values()].reduce((sum, f) => sum + f.size + (f.lowSize || 0), 0) + [...uploads.values()].reduce((sum, u) => sum + u.size, 0) +
+  [...files.values()].reduce((sum, f) => sum + f.size + (f.variants || []).reduce((n, v) => n + (v.size || 0), 0), 0) + [...uploads.values()].reduce((sum, u) => sum + u.size, 0) +
   [...checking.values()].reduce((sum, n) => sum + n, 0);
 const chunkCount = (size) => Math.ceil(size / CHUNK);
 
@@ -69,8 +63,9 @@ async function removeFile(id) {
   const room = files.get(id)?.room;
   files.delete(id);
   if (room) onChange(room);
-  if (lowJob?.id === id) lowJob.child?.kill('SIGKILL');
-  const exts = ['vid', 'jpg', 'json', 'low', 'lowpart', ...Array.from({ length: SUBS_MAX }, (_, n) => `sub${n}`)];
+  if (job?.id === id) job.child?.kill('SIGKILL');
+  const exts = ['vid', 'mp4', 'jpg', 'json', 'low', 'v720', 'v480', 'mp4part', 'v720part', 'v480part', 'lowpart',
+    ...Array.from({ length: SUBS_MAX }, (_, n) => `sub${n}`)];
   await Promise.all(exts.map((ext) => fsp.rm(filePath(id, ext), { force: true })));
 }
 
@@ -89,32 +84,188 @@ function run(cmd, args, onSpawn) {
   });
 }
 
+// ---------- Background work on each upload (one file at a time) ----------
+// 1. subtitles: text tracks -> WebVTT (meta.subs);
+// 2. playable main file (meta.norm): browsers cannot play E-AC3/AC3/DTS/TrueHD audio and play H.264/HEVC only from
+//    MP4, so such files are rewritten as MP4 with the video copied as is and the audio converted to AAC stereo. The
+//    original is then removed (meta.main = 'mp4');
+// 3. thumbnail from a frame when the browser could not draw one (meta.thumb);
+// 4. smaller copies for slow connections and devices that cannot decode the original (meta.ladder): H.264/AAC
+//    720p (at most 1.8 Mbps) and 480p (at most 0.8 Mbps), made in one ffmpeg pass. The player picks by its quality
+//    setting and its connection; the original keeps playing until the copies are ready.
+const PLAYABLE_AUDIO = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac']);
+const RUNGS = [
+  { name: 'v720', height: 720, maxrate: 1800000, crf: 23, audio: 128 },
+  { name: 'v480', height: 480, maxrate: 800000, crf: 24, audio: 96 },
+];
+const VARIANT_RE = /^(v720|v480|low)$/; // "low": the single 720p copy of earlier versions
+const workQueue = [];
+let job = null; // { id, child }
+
+const mainPath = (meta) => filePath(meta.id, meta.main || 'vid');
+
+// ffmpeg at low priority (other services on the machine come first); the running one is killed if its file is removed.
+function ff(args) {
+  return run(FFMPEG, ['-nostdin', '-v', 'error', '-y', ...args], (child) => {
+    if (job) job.child = child;
+    try {
+      os.setPriority(child.pid, 15);
+    } catch {}
+  });
+}
+
 async function probe(file) {
-  const { code, out } = await run(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries',
-    'format=bit_rate,duration:stream=width,height', '-of', 'json', file]);
+  const { code, out } = await run(FFPROBE, ['-v', 'error', '-show_entries',
+    'format=bit_rate,duration:stream=index,codec_type,codec_name,width,height,pix_fmt:stream_disposition=default,attached_pic', '-of', 'json', file]);
   if (code === null) return { missing: true };
   try {
     const j = JSON.parse(out);
-    const v = j.streams?.[0];
-    return { bitrate: Number(j.format.bit_rate) || 0, duration: Number(j.format.duration) || 0, width: v?.width || 0, height: v?.height || 0 };
+    const streams = j.streams || [];
+    const video = streams.find((st) => st.codec_type === 'video' && !st.disposition?.attached_pic);
+    const audios = streams.filter((st) => st.codec_type === 'audio');
+    const audio = audios.find((st) => st.disposition?.default) || audios[0] || null;
+    return {
+      bitrate: Number(j.format.bit_rate) || 0,
+      duration: Number(j.format.duration) || 0,
+      width: video?.width || 0,
+      height: video?.height || 0,
+      // "-10": 10-bit (no browser plays 10-bit H.264; 10-bit HEVC needs Main10 support)
+      codec: video ? video.codec_name + (/10/.test(video.pix_fmt || '') ? '-10' : '') : '',
+      audio,
+    };
   } catch {
     return null;
   }
 }
 
-function ensureLow(id) {
+async function freeBytes() {
+  const st = await fsp.statfs(DIR).catch(() => null);
+  return st ? st.bavail * st.bsize : Infinity;
+}
+const roomFor = async (bytes) => usedBytes() + bytes <= TOTAL_BYTES && (await freeBytes()) - bytes >= DISK_RESERVE;
+
+function ensureWork(id) {
   const meta = files.get(id);
-  if (!meta || meta.low || meta.lowSkip || lowQueue.includes(id) || lowJob?.id === id) return;
-  lowQueue.push(id);
-  pumpLow();
+  if (!meta || (meta.subs && meta.norm && meta.thumbTried && meta.ladder)) return;
+  if (workQueue.includes(id) || job?.id === id) return;
+  workQueue.push(id);
+  pumpWork();
 }
 
-// Subtitle tracks: one file at a time, in the background (a Matroska film is read end to end).
-let subsChain = Promise.resolve();
-function ensureSubs(id) {
+async function pumpWork() {
+  if (job || !workQueue.length) return;
+  const id = workQueue.shift();
   const meta = files.get(id);
-  if (!meta || meta.subs) return;
-  subsChain = subsChain.then(() => extractSubs(id)).catch((err) => console.warn('altyazı', id, err.message));
+  if (!meta) return pumpWork();
+  job = { id, child: null };
+  const alive = () => files.get(id) === meta;
+  try {
+    if (!meta.subs) await extractSubs(id, meta);
+    if (alive() && !meta.norm) await normalize(id, meta);
+    if (alive() && !meta.thumbTried) await makeThumb(id, meta);
+    if (alive() && !meta.ladder) await ladder(id, meta);
+  } catch (err) {
+    console.warn('video işleme', id, err.message);
+  } finally {
+    job = null;
+    pumpWork();
+  }
+}
+
+async function normalize(id, meta) {
+  const info = await probe(mainPath(meta));
+  if (!info || info.missing) return; // no ffprobe here: left as it is, tried again on the next start
+  Object.assign(meta, { bitrate: info.bitrate, vcodec: info.codec, height: Math.min(info.width, info.height) || 0 });
+  const audioOk = !info.audio || PLAYABLE_AUDIO.has(info.audio.codec_name);
+  const mkvH26x = meta.type === 'video/webm' && /^(h264|hevc|mpeg4)/.test(info.codec);
+  if (audioOk && !mkvH26x) {
+    meta.norm = true;
+    return saveMeta(meta);
+  }
+  if (!(await roomFor(meta.size))) return; // tried again on the next start
+  const started = Date.now();
+  const res = await ff(['-i', mainPath(meta), '-map', '0:v:0', ...(info.audio ? ['-map', `0:${info.audio.index}`] : []),
+    '-c:v', 'copy', ...(info.codec.startsWith('hevc') ? ['-tag:v', 'hvc1'] : []),
+    ...(audioOk ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k', '-ac', '2']),
+    '-sn', '-dn', '-map_chapters', '-1', '-movflags', '+faststart', '-f', 'mp4', filePath(id, 'mp4part')]);
+  if (files.get(id) !== meta) return fsp.rm(filePath(id, 'mp4part'), { force: true });
+  if (res.code !== 0) {
+    console.warn('video dönüştürme', id, res.code, res.out.slice(-300));
+    await fsp.rm(filePath(id, 'mp4part'), { force: true });
+    meta.norm = true; // the original stays; not tried again
+    return saveMeta(meta);
+  }
+  await fsp.rename(filePath(id, 'mp4part'), filePath(id, 'mp4'));
+  const old = meta.main || 'vid';
+  const { size } = await fsp.stat(filePath(id, 'mp4'));
+  Object.assign(meta, { main: 'mp4', type: 'video/mp4', size, norm: true, bitrate: Math.round((size * 8) / Math.max(info.duration, 1)) });
+  await saveMeta(meta);
+  if (old !== 'mp4') await fsp.rm(filePath(id, old), { force: true });
+  console.log('video oynatılabilir yapıldı', id, `ses=${info.audio?.codec_name}`, `${Math.round((Date.now() - started) / 1000)} sn`);
+  onTranscoded(id);
+}
+
+async function makeThumb(id, meta) {
+  meta.thumbTried = true;
+  if (!meta.thumb) {
+    const info = await probe(mainPath(meta));
+    const at = info?.duration > 20 ? Math.min(info.duration * 0.1, 300) : 1;
+    const res = await ff(['-ss', String(at), '-i', mainPath(meta), '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '6', '-f', 'mjpeg', filePath(id, 'jpg')]);
+    const size = res.code === 0 ? await fsp.stat(filePath(id, 'jpg')).then((x) => x.size, () => 0) : 0;
+    if (size > 0 && size <= THUMB_MAX_BYTES) meta.thumb = true;
+    else await fsp.rm(filePath(id, 'jpg'), { force: true });
+  }
+  await saveMeta(meta);
+  if (meta.thumb) {
+    if (meta.room) onChange(meta.room);
+    onTranscoded(id);
+  }
+}
+
+// Landscape: height at most h; portrait: width at most h. Never upscaled; even sizes for x264.
+const scaleTo = (h) =>
+  `scale='trunc(if(gt(iw,ih),iw*min(1,${h}/ih),min(iw,${h}))/2)*2':'trunc(if(gt(iw,ih),min(ih,${h}),ih*min(1,${h}/iw))/2)*2'`;
+
+async function ladder(id, meta) {
+  const info = await probe(mainPath(meta));
+  if (!info || info.missing) return;
+  const short = Math.min(info.width, info.height);
+  const compat = info.codec !== 'h264'; // HEVC/AV1/VP9/10-bit: an H.264 copy plays everywhere
+  let rungs = RUNGS.filter((r) => (r.height === 720 ? short > 720 || info.bitrate > 2200000 || compat : short > 480 || info.bitrate > 1100000));
+  const estimate = (list) => Math.ceil((info.duration * list.reduce((sum, r) => sum + r.maxrate + r.audio * 1000, 0)) / 8);
+  if (rungs.length > 1 && !(await roomFor(estimate(rungs)))) rungs = rungs.slice(-1); // only 480p fits
+  if (!rungs.length) {
+    meta.ladder = true;
+    return saveMeta(meta);
+  }
+  if (!(await roomFor(estimate(rungs)))) return; // tried again on the next start
+  const started = Date.now();
+  const split = rungs.length > 1 ? `[0:v:0]split=${rungs.length}${rungs.map((_, i) => `[s${i}]`).join('')};` : '';
+  const graph = split + rungs.map((r, i) => `${rungs.length > 1 ? `[s${i}]` : '[0:v:0]'}${scaleTo(r.height)},format=yuv420p[o${i}]`).join(';');
+  const args = ['-i', mainPath(meta), '-filter_complex', graph];
+  const audioMap = info.audio ? ['-map', `0:${info.audio.index}`] : [];
+  rungs.forEach((r, i) => args.push('-map', `[o${i}]`, ...audioMap, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(r.crf),
+    '-maxrate', `${r.maxrate / 1000}k`, '-bufsize', `${(2 * r.maxrate) / 1000}k`, '-threads', '2',
+    '-c:a', 'aac', '-b:a', `${r.audio}k`, '-ac', '2', '-sn', '-dn', '-map_chapters', '-1', '-movflags', '+faststart', '-f', 'mp4', filePath(id, `${r.name}part`)));
+  const res = await ff(args);
+  const cleanup = () => Promise.all(rungs.map((r) => fsp.rm(filePath(id, `${r.name}part`), { force: true })));
+  if (files.get(id) !== meta) return cleanup();
+  if (res.code !== 0) {
+    console.warn('video küçültme', id, res.code, res.out.slice(-300));
+    await cleanup();
+    meta.ladder = true;
+    return saveMeta(meta);
+  }
+  const variants = [];
+  for (const r of rungs) {
+    await fsp.rename(filePath(id, `${r.name}part`), filePath(id, r.name));
+    const { size } = await fsp.stat(filePath(id, r.name));
+    variants.push({ name: r.name, height: Math.min(r.height, short), size, bitrate: Math.round((size * 8) / Math.max(info.duration, 1)) });
+  }
+  Object.assign(meta, { variants, ladder: true });
+  await saveMeta(meta);
+  console.log('video kopyaları hazır', id, variants.map((v) => `${v.name}:${Math.round(v.bitrate / 1000)}k`).join(' '), `${Math.round((Date.now() - started) / 60000)} dk`);
+  onTranscoded(id);
 }
 
 // "tur"/"eng" tags -> tr/en; other ISO codes are kept as they are; anything else is dropped.
@@ -129,10 +280,8 @@ function subLabel(stream, lang, n) {
   return LANG_NAMES[lang] || (lang ? lang.toUpperCase() : `Altyazı ${n + 1}`);
 }
 
-async function extractSubs(id) {
-  const meta = files.get(id);
-  if (!meta || meta.subs) return;
-  const src = filePath(id, 'vid');
+async function extractSubs(id, meta) {
+  const src = mainPath(meta);
   const { code, out } = await run(FFPROBE, ['-v', 'error', '-select_streams', 's', '-show_entries',
     'stream=index,codec_name:stream_tags=language,title', '-of', 'json', src]);
   if (code === null) return; // no ffprobe here
@@ -143,13 +292,9 @@ async function extractSubs(id) {
   const text = streams.filter((st) => TEXT_SUBS.has(st.codec_name) && Number.isInteger(st.index)).slice(0, SUBS_MAX);
   const subs = [];
   if (text.length) {
-    const args = ['-nostdin', '-v', 'error', '-y', '-i', src];
+    const args = ['-i', src];
     text.forEach((st, n) => args.push('-map', `0:${st.index}`, '-c:s', 'webvtt', '-f', 'webvtt', filePath(id, `sub${n}`)));
-    const res = await run(FFMPEG, args, (child) => {
-      try {
-        os.setPriority(child.pid, 15);
-      } catch {}
-    });
+    const res = await ff(args);
     if (files.get(id) !== meta) return;
     if (res.code !== 0) console.warn('altyazı', id, res.code, res.out.slice(-300));
     else {
@@ -170,57 +315,6 @@ async function extractSubs(id) {
   if (subs.length) onTranscoded(id);
 }
 
-async function pumpLow() {
-  if (lowJob || !lowQueue.length) return;
-  const id = lowQueue.shift();
-  const meta = files.get(id);
-  if (!meta) return pumpLow();
-  lowJob = { id, child: null };
-  try {
-    const info = await probe(filePath(id, 'vid'));
-    if (info?.missing) return; // no ffmpeg here: the original plays, nothing is recorded
-    if (!info || (info.bitrate <= LOW_IF_ABOVE && Math.min(info.width, info.height) <= 1080)) {
-      if (files.get(id) !== meta) return;
-      meta.lowSkip = true;
-      if (info) meta.bitrate = info.bitrate;
-      await saveMeta(meta);
-      return;
-    }
-    // Room for the copy: within the budget and leaving the disk reserve.
-    const estimate = Math.ceil((info.duration * (LOW_MAXRATE + 200000)) / 8);
-    const st = await fsp.statfs(DIR).catch(() => null);
-    if (usedBytes() + estimate > TOTAL_BYTES || (st && st.bavail * st.bsize - estimate < DISK_RESERVE)) return;
-    // Landscape: height at most 720; portrait: width at most 720. Never upscaled; even sizes for x264.
-    const scale = "scale='trunc(if(gt(iw,ih),iw*min(1,720/ih),min(iw,720))/2)*2':'trunc(if(gt(iw,ih),min(ih,720),ih*min(1,720/iw))/2)*2'";
-    const res = await run(FFMPEG, ['-nostdin', '-v', 'error', '-y', '-i', filePath(id, 'vid'), '-map', '0:v:0', '-map', '0:a:0?',
-      '-vf', scale, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', `${LOW_MAXRATE / 1000}k`, '-bufsize', `${(2 * LOW_MAXRATE) / 1000}k`,
-      '-pix_fmt', 'yuv420p', '-threads', '2', '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-movflags', '+faststart', '-f', 'mp4',
-      filePath(id, 'lowpart')], (child) => {
-      lowJob.child = child;
-      try {
-        os.setPriority(child.pid, 15); // other services on the machine come first
-      } catch {}
-    });
-    if (files.get(id) !== meta) return;
-    if (res.code !== 0) {
-      console.warn('video küçültme', id, res.code, res.out.slice(-300));
-      await fsp.rm(filePath(id, 'lowpart'), { force: true });
-      meta.lowSkip = true;
-      await saveMeta(meta);
-      return;
-    }
-    await fsp.rename(filePath(id, 'lowpart'), filePath(id, 'low'));
-    const { size } = await fsp.stat(filePath(id, 'low'));
-    Object.assign(meta, { low: true, lowSize: size, bitrate: info.bitrate, lowBitrate: Math.round((size * 8) / Math.max(info.duration, 1)) });
-    await saveMeta(meta);
-    onTranscoded(id);
-  } catch (err) {
-    console.warn('video küçültme', id, err.message);
-  } finally {
-    lowJob = null;
-    pumpLow();
-  }
-}
 
 async function init() {
   try {
@@ -240,16 +334,23 @@ async function init() {
   enabled = true;
   for (const name of await fsp.readdir(DIR)) {
     const [id, ext] = name.split('.');
-    if (ext === 'part' || ext === 'lowpart' || !ID_RE.test(id)) {
+    if (/part$/.test(ext || '') || !ID_RE.test(id)) {
       await fsp.rm(path.join(DIR, name), { force: true });
       continue;
     }
     if (ext !== 'json') continue;
     try {
       const meta = JSON.parse(await fsp.readFile(path.join(DIR, name), 'utf8'));
-      const { size } = await fsp.stat(filePath(id, 'vid'));
+      meta.id = id;
+      const { size } = await fsp.stat(mainPath(meta));
       if (size !== meta.size) throw new Error('size');
-      if (meta.low) meta.low = await fsp.stat(filePath(id, 'low')).then(() => true, () => false);
+      // Earlier versions: one 720p copy ("low"), or a note that none was needed under the old rule.
+      if (meta.low) Object.assign(meta, { ladder: true, variants: [{ name: 'low', height: 720, size: meta.lowSize || 0, bitrate: meta.lowBitrate || 2500000 }] });
+      for (const k of ['low', 'lowSkip', 'lowSize', 'lowBitrate']) delete meta[k];
+      if (Array.isArray(meta.variants)) {
+        const ok = await Promise.all(meta.variants.map((v) => fsp.stat(filePath(id, v.name)).then(() => true, () => false)));
+        meta.variants = meta.variants.filter((v, i) => ok[i] && VARIANT_RE.test(v.name));
+      }
       if (Array.isArray(meta.subs)) {
         const ok = await Promise.all(meta.subs.map((sub) => fsp.stat(filePath(id, `sub${sub.n}`)).then(() => true, () => false)));
         meta.subs = meta.subs.filter((_, i) => ok[i]);
@@ -265,10 +366,7 @@ async function init() {
     if (!files.has(id)) await fsp.rm(path.join(DIR, name), { force: true });
   }
   console.log(`Video klasörü: ${DIR} (${files.size} dosya)`);
-  for (const id of files.keys()) {
-    ensureLow(id);
-    ensureSubs(id);
-  }
+  for (const id of files.keys()) ensureWork(id);
 }
 
 // inUse: ids that a room still plays or has queued; they are kept past their time.
@@ -389,8 +487,7 @@ async function finish({ id, token, owner, thumb, room, by, byKey }) {
   }
   files.set(id, meta);
   if (room) onChange(room);
-  ensureLow(id);
-  ensureSubs(id);
+  ensureWork(id);
   return { meta };
 }
 
@@ -411,10 +508,12 @@ function serveHandler(req, res) {
   const [id, ext] = req.params.name.split('.');
   const meta = files.get(id);
   const sub = ext && SUB_EXT_RE.test(ext) && meta?.subs?.some((x) => `sub${x.n}` === ext);
-  if (!meta || (ext && !((ext === 'jpg' && meta.thumb) || (ext === 'low' && meta.low) || sub))) return res.status(404).end();
+  const variant = ext && VARIANT_RE.test(ext) && meta?.variants?.some((v) => v.name === ext);
+  const main = !ext || (ext === 'mp4' && meta?.main === 'mp4');
+  if (!meta || !(main || (ext === 'jpg' && meta.thumb) || variant || sub)) return res.status(404).end();
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' });
-  res.type(ext === 'jpg' ? 'image/jpeg' : ext === 'low' ? 'video/mp4' : sub ? 'text/vtt; charset=utf-8' : meta.type);
-  res.sendFile(filePath(id, ext || 'vid'), { cacheControl: false, lastModified: false }, (err) => {
+  res.type(ext === 'jpg' ? 'image/jpeg' : variant ? 'video/mp4' : sub ? 'text/vtt; charset=utf-8' : meta.type);
+  res.sendFile(main ? mainPath(meta) : filePath(id, ext), { cacheControl: false, lastModified: false }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
 }
@@ -426,10 +525,17 @@ function item(id) {
   return {
     title: meta.title,
     thumb: meta.thumb ? `/video-file/${id}.jpg` : null,
-    // Low to high; the player picks by its quality setting (auto: the 720p copy when there is one).
-    sources: meta.low
-      ? [{ url: `/video-file/${id}.low`, bitrate: meta.lowBitrate || LOW_MAXRATE }, { url: `/video-file/${id}`, bitrate: meta.bitrate || 1e9 }]
-      : [{ url: `/video-file/${id}`, bitrate: 0 }],
+    // Low to high; the player picks by its quality setting, its connection and what it can decode (codec).
+    // The main file's URL changes when it is rewritten as MP4, so players switch to it.
+    sources: [
+      ...(meta.variants || []).map((v) => ({ url: `/video-file/${id}.${v.name}`, bitrate: v.bitrate, height: v.height, codec: 'h264' })),
+      {
+        url: meta.main === 'mp4' ? `/video-file/${id}.mp4` : `/video-file/${id}`,
+        bitrate: meta.variants?.length ? meta.bitrate || 1e9 : 0,
+        height: meta.height || 0,
+        codec: meta.vcodec || '',
+      },
+    ].sort((a, b) => a.bitrate - b.bitrate),
     // Text subtitle tracks (WebVTT); each viewer picks one in the browser.
     subtitles: (meta.subs || []).map((x) => ({ url: `/video-file/${id}.sub${x.n}`, lang: x.lang, label: x.label })),
   };

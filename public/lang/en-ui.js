@@ -932,6 +932,7 @@ I18N.add({
   "Dosya hazırlanıyor…": "Preparing the file…",
   "Sıraya ekleniyor…": "Adding to the queue…",
   "Dosya inceleniyor…": "Checking the file…",
+  "Bağlantın yavaş; video daha düşük kaliteye geçti.": "Your connection is slow; the video switched to a lower quality.",
   // Altyazı (yüklenen videolar)
   "Altyazı": "Subtitles",
   "Kapalı": "Off",
