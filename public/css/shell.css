@@ -887,6 +887,40 @@ button.send .ic { width: 18px; height: 18px; margin-left: -2px; }
 .speed-opt { height: 36px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .speed-opt[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 button.ctl.speed-btn { width: auto; min-width: 40px; padding: 0 8px; }
+button.ctl.sub-btn { width: auto; min-width: 40px; padding: 0 8px; font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+button.ctl.sub-btn[aria-pressed="true"] { color: var(--accent); }
+.sub-pop { width: min(280px, calc(100vw - 32px)); padding: var(--space-3); }
+.sub-pop:popover-open { display: grid; gap: 10px; }
+.sub-pop p { margin: 0; }
+.sub-pop .field-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text); }
+.sub-pop select { max-width: 160px; }
+.sub-colors { display: flex; align-items: center; gap: 6px; }
+.sub-colors button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--border); background: var(--c); cursor: pointer; }
+.sub-colors button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.sub-colors input[type="color"] { width: 28px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+/* Altyazı katmanı: videonun üstünde, tıklamaları engellemez. Boyut oynatıcı yüksekliğine göre (app.js --sub-size). */
+.sub-overlay {
+  position: absolute;
+  inset: auto 4% var(--sub-bottom, 7%) 4%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.sub-overlay[data-pos="top"] { inset: 5% 4% auto 4%; }
+.sub-text {
+  max-width: 100%;
+  font-size: var(--sub-size, 22px);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--sub-color, #fff);
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sub-text:empty { display: none; }
+.sub-text span { padding: .08em .35em; border-radius: .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; background: var(--sub-bg, transparent); }
+.sub-overlay[data-bg="none"] .sub-text { text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000; }
 .speed-label { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .sfx-pop { width: min(340px, calc(100vw - 32px)); padding: var(--space-3); }

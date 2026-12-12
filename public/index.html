@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=videoscan1"></script>
+  <script src="/i18n.js?v=altyazi1"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=177">
+  <link rel="stylesheet" href="/css/shell.css?v=178">
   <link rel="stylesheet" href="/css/games.css?v=kodadi3d4">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
@@ -502,6 +502,44 @@
       <div id="speed-list" class="speed-list"></div>
       <p class="muted small">Odadaki herkes aynı hızda izler. Yeni video normal hızla başlar.</p>
     </div>
+    <div id="sub-pop" class="pop sub-pop" popover>
+      <h2 class="pop-title">Altyazı</h2>
+      <label class="field-inline">Dil
+        <select id="sub-lang"><option value="off">Kapalı</option></select>
+      </label>
+      <label class="field-inline">Boyut
+        <select id="sub-size">
+          <option value="s">Küçük</option>
+          <option value="m">Orta</option>
+          <option value="l">Büyük</option>
+          <option value="xl">Çok büyük</option>
+        </select>
+      </label>
+      <div class="field-inline">Renk
+        <span class="sub-colors" id="sub-colors">
+          <button type="button" data-color="#ffffff" aria-label="Beyaz"></button>
+          <button type="button" data-color="#ffe14d" aria-label="Sarı"></button>
+          <button type="button" data-color="#7df9ff" aria-label="Açık mavi"></button>
+          <button type="button" data-color="#9dff8a" aria-label="Yeşil"></button>
+          <input id="sub-color" type="color" value="#ffffff" aria-label="Başka renk">
+        </span>
+      </div>
+      <label class="field-inline">Arka plan
+        <select id="sub-bg">
+          <option value="none">Yok (gölgeli yazı)</option>
+          <option value="half">Yarı saydam</option>
+          <option value="full">Siyah</option>
+        </select>
+      </label>
+      <label class="field-inline">Konum
+        <select id="sub-pos">
+          <option value="bottom">Altta</option>
+          <option value="high">Biraz yukarıda</option>
+          <option value="top">Üstte</option>
+        </select>
+      </label>
+      <p id="sub-preview-note" class="muted small">Ayarlar yalnız sende geçerli; herkes kendi dilini ve görünümünü seçer.</p>
+    </div>
     <div id="sfx-pop" class="pop sfx-pop" popover>
       <p id="sfx-locked" class="notice notice-danger sfx-locked" role="status" hidden>Susturuldun; susturman kalkana kadar ses efekti çalamaz ve yükleyemezsin.</p>
       <div id="sfx" class="sfx" aria-label="Ses efektleri"></div>
@@ -541,6 +579,8 @@
           <div id="player"></div>
           <!-- X videoları: referer gönderilmeyen ayrı bir çerçevede oynar (X başka sitelerden gelen isteği reddediyor) -->
           <iframe id="x-frame" title="X videosu" hidden></iframe>
+          <!-- Yüklenen videonun altyazısı: herkes kendi seçtiği dili ve görünümü görür -->
+          <div id="sub-overlay" class="sub-overlay" aria-hidden="true" hidden><div id="sub-text" class="sub-text"></div></div>
           <!-- YouTube'un kendi tıklamalarını engeller; kontrol bizim butonlarda -->
           <div class="player-shield"></div>
           <div id="player-empty" class="player-empty">
@@ -573,6 +613,8 @@
             <button id="next" class="ctl" title="Sonraki" aria-label="Sonraki"><svg class="ic"><use href="#i-skip"></use></svg></button>
             <button id="loop" class="ctl" title="Bu videoyu tekrarla" aria-label="Bu videoyu tekrarla" aria-pressed="false"><svg class="ic"><use href="#i-repeat"></use></svg></button>
             <button id="speed-btn" class="ctl speed-btn" popovertarget="speed-pop" title="Oynatma hızı (odadaki herkes için)" aria-label="Oynatma hızı" aria-pressed="false" disabled><span class="speed-label">1x</span></button>
+            <!-- Yüklenen videoda altyazı varsa görünür; seçim ve görünüm yalnız sende (public/app.js, Altyazı) -->
+            <button id="sub-btn" class="ctl sub-btn" popovertarget="sub-pop" title="Altyazı (sadece sende)" aria-label="Altyazı" aria-pressed="false" hidden><span class="sub-label">CC</span></button>
             <div class="seek-row">
               <span id="time-cur" class="time">0:00</span>
               <input id="seek" class="range" type="range" min="0" max="0" step="0.1" value="0" aria-label="Konum">
@@ -1775,7 +1817,7 @@
   <script src="/theme.js?v=cinechat1"></script>
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
-  <script src="/app.js?v=videoscan1"></script>
+  <script src="/app.js?v=altyazi1"></script>
   <script src="/hedef.js?v=i18n"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>

@@ -18,7 +18,7 @@ iki oda birleşince 20 kişi (her odadan 10). Site yöneticisi bu sayıya girmez
   başka bir uygulama kullanıyor) not nedenini söyler; "Tekrar dene" ile ya da cihaz geri gelince mikrofon odadan
   çıkmadan yeniden bağlanır.
 - Herkeste aynı anda oynayan YouTube; site içi arama ve oynatma geçmişi
-- Bilgisayardan video yükleme: dosya (mp4, mov, webm, mkv; en çok 4 GB) sunucuya yüklenir, sunucu oynatılmadan önce inceler (kapsayıcı yapısı, akışlar, kısa çözme denemesi; içine başka veri gizlenmiş ya da bozuk dosya reddedilir), sıraya eklenir ve
+- Bilgisayardan video yükleme: dosya (mp4, mov, webm, mkv; en çok 4 GB) sunucuya yüklenir; içindeki yazı altyazıları (SRT/ASS/MP4, ör. Türkçe ve İngilizce) WebVTT'ye çevrilir, herkes CC düğmesinden kendi dilini, yazı boyutunu, rengini, arka planını ve konumunu seçer (yalnız kendisinde), sunucu oynatılmadan önce inceler (kapsayıcı yapısı, akışlar, kısa çözme denemesi; içine başka veri gizlenmiş ya da bozuk dosya reddedilir), sıraya eklenir ve
   herkeste aynı anda oynar. Odaya yüklenen videolar Sıra sekmesinde listelenir, oradan yeniden eklenebilir; 3 gün sonra silinir (çalarken ya da sıradayken silinmez).
 - Yazılı sohbet, emoji seçici
 - Ses efektleri; herkes kendi efektini de yükleyebilir
