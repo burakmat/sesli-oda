@@ -931,6 +931,7 @@ I18N.add({
   "Yukarıya bir YouTube ya da X linki yapıştır ya da bilgisayarından video yükle.": "Paste a YouTube or X link above, or upload a video from your computer.",
   "Dosya hazırlanıyor…": "Preparing the file…",
   "Sıraya ekleniyor…": "Adding to the queue…",
+  "Dosya inceleniyor…": "Checking the file…",
   "%{0} · {1} dk kaldı": "{0}% · {1} min left",
   "%{0} · {1} sn kaldı": "{0}% · {1} s left",
   "Dosya çok büyük; en fazla {0}.": "The file is too large; the limit is {0}.",

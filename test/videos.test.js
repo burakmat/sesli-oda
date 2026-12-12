@@ -4,13 +4,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { startServer, client, ack } = require('./helpers');
 
 const CHUNK = 8 * 1024 * 1024;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sesli-oda-videos-'));
-// A fake mp4: "ftyp" at offset 4 is all the server checks. Two and a bit chunks.
-const file = Buffer.alloc(2 * CHUNK + 12345, 7);
-file.write('\0\0\0\x20ftypisom', 0, 'latin1');
+// The server inspects every upload (container, packets, a short decode: videoscan.js), so the test file is a real
+// video: lossless noise, made here with ffmpeg because it is too big to keep in the repo. Over two chunks.
+const tiny = fs.readFileSync(path.join(__dirname, 'fixtures', 'tiny.mp4'));
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sesli-oda-videos-src-'));
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'nullsrc=s=640x360:r=25,geq=random(1)*255:128:128', '-t', '2.4',
+  '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(work, 'big.mp4')]);
+const file = fs.readFileSync(path.join(work, 'big.mp4'));
+fs.rmSync(work, { recursive: true, force: true });
+assert.ok(file.length > 2 * CHUNK, String(file.length));
 // Budget fits one file but not two.
 const env = { VIDEO_DIR: dir, VIDEO_TOTAL_GB: String((file.length * 1.5) / 1024 ** 3) };
 
@@ -57,7 +64,7 @@ test('config tells the client the upload limit (never above the total budget)', 
 test('bad requests are refused', async () => {
   const ali = await joined('Ali');
   assert.match((await ack(ali, 'video:begin', { name: 'a.avi', size: 10, type: 'video/avi' })).error, /desteklenmiyor/);
-  assert.match((await ack(ali, 'video:begin', { name: 'a.mp4', size: 3 * 1024 ** 3, type: 'video/mp4' })).error, /çok büyük/);
+  assert.match((await ack(ali, 'video:begin', { name: 'a.mp4', size: 5 * 1024 ** 3, type: 'video/mp4' })).error, /çok büyük/);
   const b = await ack(ali, 'video:begin', { name: 'a.mp4', size: 100, type: 'video/mp4' });
   assert.ok(b.id && b.token);
   assert.match((await ack(ali, 'video:begin', { name: 'b.mp4', size: 100, type: 'video/mp4' })).error, /hâlâ sürüyor/);
@@ -82,10 +89,13 @@ test('an uploaded video is queued, served with ranges and kept while in use', as
   assert.equal(cur.title, 'Tatil videosu');
   assert.equal(cur.thumb, `/video-file/${res.id}.jpg`);
 
-  const full = await fetch(srv.url + cur.sources[0].url);
+  // The last source is the original (the padded file's bit rate is high, so a 720p copy may be listed first).
+  const original = cur.sources.at(-1).url;
+  assert.equal(original, `/video-file/${res.id}`);
+  const full = await fetch(srv.url + original);
   assert.equal(full.headers.get('content-type'), 'video/mp4');
   assert.ok(Buffer.from(await full.arrayBuffer()).equals(file));
-  const part = await fetch(srv.url + cur.sources[0].url, { headers: { range: 'bytes=100-199' } });
+  const part = await fetch(srv.url + original, { headers: { range: 'bytes=100-199' } });
   assert.equal(part.status, 206);
   assert.equal((await part.arrayBuffer()).byteLength, 100);
   assert.equal((await fetch(srv.url + cur.thumb)).status, 200);
@@ -98,6 +108,17 @@ test('an uploaded video is queued, served with ranges and kept while in use', as
   ali.emit('media:add', `f:${res.id}`);
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(ali.media.queue.length, before + 1);
+});
+
+test('a video with hidden data appended is refused and removed', async () => {
+  const ali = await joined('Ali3');
+  // A zip glued after the video: players ignore it, but the file would carry it.
+  const zip = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.alloc(5000, 1)]);
+  const before = fs.readdirSync(dir).length;
+  const res = await upload(ali, Buffer.concat([tiny, zip]), 'hediye.mp4');
+  assert.match(res.error, /güvenlik denetiminden geçmedi/);
+  assert.equal(fs.readdirSync(dir).length, before);
+  assert.equal((await fetch(`${srv.url}/video-file/${res.id}`)).status, 404);
 });
 
 test('files survive a restart; a missing file gives a notice', async () => {
