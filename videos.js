@@ -252,18 +252,28 @@ async function convert(id, meta) {
     meta.full = true;
     return saveMeta(meta);
   }
-  const estimate = Math.ceil((info.duration * (FULL.maxrate + 192000)) / 8);
+  // H.264 needs roughly 1.5x the bit rate of HEVC/AV1 for the same picture (measured film: 1.71 -> 1.26 Mbps, so this
+  // is generous); the cap is the worst case. A watchdog stops the job if the disk still runs low.
+  const estimate = Math.ceil((info.duration * (Math.min(FULL.maxrate, (info.bitrate || FULL.maxrate) * 1.5) + 192000)) / 8);
   if (!(await roomFor(estimate))) return; // tried again on the next start
   const audioOk = !info.audio || PLAYABLE_AUDIO.has(info.audio.codec_name);
   const started = Date.now();
+  let lowDisk = false;
+  const watch = setInterval(async () => {
+    if ((await freeBytes()) < DISK_RESERVE / 2 && job?.child) {
+      lowDisk = true;
+      job.child.kill('SIGKILL');
+    }
+  }, 30000);
   const res = await ff(['-i', mainPath(meta), '-map', '0:v:0', ...(info.audio ? ['-map', `0:${info.audio.index}`] : []),
     '-vf', `${scaleTo(FULL.height)},format=yuv420p`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(FULL.crf),
     '-maxrate', `${FULL.maxrate / 1000}k`, '-bufsize', `${(2 * FULL.maxrate) / 1000}k`, '-threads', '2',
     ...(audioOk ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k', '-ac', '2']),
     '-sn', '-dn', '-map_chapters', '-1', '-movflags', '+faststart', '-f', 'mp4', filePath(id, 'fullpart')]);
+  clearInterval(watch);
   if (files.get(id) !== meta) return fsp.rm(filePath(id, 'fullpart'), { force: true });
   if (res.code !== 0) {
-    console.warn('video H.264 çevirme', id, res.code, res.out.slice(-300));
+    console.warn('video H.264 çevirme', id, lowDisk ? 'disk doldu, durduruldu' : res.code, res.out.slice(-300));
     await fsp.rm(filePath(id, 'fullpart'), { force: true });
     meta.full = true; // the original stays; not tried again
     return saveMeta(meta);
