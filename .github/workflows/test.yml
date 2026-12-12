@@ -27,5 +27,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Yüklenen videoların denetimi (videoscan.js) ve video testleri ffmpeg/ffprobe ister; sunucu imajında da var.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: npm ci
       - run: npm test
