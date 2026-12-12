@@ -64,12 +64,17 @@ async function removeFile(id) {
   files.delete(id);
   if (room) onChange(room);
   if (job?.id === id) job.child?.kill('SIGKILL');
-  const exts = ['vid', 'mp4', 'full', 'jpg', 'json', 'low', 'v720', 'v480', 'mp4part', 'fullpart', 'v720part', 'v480part', 'lowpart',
+  const exts = ['vid', 'mp4', 'full', 'jpg', 'json', 'jsonpart', 'low', 'v720', 'v480', 'mp4part', 'fullpart', 'v720part', 'v480part', 'lowpart',
     ...Array.from({ length: SUBS_MAX }, (_, n) => `sub${n}`)];
   await Promise.all(exts.map((ext) => fsp.rm(filePath(id, ext), { force: true })));
 }
 
-const saveMeta = (meta) => fsp.writeFile(filePath(meta.id, 'json'), JSON.stringify({ ...meta, prevMain: undefined }));
+// Önce geçici dosyaya yazılıp yerine taşınır: okuyan (ya da yarıda kesilen yazma) hiçbir zaman yarım JSON görmez.
+async function saveMeta(meta) {
+  const tmp = filePath(meta.id, 'jsonpart');
+  await fsp.writeFile(tmp, JSON.stringify({ ...meta, prevMain: undefined }));
+  await fsp.rename(tmp, filePath(meta.id, 'json'));
+}
 
 // Runs a program; resolves { code, out }. code is null when it could not start (e.g. ffmpeg missing).
 function run(cmd, args, onSpawn) {

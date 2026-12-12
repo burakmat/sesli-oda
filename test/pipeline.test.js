@@ -95,8 +95,12 @@ test('a small H.264/AAC MP4 is left as it is', async () => {
   const veli = await joined('Veli');
   const id = await upload(veli, plain, 'kisa.mp4', 'video/mp4');
   await until(() => {
-    const meta = JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), 'utf8'));
-    return meta.ladder && meta.norm;
+    try {
+      const meta = JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), 'utf8'));
+      return meta.ladder && meta.norm && meta.full;
+    } catch {
+      return false; // henüz yazılmadı
+    }
   });
   const item = find(veli, id);
   assert.deepEqual(item.sources.map((s) => s.url), [`/video-file/${id}`]);
