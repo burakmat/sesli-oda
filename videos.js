@@ -23,6 +23,15 @@ const THUMB_MAX_BYTES = 200 * 1024;
 // with ffmpeg; the player picks it on "auto" quality. The original keeps playing until the copy is ready.
 const LOW_IF_ABOVE = 4000000;
 const LOW_MAXRATE = 2500000;
+// Text subtitle tracks inside an upload (SRT, ASS, MP4 timed text) are converted to WebVTT next to the video; each
+// viewer picks a track (or none) and styles it in the browser. Picture subtitles (Blu-ray PGS, DVD) are not text and
+// are left out.
+const SUBS_MAX = 8;
+const SUB_MAX_BYTES = 2 * 1024 * 1024;
+const TEXT_SUBS = new Set(['subrip', 'ass', 'ssa', 'mov_text', 'webvtt', 'text']);
+const LANG_CODES = { tur: 'tr', tr: 'tr', turkish: 'tr', eng: 'en', en: 'en', english: 'en' };
+const LANG_NAMES = { tr: 'Türkçe', en: 'English' };
+const SUB_EXT_RE = /^sub[0-7]$/;
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const FFPROBE = process.env.FFPROBE || 'ffprobe';
 
@@ -61,7 +70,8 @@ async function removeFile(id) {
   files.delete(id);
   if (room) onChange(room);
   if (lowJob?.id === id) lowJob.child?.kill('SIGKILL');
-  await Promise.all(['vid', 'jpg', 'json', 'low', 'lowpart'].map((ext) => fsp.rm(filePath(id, ext), { force: true })));
+  const exts = ['vid', 'jpg', 'json', 'low', 'lowpart', ...Array.from({ length: SUBS_MAX }, (_, n) => `sub${n}`)];
+  await Promise.all(exts.map((ext) => fsp.rm(filePath(id, ext), { force: true })));
 }
 
 const saveMeta = (meta) => fsp.writeFile(filePath(meta.id, 'json'), JSON.stringify(meta));
@@ -97,6 +107,67 @@ function ensureLow(id) {
   if (!meta || meta.low || meta.lowSkip || lowQueue.includes(id) || lowJob?.id === id) return;
   lowQueue.push(id);
   pumpLow();
+}
+
+// Subtitle tracks: one file at a time, in the background (a Matroska film is read end to end).
+let subsChain = Promise.resolve();
+function ensureSubs(id) {
+  const meta = files.get(id);
+  if (!meta || meta.subs) return;
+  subsChain = subsChain.then(() => extractSubs(id)).catch((err) => console.warn('altyazı', id, err.message));
+}
+
+// "tur"/"eng" tags -> tr/en; other ISO codes are kept as they are; anything else is dropped.
+function subLang(tag) {
+  const t = String(tag || '').toLowerCase();
+  return LANG_CODES[t] || (/^[a-z]{2,3}$/.test(t) && t !== 'und' ? t : '');
+}
+
+function subLabel(stream, lang, n) {
+  const title = String(stream.tags?.title || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (title) return title;
+  return LANG_NAMES[lang] || (lang ? lang.toUpperCase() : `Altyazı ${n + 1}`);
+}
+
+async function extractSubs(id) {
+  const meta = files.get(id);
+  if (!meta || meta.subs) return;
+  const src = filePath(id, 'vid');
+  const { code, out } = await run(FFPROBE, ['-v', 'error', '-select_streams', 's', '-show_entries',
+    'stream=index,codec_name:stream_tags=language,title', '-of', 'json', src]);
+  if (code === null) return; // no ffprobe here
+  let streams = [];
+  try {
+    streams = JSON.parse(out).streams || [];
+  } catch {}
+  const text = streams.filter((st) => TEXT_SUBS.has(st.codec_name) && Number.isInteger(st.index)).slice(0, SUBS_MAX);
+  const subs = [];
+  if (text.length) {
+    const args = ['-nostdin', '-v', 'error', '-y', '-i', src];
+    text.forEach((st, n) => args.push('-map', `0:${st.index}`, '-c:s', 'webvtt', '-f', 'webvtt', filePath(id, `sub${n}`)));
+    const res = await run(FFMPEG, args, (child) => {
+      try {
+        os.setPriority(child.pid, 15);
+      } catch {}
+    });
+    if (files.get(id) !== meta) return;
+    if (res.code !== 0) console.warn('altyazı', id, res.code, res.out.slice(-300));
+    else {
+      for (const [n, st] of text.entries()) {
+        const size = await fsp.stat(filePath(id, `sub${n}`)).then((x) => x.size, () => 0);
+        if (size > 10 && size <= SUB_MAX_BYTES) {
+          const lang = subLang(st.tags?.language);
+          subs.push({ n, lang, label: subLabel(st, lang, n) });
+        } else {
+          await fsp.rm(filePath(id, `sub${n}`), { force: true });
+        }
+      }
+    }
+  }
+  if (files.get(id) !== meta) return;
+  meta.subs = subs;
+  await saveMeta(meta);
+  if (subs.length) onTranscoded(id);
 }
 
 async function pumpLow() {
@@ -179,6 +250,10 @@ async function init() {
       const { size } = await fsp.stat(filePath(id, 'vid'));
       if (size !== meta.size) throw new Error('size');
       if (meta.low) meta.low = await fsp.stat(filePath(id, 'low')).then(() => true, () => false);
+      if (Array.isArray(meta.subs)) {
+        const ok = await Promise.all(meta.subs.map((sub) => fsp.stat(filePath(id, `sub${sub.n}`)).then(() => true, () => false)));
+        meta.subs = meta.subs.filter((_, i) => ok[i]);
+      } else delete meta.subs;
       files.set(id, { ...meta, id });
     } catch {
       await removeFile(id);
@@ -190,7 +265,10 @@ async function init() {
     if (!files.has(id)) await fsp.rm(path.join(DIR, name), { force: true });
   }
   console.log(`Video klasörü: ${DIR} (${files.size} dosya)`);
-  for (const id of files.keys()) ensureLow(id);
+  for (const id of files.keys()) {
+    ensureLow(id);
+    ensureSubs(id);
+  }
 }
 
 // inUse: ids that a room still plays or has queued; they are kept past their time.
@@ -312,6 +390,7 @@ async function finish({ id, token, owner, thumb, room, by, byKey }) {
   files.set(id, meta);
   if (room) onChange(room);
   ensureLow(id);
+  ensureSubs(id);
   return { meta };
 }
 
@@ -331,9 +410,10 @@ const abortOwner = (owner) => Promise.all([...uploads.values()].filter((u) => u.
 function serveHandler(req, res) {
   const [id, ext] = req.params.name.split('.');
   const meta = files.get(id);
-  if (!meta || (ext && !((ext === 'jpg' && meta.thumb) || (ext === 'low' && meta.low)))) return res.status(404).end();
+  const sub = ext && SUB_EXT_RE.test(ext) && meta?.subs?.some((x) => `sub${x.n}` === ext);
+  if (!meta || (ext && !((ext === 'jpg' && meta.thumb) || (ext === 'low' && meta.low) || sub))) return res.status(404).end();
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' });
-  res.type(ext === 'jpg' ? 'image/jpeg' : ext === 'low' ? 'video/mp4' : meta.type);
+  res.type(ext === 'jpg' ? 'image/jpeg' : ext === 'low' ? 'video/mp4' : sub ? 'text/vtt; charset=utf-8' : meta.type);
   res.sendFile(filePath(id, ext || 'vid'), { cacheControl: false, lastModified: false }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
@@ -350,6 +430,8 @@ function item(id) {
     sources: meta.low
       ? [{ url: `/video-file/${id}.low`, bitrate: meta.lowBitrate || LOW_MAXRATE }, { url: `/video-file/${id}`, bitrate: meta.bitrate || 1e9 }]
       : [{ url: `/video-file/${id}`, bitrate: 0 }],
+    // Text subtitle tracks (WebVTT); each viewer picks one in the browser.
+    subtitles: (meta.subs || []).map((x) => ({ url: `/video-file/${id}.sub${x.n}`, lang: x.lang, label: x.label })),
   };
 }
 

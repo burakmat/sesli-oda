@@ -6170,6 +6170,200 @@ $('quality').onchange = () => {
   applyQuality();
 };
 
+// ---------- Altyazı (yüklenen videolar) ----------
+// Sunucu dosyadaki yazı altyazılarını WebVTT'ye çevirir (item.subtitles: [{ url, lang, label }]). Altyazı <video>'ya
+// <track> olarak verilmez: kendi katmanımızda çizilir, böylece boyut/renk/arka plan herkesin kendi ayarıyla olur ve
+// sinema modunda da görünür. Seçim ve görünüm yalnız bu cihazda (localStorage 'subs').
+const SUB_SIZES = { s: 0.042, m: 0.055, l: 0.07, xl: 0.09 }; // oynatıcı yüksekliğine oran
+const SUB_BGS = { none: 'transparent', half: 'rgba(0, 0, 0, .6)', full: '#000' };
+const SUB_BOTTOM = { bottom: '7%', high: '18%' };
+const subPrefs = { lang: 'off', size: 'm', color: '#ffffff', bg: 'half', pos: 'bottom' };
+try {
+  const saved = JSON.parse(localStorage.getItem('subs') || '{}');
+  for (const k of Object.keys(subPrefs)) if (typeof saved[k] === 'string') subPrefs[k] = saved[k];
+} catch {}
+if (!SUB_SIZES[subPrefs.size]) subPrefs.size = 'm';
+if (!SUB_BGS[subPrefs.bg]) subPrefs.bg = 'half';
+if (!/^#[0-9a-f]{6}$/i.test(subPrefs.color)) subPrefs.color = '#ffffff';
+if (!SUB_BOTTOM[subPrefs.pos] && subPrefs.pos !== 'top') subPrefs.pos = 'bottom';
+
+let subTracksKey = ''; // seçeneklerin kurulduğu parça listesi
+let subLoaded = { url: null, cues: [] }; // yüklü parça; cues: [{ start, end, text }] başlangıca göre sıralı
+let subLoading = null;
+let subShown = null;
+
+function saveSubPrefs() {
+  try {
+    localStorage.setItem('subs', JSON.stringify(subPrefs));
+  } catch {}
+}
+
+const VTT_TIME = /(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
+function vttSeconds(t) {
+  const m = VTT_TIME.exec(t);
+  return m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4].padEnd(3, '0')) / 1000 : NaN;
+}
+const VTT_ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&nbsp;': ' ', '&lrm;': '', '&rlm;': '', '&quot;': '"', '&#39;': "'" };
+// Metin yalnız textContent ile basılır; etiketler (<i>, <c.renk>, ASS kalıntıları) atılır.
+function vttText(lines) {
+  return lines
+    .join('\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\{\\[^}]*\}/g, '')
+    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|#39);/g, (e) => VTT_ENTITIES[e])
+    .trim();
+}
+function parseVtt(text) {
+  const cues = [];
+  for (const block of text.replace(/\r/g, '').split(/\n{2,}/)) {
+    const lines = block.split('\n');
+    const at = lines.findIndex((l) => l.includes('-->'));
+    if (at < 0) continue;
+    const [a, b] = lines[at].split('-->');
+    const start = vttSeconds(a);
+    const end = vttSeconds(b);
+    const body = vttText(lines.slice(at + 1));
+    if (Number.isFinite(start) && Number.isFinite(end) && end > start && body) cues.push({ start, end, text: body });
+  }
+  return cues.sort((x, y) => x.start - y.start);
+}
+
+// Çalan öğe yüklenen bir dosyaysa parçaları; değilse boş.
+const subTracks = () => (media?.current?.videoId?.startsWith('f:') && Array.isArray(media.current.subtitles) ? media.current.subtitles : []);
+const subValue = (t, i) => t.lang || `#${i}`;
+
+// Tercihe uyan parça: aynı dil; dil tercihi yoksa (etiketsiz parça seçilmişti) kapalı.
+function subChosen(tracks) {
+  if (subPrefs.lang === 'off') return null;
+  return tracks.find((t, i) => subValue(t, i) === subPrefs.lang) || null;
+}
+
+function buildSubOptions(tracks) {
+  const sel = $('sub-lang');
+  sel.innerHTML = '';
+  const off = document.createElement('option');
+  off.value = 'off';
+  off.textContent = 'Kapalı';
+  sel.append(off);
+  const seen = new Set();
+  tracks.forEach((t, i) => {
+    const value = subValue(t, i);
+    if (seen.has(value)) return; // aynı dilde ikinci parça (ör. "SDH"): ilki kullanılır
+    seen.add(value);
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = t.label || value;
+    sel.append(o);
+  });
+  sel.value = subChosen(tracks) ? subPrefs.lang : 'off';
+}
+
+function applySubStyle() {
+  const ov = $('sub-overlay');
+  ov.dataset.bg = subPrefs.bg;
+  ov.dataset.pos = subPrefs.pos;
+  ov.style.setProperty('--sub-color', subPrefs.color);
+  ov.style.setProperty('--sub-bg', SUB_BGS[subPrefs.bg]);
+  ov.style.setProperty('--sub-bottom', SUB_BOTTOM[subPrefs.pos] || '7%');
+  ov.style.setProperty('--sub-size', `${Math.max(12, Math.round($('player-wrap').clientHeight * SUB_SIZES[subPrefs.size]))}px`);
+  $('sub-size').value = subPrefs.size;
+  $('sub-bg').value = subPrefs.bg;
+  $('sub-pos').value = subPrefs.pos;
+  $('sub-color').value = subPrefs.color;
+  for (const b of $('sub-colors').querySelectorAll('[data-color]')) {
+    b.style.setProperty('--c', b.dataset.color);
+    b.setAttribute('aria-pressed', String(b.dataset.color === subPrefs.color));
+  }
+}
+
+async function loadSubTrack(track) {
+  const url = track?.url || null;
+  if (subLoaded.url === url || subLoading === url) return;
+  if (!url) {
+    subLoaded = { url: null, cues: [] };
+    return;
+  }
+  subLoading = url;
+  let cues = [];
+  try {
+    const res = await fetch(url);
+    if (res.ok) cues = parseVtt(await res.text());
+  } catch {}
+  if (subLoading !== url) return; // bu arada başka parça seçildi
+  subLoading = null;
+  subLoaded = { url, cues };
+  if (!cues.length) toast('Altyazı yüklenemedi.');
+}
+
+// Saniyede 10 kez çağrılır: parça listesi değiştiyse seçenekleri kurar, seçili parçayı yükler, anlık satırı basar.
+function tickSubs() {
+  const tracks = subTracks();
+  const key = tracks.map((t) => t.url).join('|');
+  if (key !== subTracksKey) {
+    subTracksKey = key;
+    buildSubOptions(tracks);
+  }
+  $('sub-btn').hidden = !tracks.length;
+  const track = subChosen(tracks);
+  $('sub-btn').setAttribute('aria-pressed', String(Boolean(track)));
+  loadSubTrack(track);
+  const visible = Boolean(track) && !$('x-frame').hidden && !$('audio-only').checked && subLoaded.url === track.url;
+  $('sub-overlay').hidden = !visible;
+  let text = '';
+  if (visible && xVideo) {
+    const now = xVideo.currentTime;
+    text = subLoaded.cues.filter((c) => c.start <= now && now < c.end).map((c) => c.text).join('\n');
+  }
+  if (text !== subShown) {
+    subShown = text;
+    const box = $('sub-text');
+    box.textContent = '';
+    for (const [i, line] of text.split('\n').entries()) {
+      if (!line) continue;
+      if (i) box.append(document.createElement('br'));
+      const span = document.createElement('span');
+      span.textContent = line;
+      box.append(span);
+    }
+  }
+}
+
+$('sub-lang').onchange = () => {
+  subPrefs.lang = $('sub-lang').value;
+  saveSubPrefs();
+  tickSubs();
+};
+$('sub-size').onchange = () => {
+  subPrefs.size = $('sub-size').value;
+  saveSubPrefs();
+  applySubStyle();
+};
+$('sub-bg').onchange = () => {
+  subPrefs.bg = $('sub-bg').value;
+  saveSubPrefs();
+  applySubStyle();
+};
+$('sub-pos').onchange = () => {
+  subPrefs.pos = $('sub-pos').value;
+  saveSubPrefs();
+  applySubStyle();
+};
+$('sub-color').oninput = () => {
+  subPrefs.color = $('sub-color').value;
+  saveSubPrefs();
+  applySubStyle();
+};
+$('sub-colors').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-color]');
+  if (!b) return;
+  subPrefs.color = b.dataset.color;
+  saveSubPrefs();
+  applySubStyle();
+});
+new ResizeObserver(applySubStyle).observe($('player-wrap'));
+applySubStyle();
+setInterval(tickSubs, 100);
+
 // ---------- Donma takibi ----------
 // Video 1 sn'den uzun yüklenirse diğerlerine "⏳" gösterilir. Sık donuyorsa kaliteyi düşürmeyi öneririz.
 

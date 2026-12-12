@@ -542,6 +542,7 @@ function itemView(item) {
     title: item.title,
     thumb: item.thumb,
     sources: item.sources,
+    subtitles: item.subtitles,
     by: item.by,
     likes: names(item.likes),
     dislikes: names(item.dislikes),
@@ -1582,8 +1583,8 @@ io.on('connection', (socket) => {
     }
     if (!rooms.has(roomCode)) return;
     const room = getRoom(roomCode);
-    const { title, thumb = null, sources = null } = info;
-    const item = { id: nextItemId++, videoId, title, thumb, sources, by, likes: new Map(), dislikes: new Map(), reactions: new Map() };
+    const { title, thumb = null, sources = null, subtitles = null } = info;
+    const item = { id: nextItemId++, videoId, title, thumb, sources, subtitles, by, likes: new Map(), dislikes: new Map(), reactions: new Map() };
     if (room.current) {
       room.queue.push(item);
     } else {
