@@ -105,11 +105,13 @@ let job = null; // { id, child }
 const mainPath = (meta) => filePath(meta.id, meta.main || 'vid');
 
 // ffmpeg at low priority (other services on the machine come first); the running one is killed if its file is removed.
+// At most ~3 cores of the machine (decoder 2 threads, filters 1, each encoder 1): the site, the tunnel and other
+// services stay responsive while a film is processed (measured: load 10 on 4 cores with ffmpeg's defaults).
 function ff(args) {
-  return run(FFMPEG, ['-nostdin', '-v', 'error', '-y', ...args], (child) => {
+  return run(FFMPEG, ['-nostdin', '-v', 'error', '-y', '-threads', '2', '-filter_threads', '1', ...args], (child) => {
     if (job) job.child = child;
     try {
-      os.setPriority(child.pid, 15);
+      os.setPriority(child.pid, 19);
     } catch {}
   });
 }
@@ -245,7 +247,7 @@ async function ladder(id, meta) {
   const args = ['-i', mainPath(meta), '-filter_complex', graph];
   const audioMap = info.audio ? ['-map', `0:${info.audio.index}`] : [];
   rungs.forEach((r, i) => args.push('-map', `[o${i}]`, ...audioMap, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(r.crf),
-    '-maxrate', `${r.maxrate / 1000}k`, '-bufsize', `${(2 * r.maxrate) / 1000}k`, '-threads', '2',
+    '-maxrate', `${r.maxrate / 1000}k`, '-bufsize', `${(2 * r.maxrate) / 1000}k`, '-threads', '1',
     '-c:a', 'aac', '-b:a', `${r.audio}k`, '-ac', '2', '-sn', '-dn', '-map_chapters', '-1', '-movflags', '+faststart', '-f', 'mp4', filePath(id, `${r.name}part`)));
   const res = await ff(args);
   const cleanup = () => Promise.all(rungs.map((r) => fsp.rm(filePath(id, `${r.name}part`), { force: true })));

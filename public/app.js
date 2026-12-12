@@ -5881,9 +5881,32 @@ let recreating = null;
 // Çalan videonun oynatıcısı: YouTube ya da X (aynı arayüz).
 const P = () => (isX(loadedId) ? xPlayer : player);
 
+// Yüklenen/X videosunda kendi sarmamızın maliyeti: sarmadan oynamaya kadar geçen süre. Yavaş bağlantıda bu süre
+// FILE_SEEK_LIMIT'i aşınca oynatıcı her açılışta yine geride kalıp yeniden sarıyordu (sonsuz donma). Artık yeniden
+// sarma en çok FILE_RESEEK_GAP'te bir yapılır, yükleme süresi kadar ileri hedeflenir; arada fark hızlanarak kapanır.
+const FILE_RESEEK_GAP = 15000;
+const fileSeek = { at: -Infinity, cost: 0, pending: false };
+
 function seekPlayer(pos) {
+  if (isX(loadedId)) Object.assign(fileSeek, { at: performance.now(), pending: true });
   P().seekTo(pos, true);
   ytTrack.reset = true;
+}
+
+// Kayma çok büyükse yeniden sarar (yakın zamanda sarılmadıysa); değilse hızla yetişir. drift: artı = geride.
+function fixFileDrift(drift, base) {
+  if (performance.now() - fileSeek.at > FILE_RESEEK_GAP) {
+    xPlayer.setRate(base);
+    // Hedef zaten inmişse hemen oynar; inmemişse yükleme süresi kadar ileri hedeflenir (vardığında oda da oradadır).
+    const target = expectedPosition();
+    const ranges = xVideo?.buffered;
+    let loaded = false;
+    for (let i = 0; ranges && i < ranges.length; i++) if (ranges.start(i) <= target && target < ranges.end(i) - 1) loaded = true;
+    const ahead = drift > 0 && !loaded ? Math.min(fileSeek.cost / 1000, 10) * base : 0;
+    seekPlayer(target + ahead);
+  } else {
+    xPlayer.setRate(base * (drift > 0 ? 1.25 : 0.85));
+  }
 }
 
 // YouTube betiği yüklenemezse (ağ hatası, engelleyici) sayfa yenilenmeden tekrar denenir.
@@ -6532,7 +6555,12 @@ function applyMedia() {
     if (command) xPlayer.setRate(roomRate());
   } else applyYtRate();
   if (media.playing) {
-    if (Math.abs(P().getCurrentTime() - pos) > limit) seekPlayer(pos);
+    const off = P().getCurrentTime() - pos;
+    // Komut (oynat/sar) herkesi hemen hizalar; diğer yayınlarda dosya videosu kendi sarma kuralına uyar.
+    if (Math.abs(off) > limit) {
+      if (isX(cur.videoId) && !command && state === YT.PlayerState.PLAYING) fixFileDrift(-off, roomRate());
+      else if (!isX(cur.videoId) || command || state !== YT.PlayerState.BUFFERING) seekPlayer(pos);
+    }
     if (state !== YT.PlayerState.PLAYING && state !== YT.PlayerState.BUFFERING) P().playVideo();
   } else {
     if (state === YT.PlayerState.PLAYING || state === YT.PlayerState.BUFFERING) P().pauseVideo();
@@ -6668,9 +6696,9 @@ setInterval(() => {
     const drift = expectedPosition() - P().getCurrentTime(); // artı: geride
     if (isX(videoId)) {
       const base = roomRate();
+      if (fileSeek.pending) Object.assign(fileSeek, { cost: performance.now() - fileSeek.at, pending: false });
       if (Math.abs(drift) > FILE_SEEK_LIMIT * base) {
-        xPlayer.setRate(base);
-        seekPlayer(expectedPosition());
+        fixFileDrift(drift, base);
       } else {
         // Gerideyse en çok %25 hızlanır, öndeyse en çok %15 yavaşlar; 0.3 sn içindeyse oda hızında.
         xPlayer.setRate(base * (Math.abs(drift) < 0.3 ? 1 : 1 + Math.max(-0.15, Math.min(0.25, drift * 0.1))));
