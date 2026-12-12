@@ -4,13 +4,15 @@
 //  2. almost every byte is audio/video: the packet sizes ffprobe lists, plus the MP4 index boxes, must account for
 //     the file within a small slack. Data hidden inside the file (an appended zip/exe in a padding box, an unused
 //     mdat, an unknown box, a Matroska Void element) is refused;
-//  3. ffprobe reads it as the declared container, it has a video stream in a codec browsers play, every other
-//     stream is plain audio/subtitle/timecode, and nothing is attached (Matroska attachments can carry any file);
+//  3. ffprobe reads it as the declared container, it has a video stream in a codec browsers play, and every other
+//     stream is plain audio/subtitle/timecode. Matroska may carry attachments (subtitle fonts, cover art), but
+//     each one is extracted and must really be a font or a JPEG/PNG: any other file inside is refused;
 //  4. ffmpeg decodes a few seconds from the start and the middle without crashing (a crafted file that breaks
 //     the decoder is caught here, on the server, before it reaches viewers' browsers).
 // Every check reads the file; none runs or rewrites it. Checks run one at a time and at low priority.
 const fsp = require('fs').promises;
 const os = require('os');
+const path = require('path');
 const { spawn } = require('child_process');
 
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
@@ -18,8 +20,24 @@ const FFPROBE = process.env.FFPROBE || 'ffprobe';
 const RUN_TIMEOUT = 5 * 60 * 1000; // reading every packet of a 4 GB Matroska file takes a while
 
 const VIDEO_CODECS = new Set(['h264', 'hevc', 'vp8', 'vp9', 'av1', 'mpeg4']);
-const AUDIO_CODECS = new Set(['aac', 'mp3', 'opus', 'vorbis', 'ac3', 'eac3', 'flac', 'alac']);
-const SUBTITLE_CODECS = new Set(['mov_text', 'subrip', 'ass', 'ssa', 'webvtt']);
+// Films in MKV often carry DTS/TrueHD audio and picture subtitles (Blu-ray PGS, DVD). The browser may not play
+// such audio, but the 720p copy (videos.js) is re-encoded to AAC.
+const AUDIO_CODECS = new Set(['aac', 'mp3', 'mp2', 'opus', 'vorbis', 'ac3', 'eac3', 'flac', 'alac', 'dts', 'truehd']);
+const SUBTITLE_CODECS = new Set(['mov_text', 'subrip', 'ass', 'ssa', 'webvtt', 'text', 'hdmv_pgs_subtitle', 'dvd_subtitle', 'dvb_subtitle']);
+// Matroska attachments: what their first bytes must be (fonts for styled subtitles, cover images).
+const ATTACHMENT_MAGIC = [
+  Buffer.from([0x00, 0x01, 0x00, 0x00]), // TrueType
+  Buffer.from('true', 'latin1'),
+  Buffer.from('OTTO', 'latin1'), // OpenType (CFF)
+  Buffer.from('ttcf', 'latin1'), // font collection
+  Buffer.from('wOFF', 'latin1'),
+  Buffer.from('wOF2', 'latin1'),
+  Buffer.from([0xff, 0xd8, 0xff]), // JPEG
+  Buffer.from([0x89, 0x50, 0x4e, 0x47]), // PNG
+];
+const ATTACHMENTS_MAX = 64;
+const ATTACHMENT_MAX_BYTES = 32 * 1024 * 1024;
+const ATTACHMENTS_TOTAL_BYTES = 128 * 1024 * 1024;
 // Data streams phones and cameras write next to the video: timecode and timed metadata.
 const DATA_TAGS = new Set(['tmcd', 'mebx', 'rtmd']);
 const MAX_SIDE = 8192;
@@ -151,6 +169,7 @@ function streams(j, kind) {
   const duration = Number(j.format.duration);
   if (!(duration > 0)) return 'no duration';
   let video = null;
+  const attachments = [];
   for (const s of j.streams || []) {
     if (s.codec_type === 'video') {
       if (!VIDEO_CODECS.has(s.codec_name)) {
@@ -166,12 +185,18 @@ function streams(j, kind) {
       if (!SUBTITLE_CODECS.has(s.codec_name)) return `subtitle codec ${s.codec_name}`;
     } else if (s.codec_type === 'data') {
       if (!DATA_TAGS.has(s.codec_tag_string)) return `data stream ${s.codec_tag_string || s.codec_name}`;
+    } else if (s.codec_type === 'attachment' && kind === 'ebml') {
+      const size = Number(s.extradata_size) || 0;
+      if (!Number.isInteger(s.index) || size <= 0 || size > ATTACHMENT_MAX_BYTES) return `attachment size ${size}`;
+      attachments.push({ index: s.index, size });
     } else {
-      return `${s.codec_type || 'unknown'} stream`; // attachment and anything else
+      return `${s.codec_type || 'unknown'} stream`;
     }
   }
   if (!video) return 'no video stream';
-  return { duration };
+  if (attachments.length > ATTACHMENTS_MAX) return `${attachments.length} attachments`;
+  if (attachments.reduce((sum, a) => sum + a.size, 0) > ATTACHMENTS_TOTAL_BYTES) return 'attachments too large';
+  return { duration, attachments };
 }
 
 // Sum of all packet sizes, streamed (a long film lists hundreds of thousands of packets).
@@ -207,6 +232,31 @@ function packetBytes(file) {
   });
 }
 
+// Extracts every attachment into a temporary folder (names chosen here, never the file's own) and checks each one's
+// first bytes. Resolves null or the reason.
+async function checkAttachments(file, attachments) {
+  if (!attachments.length) return null;
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'videoscan-'));
+  try {
+    const args = ['-nostdin', '-v', 'error'];
+    for (const a of attachments) args.push(`-dump_attachment:${a.index}`, path.join(dir, `${a.index}.bin`));
+    // Attachments are written while the input opens; no frames need to be read.
+    args.push('-i', file, '-map', '0:v:0', '-frames:v', '1', '-f', 'null', '-');
+    const res = await run(FFMPEG, args);
+    if (res.code !== 0) return 'attachment extract failed';
+    for (const a of attachments) {
+      const fd = await fsp.open(path.join(dir, `${a.index}.bin`), 'r').catch(() => null);
+      if (!fd) return `attachment ${a.index} missing`;
+      const head = await readAt(fd, 0, 4);
+      await fd.close();
+      if (!ATTACHMENT_MAGIC.some((m) => head.subarray(0, m.length).equals(m))) return `attachment ${a.index} is not a font or image`;
+    }
+    return null;
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+}
+
 async function decodes(file, start) {
   const res = await run(FFMPEG, ['-nostdin', '-v', 'error', '-threads', '2', '-ss', String(start), '-i', file,
     '-t', '3', '-map', '0:v:0', '-map', '0:a:0?', '-f', 'null', '-']);
@@ -230,8 +280,11 @@ async function inspect(file, kind) {
   if (typeof info === 'string') return info;
   const packets = await packetBytes(file);
   if (!packets) return 'packet list failed';
-  const extra = st.size - packets.bytes - st.index;
+  const attached = info.attachments.reduce((sum, a) => sum + a.size, 0);
+  const extra = st.size - packets.bytes - st.index - attached;
   if (extra > slack(st.size, packets.count)) return `${extra} bytes are not audio/video`;
+  const badAttachment = await checkAttachments(file, info.attachments);
+  if (badAttachment) return badAttachment;
   return (await decodes(file, 0)) || (info.duration > 10 ? await decodes(file, Math.floor(info.duration / 2)) : null);
 }
 
