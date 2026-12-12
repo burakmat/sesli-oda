@@ -91,8 +91,10 @@ function run(cmd, args, onSpawn) {
 //    original is then removed (meta.main = 'mp4');
 // 3. thumbnail from a frame when the browser could not draw one (meta.thumb);
 // 4. smaller copies for slow connections and devices that cannot decode the original (meta.ladder): H.264/AAC
-//    720p (at most 1.8 Mbps) and 480p (at most 0.8 Mbps), made in one ffmpeg pass. The player picks by its quality
-//    setting and its connection; the original keeps playing until the copies are ready.
+//    480p (at most 0.8 Mbps) for any video above ~1 Mbps or in a codec not every device plays (HEVC, AV1, VP9,
+//    10-bit), and 720p (at most 1.8 Mbps) only when the original is well above that (> 2.2 Mbps): for a film that is
+//    already ~1.7 Mbps a 720p copy would cost as much as the original (disk, hours of CPU) and save nothing. Made in
+//    one ffmpeg pass; the player picks by its quality setting and its connection.
 const PLAYABLE_AUDIO = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac']);
 const RUNGS = [
   { name: 'v720', height: 720, maxrate: 1800000, crf: 23, audio: 128 },
@@ -233,7 +235,8 @@ async function ladder(id, meta) {
   if (!info || info.missing) return;
   const short = Math.min(info.width, info.height);
   const compat = info.codec !== 'h264'; // HEVC/AV1/VP9/10-bit: an H.264 copy plays everywhere
-  let rungs = RUNGS.filter((r) => (r.height === 720 ? short > 720 || info.bitrate > 2200000 || compat : short > 480 || info.bitrate > 1100000));
+  let rungs = RUNGS.filter((r) =>
+    r.height === 720 ? short > 480 && info.bitrate > 2200000 : short > 480 || info.bitrate > 1100000 || compat);
   const estimate = (list) => Math.ceil((info.duration * list.reduce((sum, r) => sum + r.maxrate + r.audio * 1000, 0)) / 8);
   if (rungs.length > 1 && !(await roomFor(estimate(rungs)))) rungs = rungs.slice(-1); // only 480p fits
   if (!rungs.length) {
