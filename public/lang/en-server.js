@@ -387,6 +387,7 @@ I18N.add({
   "Dosyanın bir kısmı eksik geldi, tekrar dene.": "Part of the file did not arrive, try again.",
   "Dosya kaydedilemedi.": "The file could not be saved.",
   "Bu dosya bir video gibi görünmüyor.": "This file does not look like a video.",
+  "Dosya güvenlik denetiminden geçmedi; bozuk ya da içine başka veri eklenmiş olabilir.": "The file failed the security check; it may be damaged or have other data added to it.",
   "Susturuldun; susturman kalkana kadar video yükleyemezsin.": "You are muted; you cannot upload videos until it is lifted.",
   "Odadan çıktın; video eklenmedi.": "You left the room; the video was not added.",
   "Bu video dosyası artık sunucuda yok (yüklenen videolar 3 gün sonra silinir).": "This video file is no longer on the server (uploaded videos are deleted after 3 days).",

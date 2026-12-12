@@ -6837,8 +6837,9 @@ async function uploadVideo(file) {
       socket.emit('video:abort', begin.id);
       return toast(byUser ? 'Yükleme iptal edildi.' : 'Yükleme yarıda kesildi.');
     }
-    showVideoProgress('Sıraya ekleniyor…', 1);
-    const res = await emitAck(30000, 'video:finish', { id: begin.id, token: begin.token, thumb: probe.thumb });
+    // The server inspects the file (container, streams, a short decode) before it is queued.
+    showVideoProgress('Dosya inceleniyor…', 1);
+    const res = await emitAck(240000, 'video:finish', { id: begin.id, token: begin.token, thumb: probe.thumb });
     if (!res || res.error) return toast(res?.error || 'Sunucuya ulaşılamadı.');
   } finally {
     if (videoUploading === job) videoUploading = null;

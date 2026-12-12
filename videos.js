@@ -8,10 +8,11 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { spawn } = require('child_process');
+const videoscan = require('./videoscan');
 
 const DIR = process.env.VIDEO_DIR || path.join(__dirname, 'data', 'videos');
 const TOTAL_BYTES = (Number(process.env.VIDEO_TOTAL_GB) || 10) * 1024 ** 3;
-const MAX_BYTES = Math.min((Number(process.env.VIDEO_MAX_MB) || 2048) * 1024 * 1024, TOTAL_BYTES);
+const MAX_BYTES = Math.min((Number(process.env.VIDEO_MAX_MB) || 4096) * 1024 * 1024, TOTAL_BYTES);
 // The disk is shared with other services: an upload is refused if it would leave less than this free.
 const DISK_RESERVE = (Number(process.env.VIDEO_DISK_RESERVE_GB) || 1) * 1024 ** 3;
 const TTL = (Number(process.env.VIDEO_TTL_HOURS) || 72) * 3600 * 1000;
@@ -27,15 +28,17 @@ const FFPROBE = process.env.FFPROBE || 'ffprobe';
 
 const isMp4 = (b) => b.subarray(4, 8).toString('latin1') === 'ftyp';
 const isEbml = (b) => b.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
-// Accepted upload types -> [magic check, type the file is served as]. QuickTime and Matroska are served under the
-// mp4/webm types, which lets Chromium play the common H.264/VP9 contents.
+// Accepted upload types -> [magic check, type the file is served as, container kind for videoscan]. QuickTime and
+// Matroska are served under the mp4/webm types, which lets Chromium play the common H.264/VP9 contents.
 const TYPES = {
-  'video/mp4': [isMp4, 'video/mp4'],
-  'video/quicktime': [isMp4, 'video/mp4'],
-  'video/x-m4v': [isMp4, 'video/mp4'],
-  'video/webm': [isEbml, 'video/webm'],
-  'video/x-matroska': [isEbml, 'video/webm'],
+  'video/mp4': [isMp4, 'video/mp4', 'mp4'],
+  'video/quicktime': [isMp4, 'video/mp4', 'mp4'],
+  'video/x-m4v': [isMp4, 'video/mp4', 'mp4'],
+  'video/webm': [isEbml, 'video/webm', 'ebml'],
+  'video/x-matroska': [isEbml, 'video/webm', 'ebml'],
 };
+// VIDEO_SCAN=off skips the inspection (videoscan.js); only for a machine without ffmpeg during development.
+const SCAN = process.env.VIDEO_SCAN !== 'off';
 
 const ID_RE = /^[0-9a-f-]{36}$/;
 const files = new Map(); // id -> { id, title, size, type, createdAt, thumb, room, by, byKey }
@@ -44,11 +47,13 @@ let onTranscoded = () => {}; // (id) => void: the 720p copy of a video is ready
 const lowQueue = []; // ids waiting for a 720p copy, made one at a time
 let lowJob = null; // { id, child }
 const uploads = new Map(); // id -> { id, token, owner, size, type, title, received: Set, fd, touched }
+const checking = new Map(); // id -> size: complete uploads being inspected (still on disk as .part)
 let enabled = false;
 
 const filePath = (id, ext) => path.join(DIR, `${id}.${ext}`);
 const usedBytes = () =>
-  [...files.values()].reduce((sum, f) => sum + f.size + (f.lowSize || 0), 0) + [...uploads.values()].reduce((sum, u) => sum + u.size, 0);
+  [...files.values()].reduce((sum, f) => sum + f.size + (f.lowSize || 0), 0) + [...uploads.values()].reduce((sum, u) => sum + u.size, 0) +
+  [...checking.values()].reduce((sum, n) => sum + n, 0);
 const chunkCount = (size) => Math.ceil(size / CHUNK);
 
 async function removeFile(id) {
@@ -154,6 +159,11 @@ async function init() {
     await fsp.rm(probe);
   } catch (err) {
     console.warn('video yükleme kapalı:', DIR, err.code || err.message);
+    return;
+  }
+  // Uploads are inspected with ffprobe/ffmpeg before anyone can play them; without those tools uploads stay off.
+  if (SCAN && !(await videoscan.available())) {
+    console.warn('video yükleme kapalı: ffmpeg/ffprobe yok (inceleme yapılamaz)');
     return;
   }
   enabled = true;
@@ -272,10 +282,20 @@ async function finish({ id, token, owner, thumb, room, by, byKey }) {
     await fsp.rm(filePath(id, 'part'), { force: true });
     return { error: 'Dosya kaydedilemedi.' };
   }
-  const [check, servedType] = TYPES[up.type];
+  const [check, servedType, kind] = TYPES[up.type];
   if (!check(head)) {
     await fsp.rm(filePath(id, 'part'), { force: true });
     return { error: 'Bu dosya bir video gibi görünmüyor.' };
+  }
+  if (SCAN) {
+    checking.set(id, up.size);
+    const reason = await videoscan.check(filePath(id, 'part'), kind);
+    checking.delete(id);
+    if (reason) {
+      console.warn('video reddedildi', id, `owner=${owner}`, `room=${room}`, `by=${by}`, `size=${up.size}`, reason);
+      await fsp.rm(filePath(id, 'part'), { force: true });
+      return { error: 'Dosya güvenlik denetiminden geçmedi; bozuk ya da içine başka veri eklenmiş olabilir.' };
+    }
   }
   const hasThumb = Buffer.isBuffer(thumb) && thumb.length <= THUMB_MAX_BYTES && thumb[0] === 0xff && thumb[1] === 0xd8;
   const meta = { id, title: up.title, size: up.size, type: servedType, createdAt: Date.now(), thumb: hasThumb, room, by, byKey };
