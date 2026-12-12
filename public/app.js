@@ -4168,7 +4168,7 @@ const LOBBY = {
   },
   dino: {
     title: 'Dinozor koşusu', tab: 'dino', running: () => Boolean(dinoGame && !dinoGame.done), last: () => dinoGame,
-    hint: 'Lobidekiler Jef\'in peşinden birlikte koşar; başlatınca 5 sn geri sayım olur.',
+    hint: 'Lobidekiler Yunus\'un peşinden birlikte koşar; başlatınca 5 sn geri sayım olur.',
   },
   memory: {
     title: 'Eşini bul', tab: 'memory', running: () => Boolean(memoryActive()), last: () => memory,
@@ -4870,9 +4870,9 @@ function renderDinoUi() {
   const running = game && !game.done;
   renderLobby('dino');
   $('dino-help').innerHTML = I18N.t('<b>W</b> / <b>↑</b> / boşluk: zıpla · <b>S</b> / <b>↓</b>: eğil (havadayken hızlı iner). '
-    + 'Hız otomatik ve gitgide artar; herkes kusursuz koşan Jef\'in arkasında koşar. Engele çarpan ölür, en uzağa giden kazanır. '
+    + 'Hız otomatik ve gitgide artar; herkes kusursuz koşan Yunus\'un arkasında koşar. Engele çarpan ölür, en uzağa giden kazanır. '
     + 'Gökten inen <b class="dino-bird-word">turuncu kuş sürüsü</b>nün altından koşarak geç; zıplarsan çarparsın.');
-  let status = 'Lobi kurulup başlatılınca lobidekiler Jef\'in peşinden koşar.';
+  let status = 'Lobi kurulup başlatılınca lobidekiler Yunus\'un peşinden koşar.';
   if (running) {
     const alive = Object.values(game.players).filter((p) => !p.dead).length;
     status = `${alive}/${Object.keys(game.players).length} kişi hayatta` + (game.players[myName] ? '' : ' · İzliyorsun');
@@ -4885,7 +4885,7 @@ function renderDinoUi() {
   // Skor, ölene kadar geçen sürede Jef'in gittiği yol: sıradaki yer skoru etkilemez. Hayattakiler için şu anki yol.
   const dist = (name, p) => (p.dead || game.done ? p.dist : dinoJefNow());
   const rows = Object.entries(game.players).map(([name, p]) => [name, { ...p, dist: dist(name, p) }]).sort((a, b) => b[1].dist - a[1].dist);
-  const jef = timingRow('Jef (bot)', `${Math.round(dinoJefNow() / 10)} m`, 'Kusursuz', '');
+  const jef = timingRow('Yunus (bot)', `${Math.round(dinoJefNow() / 10)} m`, 'Kusursuz', '');
   jef.querySelector('.avatar').style.background = DINO_JEF_COLOR;
   jef.prepend(rankCell(-1, '🤖'));
   list.append(jef);
@@ -5034,8 +5034,8 @@ function drawDino(started) {
     ctx.fillStyle = dinoUi('--muted');
     ctx.font = dinoFont(600, 16);
     ctx.textAlign = 'center';
-    ctx.fillText(I18N.t('Lobi kur, birlikte Jef\'in peşinden koşun'), DINO.viewW / 2, 100);
-    drawOneDino(ctx, 'Jef 🤖', { x: 80, y: 0, duck: false }, false, sx, sy, 0, DINO_JEF_COLOR);
+    ctx.fillText(I18N.t('Lobi kur, birlikte Yunus\'un peşinden koşun'), DINO.viewW / 2, 100);
+    drawOneDino(ctx, 'Yunus 🤖', { x: 80, y: 0, duck: false }, false, sx, sy, 0, DINO_JEF_COLOR);
     if (myName) drawOneDino(ctx, myName, { x: -40, y: 0, duck: false }, false, sx, sy);
     return;
   }
@@ -5074,7 +5074,7 @@ function drawDino(started) {
     labels.push({ x: d.x, lift });
     drawOneDino(ctx, name, d, faded, sx, sy, lift * 14, color);
   };
-  drawOne('Jef 🤖', dinoJefPose(dinoJefNow()), false, DINO_JEF_COLOR);
+  drawOne('Yunus 🤖', dinoJefPose(dinoJefNow()), false, DINO_JEF_COLOR);
   for (const [name, o] of dinoOthers) drawOne(name, dinoOtherPose(name, o), dinoGame.players[name]?.dead);
   if (dinoMe) drawOne(myName, dinoMe, dinoMe.dead);
   drawDinoHud(ctx, started);

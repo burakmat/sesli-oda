@@ -19,6 +19,9 @@ const REGISTER_MAX = 5;                      // adres başına bu kadar kayıt d
 const REGISTER_WINDOW = 10 * 60 * 1000;      // ...bu süre içinde
 const SEEN_SAVE_EVERY = 60 * 1000;        // son görülme en fazla dakikada bir kaydedilir
 const ADMINS = new Set(['osyalcin']); // üyeler listesini görebilen hesaplar
+// Sitede görünen takma adlar (hesap anahtarı -> görünen ad; yöneticinin isteği). Kayıttaki ad değişmez, giriş yine
+// kendi kullanıcı adıyla yapılır; satır silinince eski ad geri gelir. Takma ad başkasına kayıt adı olarak verilmez.
+const DISPLAY_NAMES = { yunus: 'lavuk' };
 
 const accounts = new Map(); // anahtar (küçük harfli ad) -> { name, passHash, avatar, createdAt, lastSeen }
 const sessions = new Map(); // oturum özeti -> anahtar
@@ -63,6 +66,9 @@ function attemptLimiter(max, windowMs) {
 }
 
 const keyOf = (name) => name.toLocaleLowerCase('tr-TR');
+// Görünen ad -> hesap anahtarı (takma adla gelen istekler, ör. profil resmi, asıl hesaba gider).
+const ALIAS_KEYS = new Map(Object.entries(DISPLAY_NAMES).map(([key, shown]) => [keyOf(shown), key]));
+const keyOfShown = (name) => ALIAS_KEYS.get(keyOf(name)) ?? keyOf(name);
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const avatarPath = (key) => `avatars/${sha256(key).slice(0, 32)}`;
 const eq = (v) => `eq.${encodeURIComponent(v)}`;
@@ -95,7 +101,7 @@ async function load() {
   if (!store.enabled) return;
   const rows = await store.select('accounts', 'select=id,name,pass_hash,avatar,created_at,last_seen');
   for (const r of rows) {
-    accounts.set(r.id, { name: r.name, passHash: r.pass_hash, avatar: r.avatar, createdAt: Date.parse(r.created_at), lastSeen: Date.parse(r.last_seen) || 0 });
+    accounts.set(r.id, { name: DISPLAY_NAMES[r.id] ?? r.name, passHash: r.pass_hash, avatar: r.avatar, createdAt: Date.parse(r.created_at), lastSeen: Date.parse(r.last_seen) || 0 });
   }
   const sess = await store.select('sessions', 'select=token_hash,account_id');
   for (const s of sess) sessions.set(s.token_hash, s.account_id);
@@ -162,7 +168,7 @@ function setup(app, { imageTypes, onProfile, online, onRevoke = () => {} }) {
     if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return fail(res, 400, PASSWORD_RULE);
     const release = registrations.reserve(clientKey(req)); // await'ten önce: paralel istekler sınırı aşamaz
     if (!release) return fail(res, 429, 'Çok fazla kayıt denemesi oldu; 10 dakika sonra tekrar dene.');
-    if (accounts.has(key)) return fail(res, 409, 'Bu kullanıcı adı alınmış. Senin hesabınsa "Giriş yap"ı seç.');
+    if (accounts.has(key) || ALIAS_KEYS.has(key)) return fail(res, 409, 'Bu kullanıcı adı alınmış. Senin hesabınsa "Giriş yap"ı seç.');
     const account = { name, passHash: await hashPassword(password), avatar: null, createdAt: Date.now(), lastSeen: 0 };
     if (accounts.has(key)) return fail(res, 409, 'Bu kullanıcı adı alınmış.');
     try {
@@ -323,7 +329,7 @@ function setup(app, { imageTypes, onProfile, online, onRevoke = () => {} }) {
 
   // Sürüm adreste olduğu için uzun süre önbellekte kalabilir.
   app.get('/avatar/:name', async (req, res) => {
-    const key = keyOf(req.params.name);
+    const key = keyOfShown(req.params.name);
     if (!accounts.get(key)?.avatar) return res.status(404).end();
     if (!avatarCache.has(key)) {
       const file = await store.getFile(avatarPath(key));

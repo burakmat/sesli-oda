@@ -3647,7 +3647,7 @@ function killDino(room, name, x) {
     const at = Date.now();
     addDinoScores(room, game.mode, players.filter(([n, p]) => p.dist > 0 && n !== BOT).map(([n, p]) => ({ name: n, dist: Math.round(p.dist), at })));
     const [winner, { dist }] = players[0];
-    const jef = ` · Jef 🤖 ${Math.round(game.jef / 10)} m`;
+    const jef = ` · Yunus 🤖 ${Math.round(game.jef / 10)} m`;
     postSystem(room, players.length > 1
       ? `Dinozor koşusu bitti! 🏆 Kazanan: ${winner} (${Math.round(dist / 10)} m)${jef}`
       : `Dinozor koşusu bitti: ${winner} ${Math.round(dist / 10)} m gitti${jef}`);
