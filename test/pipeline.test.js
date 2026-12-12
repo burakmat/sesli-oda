@@ -1,5 +1,6 @@
 // Background work on uploads (videos.js): a film browsers cannot play (HEVC 10-bit + E-AC3 in MKV) becomes an MP4
-// with AAC sound, gets a thumbnail and H.264 720p/480p copies for slow connections; a plain small MP4 is left alone.
+// with AAC sound, gets a thumbnail and an H.264 480p copy (no 720p: the original is under 2.2 Mbps); a plain small
+// MP4 is left alone; a high bit rate video gets both 720p and 480p copies.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -57,16 +58,16 @@ async function until(fn, ms = 60000) {
 }
 const find = (s, id) => [s.media?.current, ...(s.media?.queue || [])].find((i) => i?.videoId === `f:${id}`);
 
-test('an HEVC 10-bit + E-AC3 MKV becomes playable MP4 with H.264 copies and a thumbnail', async () => {
+test('an HEVC 10-bit + E-AC3 MKV becomes playable MP4 with an H.264 480p copy and a thumbnail', async () => {
   const ali = await joined('Ali');
   const id = await upload(ali, mkv, 'film.mkv', 'video/x-matroska');
-  const item = await until(() => find(ali, id)?.sources?.length === 3 && find(ali, id));
+  const item = await until(() => find(ali, id)?.sources?.length === 2 && find(ali, id));
   // Low to high bit rate (a short HEVC clip can be smaller than its H.264 720p copy, so the order is by bit rate).
   const rates = item.sources.map((s) => s.bitrate);
   assert.deepEqual(rates, [...rates].sort((a, b) => a - b));
   const by = (ext) => item.sources.find((s) => s.url === `/video-file/${id}.${ext}`);
   const [low, main] = [by('v480'), by('mp4')];
-  assert.ok(low && by('v720') && main, JSON.stringify(item.sources));
+  assert.ok(low && main && !by('v720'), JSON.stringify(item.sources));
   assert.equal(item.sources[0], low);
   assert.equal(main.codec, 'hevc-10');
   assert.equal(low.codec, 'h264');
@@ -80,7 +81,7 @@ test('an HEVC 10-bit + E-AC3 MKV becomes playable MP4 with H.264 copies and a th
   assert.equal(res.headers.get('content-type'), 'video/mp4');
   // The old address still serves the main file (players that have not switched yet).
   assert.equal((await fetch(`${srv.url}/video-file/${id}`, { headers: { range: 'bytes=0-15' } })).status, 206);
-  for (const [name, height] of [['v480', 480], ['v720', 720]]) {
+  for (const [name, height] of [['v480', 480]]) {
     const streams = probe(path.join(dir, `${id}.${name}`));
     assert.deepEqual(streams.map((st) => st.codec_name), ['h264', 'aac']);
     assert.equal(streams[0].height, height);
@@ -101,13 +102,24 @@ test('a small H.264/AAC MP4 is left as it is', async () => {
   assert.ok(fs.existsSync(path.join(dir, `${id}.vid`)));
 });
 
+test('a high bit rate video gets both 720p and 480p copies', async () => {
+  const src = path.join(work, 'yuksek.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=24', '-f', 'lavfi', '-i', 'sine=frequency=500',
+    '-t', '3', '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '6M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', src]);
+  const zeynep = await joined('Zeynep');
+  const id = await upload(zeynep, fs.readFileSync(src), 'yuksek.mp4', 'video/mp4');
+  const item = await until(() => find(zeynep, id)?.sources?.length === 3 && find(zeynep, id));
+  // Low to high; an H.264/AAC MP4 original stays as it is (no rewrite).
+  assert.deepEqual(item.sources.map((s) => s.url), [`/video-file/${id}.v480`, `/video-file/${id}.v720`, `/video-file/${id}`]);
+});
+
 test('after a restart the processed film is served the same way and not processed again', async () => {
   await srv.stop();
   srv = await startServer({ env });
   const ayse = await joined('Ayse');
-  const id = fs.readdirSync(dir).find((n) => n.endsWith('.v720')).split('.')[0];
+  const id = fs.readdirSync(dir).find((n) => n.endsWith('.mp4')).split('.')[0];
   ayse.emit('media:add', `f:${id}`);
   const item = await until(() => find(ayse, id));
-  assert.equal(item.sources.length, 3);
+  assert.equal(item.sources.length, 2);
   assert.equal((await fetch(srv.url + item.sources.find((s) => s.url.endsWith('.mp4')).url, { headers: { range: 'bytes=0-15' } })).status, 206);
 });

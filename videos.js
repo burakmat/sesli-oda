@@ -91,8 +91,10 @@ function run(cmd, args, onSpawn) {
 //    original is then removed (meta.main = 'mp4');
 // 3. thumbnail from a frame when the browser could not draw one (meta.thumb);
 // 4. smaller copies for slow connections and devices that cannot decode the original (meta.ladder): H.264/AAC
-//    720p (at most 1.8 Mbps) and 480p (at most 0.8 Mbps), made in one ffmpeg pass. The player picks by its quality
-//    setting and its connection; the original keeps playing until the copies are ready.
+//    480p (at most 0.8 Mbps) for any video above ~1 Mbps or in a codec not every device plays (HEVC, AV1, VP9,
+//    10-bit), and 720p (at most 1.8 Mbps) only when the original is well above that (> 2.2 Mbps): for a film that is
+//    already ~1.7 Mbps a 720p copy would cost as much as the original (disk, hours of CPU) and save nothing. Made in
+//    one ffmpeg pass; the player picks by its quality setting and its connection.
 const PLAYABLE_AUDIO = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac']);
 const RUNGS = [
   { name: 'v720', height: 720, maxrate: 1800000, crf: 23, audio: 128 },
@@ -105,11 +107,13 @@ let job = null; // { id, child }
 const mainPath = (meta) => filePath(meta.id, meta.main || 'vid');
 
 // ffmpeg at low priority (other services on the machine come first); the running one is killed if its file is removed.
+// At most ~3 cores of the machine (decoder 2 threads, filters 1, each encoder 1): the site, the tunnel and other
+// services stay responsive while a film is processed (measured: load 10 on 4 cores with ffmpeg's defaults).
 function ff(args) {
-  return run(FFMPEG, ['-nostdin', '-v', 'error', '-y', ...args], (child) => {
+  return run(FFMPEG, ['-nostdin', '-v', 'error', '-y', '-threads', '2', '-filter_threads', '1', ...args], (child) => {
     if (job) job.child = child;
     try {
-      os.setPriority(child.pid, 15);
+      os.setPriority(child.pid, 19);
     } catch {}
   });
 }
@@ -231,7 +235,8 @@ async function ladder(id, meta) {
   if (!info || info.missing) return;
   const short = Math.min(info.width, info.height);
   const compat = info.codec !== 'h264'; // HEVC/AV1/VP9/10-bit: an H.264 copy plays everywhere
-  let rungs = RUNGS.filter((r) => (r.height === 720 ? short > 720 || info.bitrate > 2200000 || compat : short > 480 || info.bitrate > 1100000));
+  let rungs = RUNGS.filter((r) =>
+    r.height === 720 ? short > 480 && info.bitrate > 2200000 : short > 480 || info.bitrate > 1100000 || compat);
   const estimate = (list) => Math.ceil((info.duration * list.reduce((sum, r) => sum + r.maxrate + r.audio * 1000, 0)) / 8);
   if (rungs.length > 1 && !(await roomFor(estimate(rungs)))) rungs = rungs.slice(-1); // only 480p fits
   if (!rungs.length) {
@@ -245,7 +250,7 @@ async function ladder(id, meta) {
   const args = ['-i', mainPath(meta), '-filter_complex', graph];
   const audioMap = info.audio ? ['-map', `0:${info.audio.index}`] : [];
   rungs.forEach((r, i) => args.push('-map', `[o${i}]`, ...audioMap, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(r.crf),
-    '-maxrate', `${r.maxrate / 1000}k`, '-bufsize', `${(2 * r.maxrate) / 1000}k`, '-threads', '2',
+    '-maxrate', `${r.maxrate / 1000}k`, '-bufsize', `${(2 * r.maxrate) / 1000}k`, '-threads', '1',
     '-c:a', 'aac', '-b:a', `${r.audio}k`, '-ac', '2', '-sn', '-dn', '-map_chapters', '-1', '-movflags', '+faststart', '-f', 'mp4', filePath(id, `${r.name}part`)));
   const res = await ff(args);
   const cleanup = () => Promise.all(rungs.map((r) => fsp.rm(filePath(id, `${r.name}part`), { force: true })));
