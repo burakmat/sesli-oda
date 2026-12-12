@@ -933,6 +933,8 @@ I18N.add({
   "Sıraya ekleniyor…": "Adding to the queue…",
   "Dosya inceleniyor…": "Checking the file…",
   "Bağlantın yavaş; video daha düşük kaliteye geçti.": "Your connection is slow; the video switched to a lower quality.",
+  "Kelimeyi bitirdin: oynayanların tahminlerini canlı görüyorsun.": "You finished: you see the players' guesses live.",
+  "Kelimeyi bitirince başkalarının tahminlerini de canlı görürsün.": "Finish the word to see the others' guesses live.",
   // Altyazı (yüklenen videolar)
   "Yazı tipi": "Font",
   "Sade": "Plain",

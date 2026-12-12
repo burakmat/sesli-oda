@@ -195,6 +195,35 @@ test('Beş Harf sunucu: tahminler boyanır, listede olmayan reddedilir, bitince 
   assert.match((await ack(a, 'besharf:guess', { word: wrong })).error, /oynadın/);
 });
 
+test('Beş Harf: kelimeyi bitiren, oynayanların harflerini canlı görür; oynayan başkasının harfini görmez', async () => {
+  const r = await http(srv.url, 'POST', '/rooms', { token: 'test:osyalcin', body: { name: `Kelime ${++seq}` } });
+  const fin = await joined(r.json.room.id, 'Bitiren');
+  const pl = await joined(r.json.room.id, 'Oynayan');
+  const answer = bh.answerOf(bh.dayOf());
+  const [w1, w2] = ANSWERS.filter((w) => w !== answer).slice(0, 2);
+
+  // Oynayan önce bir tahmin yapar; henüz bitiren yok, kimse harf almaz
+  let gotLetters = false;
+  pl.on('besharf:letters', () => (gotLetters = true));
+  assert.equal((await ack(pl, 'besharf:guess', { word: w1 })).state.letters, null);
+
+  // Bitiren kelimeyi bulur: yanıtta oynayanın harfleri vardır
+  const done = await ack(fin, 'besharf:guess', { word: answer });
+  assert.equal(done.state.done, true);
+  assert.deepEqual(done.state.letters.Oynayan, [w1]);
+  assert.deepEqual(done.state.letters.Bitiren, [answer]);
+
+  // Oynayanın yeni tahmini bitirene anında gelir; oynayana harf gitmez
+  const live = until(fin, 'besharf:letters', (x) => x.letters?.Oynayan?.length === 2);
+  const res = await ack(pl, 'besharf:guess', { word: w2 });
+  assert.equal(res.state.letters, null, 'oynayan başkasının harflerini görmez');
+  assert.deepEqual((await live).letters.Oynayan, [w1, w2]);
+  assert.equal(gotLetters, false);
+  // Tablo (herkese giden) hâlâ yalnız renk taşır
+  const st = await ack(pl, 'besharf:get', null);
+  assert.ok(st.board.every((p) => p.w === undefined && p.words === undefined));
+});
+
 test('Beş Harf: Türkçe ve İngilizce iki ayrı günlük oyun; dil yazılmayan istek Türkçedir', () => {
   const posts = [];
   const g = bh.create({ io: { to: () => ({ emit() {} }) }, getRoom: () => null, postSystem: (r, t) => posts.push(t), BOT: 'bot', store: null, SHARED: 's', JOINED: 'j' });

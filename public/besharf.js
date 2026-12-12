@@ -268,18 +268,25 @@ function renderBhSide() {
     return side.replaceChildren(...parts);
   }
   if (!g.board.length) today.append(Object.assign(document.createElement('p'), { className: 'muted small', textContent: 'Bugün henüz kimse oynamadı. İlk sen ol!' }));
+  // Kelimeyi bitiren başkalarının harflerini de görür (sunucu yalnız bitirene gönderir); oynayan yalnız renkleri görür.
+  else today.append(Object.assign(document.createElement('p'), {
+    className: 'muted small bh-watch-note',
+    textContent: g.letters ? 'Kelimeyi bitirdin: oynayanların tahminlerini canlı görüyorsun.' : 'Kelimeyi bitirince başkalarının tahminlerini de canlı görürsün.',
+  }));
   const list = document.createElement('div');
   list.className = 'bh-people';
   for (const p of g.board) {
     const el = document.createElement('div');
     el.className = 'bh-person' + (p.name === myName ? ' me' : '');
+    const words = g.letters?.[p.name];
     const mini = document.createElement('div');
-    mini.className = 'bh-mini';
-    for (const m of p.m) {
+    mini.className = 'bh-mini' + (words ? ' words' : '');
+    p.m.forEach((m, row) => {
       const r = document.createElement('div');
-      for (const c of m) r.append(Object.assign(document.createElement('i'), { className: c }));
+      const w = words?.[row] ? [...bhUpper(words[row])] : [];
+      [...m].forEach((c, i) => r.append(Object.assign(document.createElement('i'), { className: c, textContent: w[i] || '' })));
       mini.append(r);
-    }
+    });
     const info = document.createElement('div');
     info.className = 'bh-pinfo';
     info.append(
@@ -447,6 +454,12 @@ socket.on('besharf:board', ({ day, lang = 'tr', board, allTime } = {}) => {
   if (!besharf || besharf.day !== day || lang !== bhLang) return;
   besharf.board = board || [];
   if (allTime) besharf.allTime = allTime;
+  renderBhSide();
+});
+// Bitirdiysen: oynayanların harfleri, her tahminde güncel (sunucu yalnız bugünkü kelimeyi bitirenlere gönderir).
+socket.on('besharf:letters', ({ day, lang = 'tr', letters } = {}) => {
+  if (!besharf || besharf.day !== day || lang !== bhLang || !besharf.done) return;
+  besharf.letters = letters || {};
   renderBhSide();
 });
 window.setBesharf = setBesharf;

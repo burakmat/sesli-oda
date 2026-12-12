@@ -3373,7 +3373,7 @@ const duvar = require('./games/duvar').create({ io, rooms, getRoom, postSystem, 
 // Kod Adı / Codenames: games/kodadi.js
 const kodadi = require('./games/kodadi').create({ io, rooms, getRoom, postSystem, rand, BOT });
 // Beş Harf (günlük kelime): games/besharf.js
-const besharf = require('./games/besharf').create({ io, getRoom, postSystem, BOT, store, SHARED, JOINED });
+const besharf = require('./games/besharf').create({ io, rooms, getRoom, postSystem, BOT, store, SHARED, JOINED });
 // Kağıt oyunları (Blackjack, Arasında, Texas Hold'em, Pişti, Batak, Kemal): games/kart.js
 const kartGames = require('./games/kart').create({ io, rooms, getRoom, postSystem, rand, BOT });
 Object.assign(LOBBY_GAMES, kartGames.lobbyGames(MAX_USERS + 1));
