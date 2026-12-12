@@ -9,6 +9,8 @@
 // yanlış birleşenler yalnız yan yana hizalıdır. Grubun kimliği her zaman üyelerinden birinin numarasıdır
 // (birleşmede küçük olan kimlik kalır, koparmada bileşenin en küçük üyesi); yalnız eşitlik önemlidir.
 // Parça i'nin ızgaradaki yeri: sütun i % cols, satır ⌊i / cols⌋. Döndürme yok.
+// Parçalar üst üste binmez: saçılma parça boyu ızgarasına çakışmasız yapılır; bırakılan grup başka bir parçanın
+// üstüne düşerse parça boyu adımlarla en yakın boş yere itilir (place).
 
 const YAPBOZ = (() => {
   const LEVELS = { kolay: 100, orta: 300, zor: 500 };
@@ -60,7 +62,9 @@ const YAPBOZ = (() => {
     return { x: Math.round((i % p.cols) * pw), y: Math.round(Math.floor(i / p.cols) * ph) };
   }
 
-  // Parçaları çerçevenin dışına, saçılma alanına karışık dağıtır; her parça kendi grubunda.
+  // Parçaları çerçevenin dışına, saçılma alanına karışık dağıtır; her parça kendi grubunda. Parçalar bir ızgaranın
+  // hücrelerine konur (hücre parçadan büyük: aradaki boşluk yapışma toleransını aşar), hiçbiri üst üste binmez.
+  // Hücre yetmezse ızgara sıkılaşır; en son çare eski rastgele saçılma.
   function scatter(p, rand) {
     const { pw, ph } = size(p);
     const b = bounds(p.w, p.h);
@@ -68,6 +72,32 @@ const YAPBOZ = (() => {
     p.x = Array(n);
     p.y = Array(n);
     p.g = Array.from({ length: n }, (_, i) => i);
+    const order = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    // Hücreler arası boşluk yapışma toleransından (SNAP) büyük olmalı: saçılmış parçalar kendiliğinden birleşmesin.
+    for (const gap of [1.45, 1 + SNAP + 0.1]) {
+      const sx = pw * gap;
+      const sy = ph * gap;
+      const cells = [];
+      for (let y = b.y0; y + ph <= b.y1; y += sy) {
+        for (let x = b.x0; x + pw <= b.x1; x += sx) {
+          // Çerçeveye (çıkıntı payıyla) değmeyen hücreler
+          if (x < p.w + pw * 0.35 && x + pw > -pw * 0.35 && y < p.h + ph * 0.35 && y + ph > -ph * 0.35) continue;
+          cells.push([Math.floor(x), Math.floor(y)]);
+        }
+      }
+      if (cells.length < n) continue;
+      for (let i = cells.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [cells[i], cells[j]] = [cells[j], cells[i]];
+      }
+      order.forEach((piece, k) => ([p.x[piece], p.y[piece]] = cells[k]));
+      p.done = false;
+      return;
+    }
     for (let i = 0; i < n; i++) {
       let x, y;
       do {
@@ -78,6 +108,73 @@ const YAPBOZ = (() => {
       p.y[i] = y;
     }
     p.done = false;
+  }
+
+  // İki parça kutusu bu oranlardan fazla iç içe girerse üst üste binmiş sayılır (yan yana duran komşu binmez).
+  const OVERLAP = 0.9;
+  const PLACE_RINGS = 40;
+
+  // Grup dışındaki parçalar, hücrelerine göre (hızlı arama için).
+  function cellIndex(p, skip) {
+    const { pw, ph } = size(p);
+    const map = new Map();
+    for (let j = 0; j < p.g.length; j++) {
+      if (p.g[j] === skip) continue;
+      const k = `${Math.floor(p.x[j] / pw)},${Math.floor(p.y[j] / ph)}`;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(j);
+    }
+    return map;
+  }
+
+  function clashes(p, list, dx, dy, idx) {
+    const { pw, ph } = size(p);
+    for (const i of list) {
+      const x = p.x[i] + dx;
+      const y = p.y[i] + dy;
+      const cx = Math.floor(x / pw);
+      const cy = Math.floor(y / ph);
+      for (let a = -1; a <= 1; a++) {
+        for (let c = -1; c <= 1; c++) {
+          for (const j of idx.get(`${cx + a},${cy + c}`) || []) {
+            if (Math.abs(x - p.x[j]) < pw * OVERLAP && Math.abs(y - p.y[j]) < ph * OVERLAP) return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  // g grubu başka bir parçanın üstündeyse, parça boyu adımlarla (ızgara gibi) en yakın boş ve alan içindeki yere iter.
+  // Taşındıysa true.
+  function place(p, g) {
+    const list = members(p, g);
+    if (!list.length) return false;
+    const idx = cellIndex(p, g);
+    if (!clashes(p, list, 0, 0, idx)) return false;
+    const { pw, ph } = size(p);
+    const sx = Math.round(pw);
+    const sy = Math.round(ph);
+    const b = bounds(p.w, p.h);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const i of list) {
+      minX = Math.min(minX, p.x[i]); maxX = Math.max(maxX, p.x[i] + pw);
+      minY = Math.min(minY, p.y[i]); maxY = Math.max(maxY, p.y[i] + ph);
+    }
+    for (let r = 1; r <= PLACE_RINGS; r++) {
+      const cands = [];
+      for (let a = -r; a <= r; a++) {
+        for (let c = -r; c <= r; c++) if (Math.max(Math.abs(a), Math.abs(c)) === r) cands.push([a * sx, c * sy]);
+      }
+      cands.sort((u, v) => Math.hypot(u[0], u[1]) - Math.hypot(v[0], v[1]));
+      for (const [dx, dy] of cands) {
+        if (minX + dx < b.x0 || maxX + dx > b.x1 || minY + dy < b.y0 || maxY + dy > b.y1) continue;
+        if (clashes(p, list, dx, dy, idx)) continue;
+        for (const i of list) { p.x[i] += dx; p.y[i] += dy; }
+        return true;
+      }
+    }
+    return false;
   }
 
   function members(p, g) {
@@ -308,7 +405,7 @@ const YAPBOZ = (() => {
     return p;
   }
 
-  return { LEVELS, SNAP, MARGIN, grid, edges, bounds, home, scatter, members, moveGroup, neighbors, snap, fits, detach, correct, progress, done, encode, decode };
+  return { LEVELS, SNAP, MARGIN, grid, edges, bounds, home, scatter, members, moveGroup, place, neighbors, snap, fits, detach, correct, progress, done, encode, decode };
 })();
 
 if (typeof module !== 'undefined') module.exports = YAPBOZ;

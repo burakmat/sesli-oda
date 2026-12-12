@@ -4168,7 +4168,7 @@ const LOBBY = {
   },
   dino: {
     title: 'Dinozor koşusu', tab: 'dino', running: () => Boolean(dinoGame && !dinoGame.done), last: () => dinoGame,
-    hint: 'Lobidekiler Jef\'in peşinden birlikte koşar; başlatınca 5 sn geri sayım olur.',
+    hint: 'Lobidekiler Yunus\'un peşinden birlikte koşar; başlatınca 5 sn geri sayım olur.',
   },
   memory: {
     title: 'Eşini bul', tab: 'memory', running: () => Boolean(memoryActive()), last: () => memory,
@@ -4870,9 +4870,9 @@ function renderDinoUi() {
   const running = game && !game.done;
   renderLobby('dino');
   $('dino-help').innerHTML = I18N.t('<b>W</b> / <b>↑</b> / boşluk: zıpla · <b>S</b> / <b>↓</b>: eğil (havadayken hızlı iner). '
-    + 'Hız otomatik ve gitgide artar; herkes kusursuz koşan Jef\'in arkasında koşar. Engele çarpan ölür, en uzağa giden kazanır. '
+    + 'Hız otomatik ve gitgide artar; herkes kusursuz koşan Yunus\'un arkasında koşar. Engele çarpan ölür, en uzağa giden kazanır. '
     + 'Gökten inen <b class="dino-bird-word">turuncu kuş sürüsü</b>nün altından koşarak geç; zıplarsan çarparsın.');
-  let status = 'Lobi kurulup başlatılınca lobidekiler Jef\'in peşinden koşar.';
+  let status = 'Lobi kurulup başlatılınca lobidekiler Yunus\'un peşinden koşar.';
   if (running) {
     const alive = Object.values(game.players).filter((p) => !p.dead).length;
     status = `${alive}/${Object.keys(game.players).length} kişi hayatta` + (game.players[myName] ? '' : ' · İzliyorsun');
@@ -4885,7 +4885,7 @@ function renderDinoUi() {
   // Skor, ölene kadar geçen sürede Jef'in gittiği yol: sıradaki yer skoru etkilemez. Hayattakiler için şu anki yol.
   const dist = (name, p) => (p.dead || game.done ? p.dist : dinoJefNow());
   const rows = Object.entries(game.players).map(([name, p]) => [name, { ...p, dist: dist(name, p) }]).sort((a, b) => b[1].dist - a[1].dist);
-  const jef = timingRow('Jef (bot)', `${Math.round(dinoJefNow() / 10)} m`, 'Kusursuz', '');
+  const jef = timingRow('Yunus (bot)', `${Math.round(dinoJefNow() / 10)} m`, 'Kusursuz', '');
   jef.querySelector('.avatar').style.background = DINO_JEF_COLOR;
   jef.prepend(rankCell(-1, '🤖'));
   list.append(jef);
@@ -5034,8 +5034,8 @@ function drawDino(started) {
     ctx.fillStyle = dinoUi('--muted');
     ctx.font = dinoFont(600, 16);
     ctx.textAlign = 'center';
-    ctx.fillText(I18N.t('Lobi kur, birlikte Jef\'in peşinden koşun'), DINO.viewW / 2, 100);
-    drawOneDino(ctx, 'Jef 🤖', { x: 80, y: 0, duck: false }, false, sx, sy, 0, DINO_JEF_COLOR);
+    ctx.fillText(I18N.t('Lobi kur, birlikte Yunus\'un peşinden koşun'), DINO.viewW / 2, 100);
+    drawOneDino(ctx, 'Yunus 🤖', { x: 80, y: 0, duck: false }, false, sx, sy, 0, DINO_JEF_COLOR);
     if (myName) drawOneDino(ctx, myName, { x: -40, y: 0, duck: false }, false, sx, sy);
     return;
   }
@@ -5074,7 +5074,7 @@ function drawDino(started) {
     labels.push({ x: d.x, lift });
     drawOneDino(ctx, name, d, faded, sx, sy, lift * 14, color);
   };
-  drawOne('Jef 🤖', dinoJefPose(dinoJefNow()), false, DINO_JEF_COLOR);
+  drawOne('Yunus 🤖', dinoJefPose(dinoJefNow()), false, DINO_JEF_COLOR);
   for (const [name, o] of dinoOthers) drawOne(name, dinoOtherPose(name, o), dinoGame.players[name]?.dead);
   if (dinoMe) drawOne(myName, dinoMe, dinoMe.dead);
   drawDinoHud(ctx, started);
@@ -5343,6 +5343,8 @@ function appendLinkified(el, text) {
   });
 }
 
+const CHAT_GROUP_MS = 5 * 60 * 1000;
+
 function renderChatMessage({ from, name, text, image, ts, system }) {
   const list = $('chat-list');
   const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
@@ -5360,6 +5362,13 @@ function renderChatMessage({ from, name, text, image, ts, system }) {
 
   const li = document.createElement('li');
   li.className = 'chat-msg' + (from === selfId ? ' mine' : '');
+  // Aynı kişinin ard arda (arada sistem mesajı olmadan, 5 dk içinde) mesajları gruplanır: simge ve ad yalnız ilkinde.
+  const prev = list.lastElementChild;
+  li.dataset.name = name;
+  li.dataset.ts = ts;
+  if (prev?.classList.contains('chat-msg') && prev.dataset.name === name && ts - Number(prev.dataset.ts) < CHAT_GROUP_MS) {
+    li.classList.add('cont');
+  }
   const content = document.createElement('div');
   const who = document.createElement('span');
   who.className = 'who';
@@ -5377,6 +5386,7 @@ function renderChatMessage({ from, name, text, image, ts, system }) {
   }
   appendLinkified(body, text);
   content.append(who, when, body);
+  body.title = when.textContent; // gruplanan mesajda saat gizli; üstüne gelince görünür
   if (image) {
     const link = document.createElement('a');
     link.href = abs(image);
@@ -6059,8 +6069,10 @@ const CODEC_TYPES = {
   'vp9-10': 'video/webm; codecs="vp09.02.10.10"',
   vp8: 'video/webm; codecs="vp8"',
 };
+const badCodecs = new Set(); // bu cihazda takılıp kalan görüntü türleri (tarayıcı "açarım" dese de)
 function canDecode(source) {
   const codec = source.codec || '';
+  if (badCodecs.has(codec)) return false;
   if (!codec || codec === 'h264' || codec === 'mpeg4') return true;
   if (codec === 'h264-10') return false;
   const type = CODEC_TYPES[codec];
@@ -6093,6 +6105,10 @@ async function measureSpeed(url) {
   if (typeof measuredBps === 'number') xPlayer.applySource();
 }
 
+// Yüklenen videolarda kişinin kendi kalite seçimi (oynatıcıdaki kalite düğmesi): 'auto', 'orig' (yüklenen dosyanın
+// kendisi) ya da bir kopyanın yüksekliği ("480").
+let fileQuality = localStorage.getItem('file-quality') || 'auto';
+
 function xSource(item) {
   const mode = $('audio-only').checked ? '144' : $('quality').value;
   let max = X_MAX_BITRATE[mode] ?? X_MAX_BITRATE.auto;
@@ -6100,10 +6116,18 @@ function xSource(item) {
   if (item.videoId?.startsWith('f:')) {
     const ok = list.filter(canDecode);
     if (ok.length) list = ok;
-    if (mode === 'auto') {
-      max = Math.min(max, fileAutoMax());
-      if (measuredBps === null && list.length > 1) measureSpeed(list.at(-1).url);
+    const abs = (s) => new URL(s.url, location.href).href;
+    if ($('audio-only').checked) return abs(list[0]);
+    const main = list.find((s) => s.main);
+    if (fileQuality === 'orig' && main) return abs(main);
+    if (/^\d+$/.test(fileQuality)) {
+      // Seçilen yüksekliği geçmeyen en iyi kopya; kopya yoksa (uyuyorsa) orijinal; o da yoksa en düşüğü.
+      const h = Number(fileQuality);
+      const copies = list.filter((s) => !s.main && (s.height || 0) <= h).sort((a, b) => a.height - b.height || a.bitrate - b.bitrate);
+      return abs(copies.at(-1) || (main && (main.height || 0) <= h ? main : list[0]));
     }
+    max = fileAutoMax();
+    if (measuredBps === null && list.length > 1) measureSpeed(list.at(-1).url);
   }
   const fit = list.filter((s) => s.bitrate <= max);
   // Mutlak adres: applySource xVideo.src ile karşılaştırır (yüklenen dosyaların adresi göreli gelir).
@@ -6113,11 +6137,46 @@ function xSource(item) {
 // Otomatik kalitede yüklenen video sık donuyorsa bir alt kaynağa geçer; geçtiyse true.
 function stepDownFile() {
   const cur = media?.current;
-  if (!cur?.videoId?.startsWith('f:') || $('quality').value !== 'auto' || !xVideo?.src) return false;
+  if (!cur?.videoId?.startsWith('f:') || fileQuality !== 'auto' || !xVideo?.src) return false;
   const list = cur.sources.filter(canDecode);
   const at = list.findIndex((s) => new URL(s.url, location.href).href === xVideo.src);
   if (at <= 0) return false;
   fileAutoCap = list[at - 1].bitrate;
+  xPlayer.applySource();
+  return true;
+}
+
+const currentFileSource = () => media?.current?.sources?.find((s) => xVideo?.src && new URL(s.url, location.href).href === xVideo.src);
+
+// Otomatikte düşürülen kalite, 3 dk donmadan oynayınca bir basamak geri çıkar (geçici yavaşlık kalıcı olmasın).
+const STEP_UP_AFTER = 3 * 60 * 1000;
+let lastFreezeAt = 0;
+setInterval(() => {
+  const cur = media?.current;
+  if (fileAutoCap === Infinity || fileQuality !== 'auto' || !cur?.videoId?.startsWith('f:') || !media.playing) return;
+  if (Date.now() - lastFreezeAt < STEP_UP_AFTER) return;
+  const list = cur.sources.filter(canDecode);
+  const next = list.find((s) => s.bitrate > fileAutoCap);
+  fileAutoCap = next && next !== list.at(-1) ? next.bitrate : Infinity;
+  lastFreezeAt = Date.now(); // bir sonraki basamak için yine 3 dk
+  xPlayer.applySource();
+}, 30000);
+
+// Tarayıcı bir görüntü türünü "açarım" deyip hiç kare göstermeyebilir (bazı Windows/HEVC). Dosya videosu 12 sn'den
+// uzun yükleniyorsa ve H.264 olmayan bir kaynaktaysa o tür bu cihazda bırakılır, uyumlu kopyaya geçilir.
+const STUCK_FALLBACK = 12000;
+let bufferingSince = null;
+setInterval(() => {
+  if (bufferingSince == null || Date.now() - bufferingSince < STUCK_FALLBACK || !isX(loadedId)) return;
+  if (fallbackFromCodec()) bufferingSince = Date.now();
+}, 2000);
+function fallbackFromCodec() {
+  const src = currentFileSource();
+  const cur = media?.current;
+  if (!src || !src.codec || src.codec === 'h264') return false;
+  if (!cur.sources.some((s) => s.codec === 'h264')) return false;
+  badCodecs.add(src.codec);
+  toast('Bu cihaz videonun bu biçimini açamadı; uyumlu kopyaya geçildi.');
   xPlayer.applySource();
   return true;
 }
@@ -6172,6 +6231,7 @@ const xPlayer = {
 function onXError() {
   const cur = media?.current;
   if (!cur || !isX(loadedId) || cur.videoId !== loadedId || !xVideo.getAttribute('src')) return;
+  if (fallbackFromCodec()) return;
   if (retriedId !== cur.videoId) {
     retriedId = cur.videoId;
     xPlayer.load(cur, expectedPosition(), media.playing);
@@ -6267,7 +6327,15 @@ $('quality').onchange = () => {
 const SUB_SIZES = { s: 0.042, m: 0.055, l: 0.07, xl: 0.09 }; // oynatıcı yüksekliğine oran
 const SUB_BGS = { none: 'transparent', half: 'rgba(0, 0, 0, .6)', full: '#000' };
 const SUB_BOTTOM = { bottom: '7%', high: '18%' };
-const subPrefs = { lang: 'off', size: 'm', color: '#ffffff', bg: 'half', pos: 'bottom' };
+const subPrefs = { lang: 'off', size: 'm', color: '#ffffff', bg: 'half', pos: 'bottom', font: 'sans' };
+// Altyazı yazı tipi: varsayılan sade bir yazı tipi (odanın temasındaki süslü yazı tipi okunaklı değil).
+const SUB_FONTS = {
+  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+  rounded: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, system-ui, sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: 'ui-monospace, Menlo, Consolas, "Courier New", monospace',
+  room: 'inherit',
+};
 try {
   const saved = JSON.parse(localStorage.getItem('subs') || '{}');
   for (const k of Object.keys(subPrefs)) if (typeof saved[k] === 'string') subPrefs[k] = saved[k];
@@ -6276,6 +6344,7 @@ if (!SUB_SIZES[subPrefs.size]) subPrefs.size = 'm';
 if (!SUB_BGS[subPrefs.bg]) subPrefs.bg = 'half';
 if (!/^#[0-9a-f]{6}$/i.test(subPrefs.color)) subPrefs.color = '#ffffff';
 if (!SUB_BOTTOM[subPrefs.pos] && subPrefs.pos !== 'top') subPrefs.pos = 'bottom';
+if (!SUB_FONTS[subPrefs.font]) subPrefs.font = 'sans';
 
 let subTracksKey = ''; // seçeneklerin kurulduğu parça listesi
 let subLoaded = { url: null, cues: [] }; // yüklü parça; cues: [{ start, end, text }] başlangıca göre sıralı
@@ -6355,6 +6424,8 @@ function applySubStyle() {
   ov.style.setProperty('--sub-color', subPrefs.color);
   ov.style.setProperty('--sub-bg', SUB_BGS[subPrefs.bg]);
   ov.style.setProperty('--sub-bottom', SUB_BOTTOM[subPrefs.pos] || '7%');
+  ov.style.setProperty('--sub-font', SUB_FONTS[subPrefs.font]);
+  $('sub-font').value = subPrefs.font;
   ov.style.setProperty('--sub-size', `${Math.max(12, Math.round($('player-wrap').clientHeight * SUB_SIZES[subPrefs.size]))}px`);
   $('sub-size').value = subPrefs.size;
   $('sub-bg').value = subPrefs.bg;
@@ -6433,6 +6504,11 @@ $('sub-bg').onchange = () => {
   saveSubPrefs();
   applySubStyle();
 };
+$('sub-font').onchange = () => {
+  subPrefs.font = $('sub-font').value;
+  saveSubPrefs();
+  applySubStyle();
+};
 $('sub-pos').onchange = () => {
   subPrefs.pos = $('sub-pos').value;
   saveSubPrefs();
@@ -6454,6 +6530,59 @@ new ResizeObserver(applySubStyle).observe($('player-wrap'));
 applySubStyle();
 setInterval(tickSubs, 100);
 
+// ---------- Yüklenen video kalitesi (kişiye özel) ----------
+// Oynatıcıdaki kalite düğmesi: Otomatik (ölçülen hıza göre) ya da videonun kopyalarından biri. Seçim yalnız bu
+// cihazda ve sonraki videolarda da geçerli (yükseklik olarak: "1080" seçen 1080'i geçmeyen en iyiyi alır).
+const heightLabel = (h) => `${h}p`;
+function fileQualityOptions() {
+  const cur = media?.current;
+  if (!cur?.videoId?.startsWith('f:')) return [];
+  return cur.sources.filter(canDecode);
+}
+let fqKey = '';
+function tickFileQuality() {
+  const sources = fileQualityOptions();
+  const main = sources.find((s) => s.main);
+  const heights = [...new Set(sources.filter((s) => !s.main).map((s) => s.height).filter(Boolean))].sort((a, b) => b - a);
+  const btn = $('fq-btn');
+  btn.hidden = sources.length < 2;
+  const playing = currentFileSource();
+  const nowLabel = playing ? (playing.main ? 'Orijinal' : heightLabel(playing.height)) : '';
+  btn.querySelector('.fq-label').textContent =
+    fileQuality === 'auto' ? (nowLabel ? `Oto ${nowLabel}` : 'Oto') : fileQuality === 'orig' ? 'Orijinal' : heightLabel(fileQuality);
+  btn.setAttribute('aria-pressed', String(fileQuality !== 'auto'));
+  const key = sources.map((s) => s.url).join(',') + '|' + fileQuality + '|' + nowLabel;
+  if (key === fqKey) return;
+  fqKey = key;
+  const list = $('fq-list');
+  list.replaceChildren();
+  const add = (value, text) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'list-row fq-option';
+    b.dataset.value = value;
+    b.textContent = text;
+    b.setAttribute('aria-pressed', String(fileQuality === value));
+    list.append(b);
+  };
+  add('auto', nowLabel ? `Otomatik (şu an ${nowLabel})` : 'Otomatik');
+  if (main) add('orig', main.height ? `Orijinal (${heightLabel(main.height)})` : 'Orijinal');
+  for (const h of heights) add(String(h), heightLabel(h));
+}
+$('fq-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-value]');
+  if (!b) return;
+  fileQuality = b.dataset.value;
+  try {
+    localStorage.setItem('file-quality', fileQuality);
+  } catch {}
+  fileAutoCap = Infinity;
+  xPlayer.applySource();
+  tickFileQuality();
+  $('fq-pop').hidePopover();
+});
+setInterval(tickFileQuality, 500);
+
 // ---------- Donma takibi ----------
 // Video 1 sn'den uzun yüklenirse diğerlerine "⏳" gösterilir. Sık donuyorsa kaliteyi düşürmeyi öneririz.
 
@@ -6465,11 +6594,14 @@ let qualityHintShown = false;
 
 function trackBuffering(buffering) {
   clearTimeout(bufferTimer);
+  if (buffering) bufferingSince ??= Date.now();
+  else bufferingSince = null;
   if (buffering) {
     bufferTimer = setTimeout(() => {
       reportedBuffering = true;
       socket.emit('video-state', 'buffering');
       freezes = freezes.filter((t) => Date.now() - t < 60000).concat(Date.now());
+      lastFreezeAt = Date.now();
       if (freezes.length >= 3 && stepDownFile()) {
         freezes = [];
         toast('Bağlantın yavaş; video daha düşük kaliteye geçti.');
@@ -7142,7 +7274,7 @@ async function uploadVideo(file) {
   }
 }
 
-// Bu odaya yüklenen videolar: sonradan yeniden sıraya eklemek için (sunucu 3 gün tutar).
+// Bu odaya yüklenen videolar: sonradan yeniden sıraya eklemek için (sunucu yer dolana kadar tutar).
 let videoLibrary = [];
 
 function setVideoLibrary(list) {
@@ -7162,8 +7294,8 @@ function setVideoLibrary(list) {
       <button data-act="remove" class="icon sm ghost" title="Sil" hidden>${icon('trash')}</button>`;
     li.prepend(thumb(`f:${v.id}`, v.thumb));
     li.querySelector('.q-title').textContent = v.title;
-    const hours = Math.max(1, Math.round((v.expiresAt - serverNow()) / 3600000));
-    const left = hours >= 24 ? `${Math.round(hours / 24)} gün kaldı` : `${hours} saat kaldı`;
+    const hours = v.expiresAt ? Math.max(1, Math.round((v.expiresAt - serverNow()) / 3600000)) : null;
+    const left = hours == null ? '' : hours >= 24 ? `${Math.round(hours / 24)} gün kaldı` : `${hours} saat kaldı`;
     const when = new Date(v.createdAt).toLocaleString(I18N.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     li.querySelector('.small').textContent = [v.by, when, formatGB(v.size), left].filter(Boolean).join(' · ');
     li.querySelector('[data-act=add]').onclick = (e) => {

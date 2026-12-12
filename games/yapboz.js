@@ -282,6 +282,7 @@ function create({ io, getRoom, postSystem, store, IMAGE_TYPES = {}, IMAGE_MAX_BY
       l.held.delete(msg.g);
       const others = new Set(l.held.keys());
       const g = Y.snap(p, msg.g, others) ?? msg.g;
+      Y.place(p, g); // başka parçanın üstüne bırakıldıysa en yakın boş yere itilir
       const pieces = Y.members(p, g).map((i) => [i, p.x[i], p.y[i], g]);
       const wasDone = p.done;
       p.done = Y.done(p);

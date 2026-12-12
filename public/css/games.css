@@ -2358,6 +2358,9 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .bh-mini i { width: 9px; height: 9px; border-radius: 2px; background: var(--bh-x); }
 .bh-mini i.g { background: var(--bh-g); }
 .bh-mini i.y { background: var(--bh-y); }
+/* Bitiren, oynayanların harflerini görür: kareler büyür, harf yazılır */
+.bh-mini.words i { width: 20px; height: 20px; border-radius: 3px; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; }
+.bh-watch-note { margin: 0 0 6px; }
 .bh-pinfo { display: grid; min-width: 0; }
 .bh-pinfo strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Dar yerde (telefon, ya da masaüstünde sohbet paneli yanındaki dar oyun sütunu) istatistikler klavyenin altına iner */

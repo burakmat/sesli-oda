@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=verimli1"></script>
+  <script src="/i18n.js?v=isim1"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=178">
-  <link rel="stylesheet" href="/css/games.css?v=kodadi3d4">
+  <link rel="stylesheet" href="/css/shell.css?v=180">
+  <link rel="stylesheet" href="/css/games.css?v=izle1">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -502,6 +502,11 @@
       <div id="speed-list" class="speed-list"></div>
       <p class="muted small">Odadaki herkes aynı hızda izler. Yeni video normal hızla başlar.</p>
     </div>
+    <div id="fq-pop" class="pop fq-pop" popover>
+      <h2 class="pop-title">Video kalitesi</h2>
+      <div id="fq-list" class="fq-list"></div>
+      <p class="muted small">Yalnız sende geçerli. Otomatik, internet hızına göre seçer; donarsa düşürür, düzelince geri yükseltir.</p>
+    </div>
     <div id="sub-pop" class="pop sub-pop" popover>
       <h2 class="pop-title">Altyazı</h2>
       <label class="field-inline">Dil
@@ -524,6 +529,15 @@
           <input id="sub-color" type="color" value="#ffffff" aria-label="Başka renk">
         </span>
       </div>
+      <label class="field-inline">Yazı tipi
+        <select id="sub-font">
+          <option value="sans">Sade</option>
+          <option value="rounded">Yuvarlak</option>
+          <option value="serif">Tırnaklı</option>
+          <option value="mono">Daktilo</option>
+          <option value="room">Odanın yazı tipi</option>
+        </select>
+      </label>
       <label class="field-inline">Arka plan
         <select id="sub-bg">
           <option value="none">Yok (gölgeli yazı)</option>
@@ -613,6 +627,8 @@
             <button id="next" class="ctl" title="Sonraki" aria-label="Sonraki"><svg class="ic"><use href="#i-skip"></use></svg></button>
             <button id="loop" class="ctl" title="Bu videoyu tekrarla" aria-label="Bu videoyu tekrarla" aria-pressed="false"><svg class="ic"><use href="#i-repeat"></use></svg></button>
             <button id="speed-btn" class="ctl speed-btn" popovertarget="speed-pop" title="Oynatma hızı (odadaki herkes için)" aria-label="Oynatma hızı" aria-pressed="false" disabled><span class="speed-label">1x</span></button>
+            <!-- Yüklenen videonun birden çok kalitesi varsa görünür; seçim yalnız sende (public/app.js, kalite) -->
+            <button id="fq-btn" class="ctl fq-btn" popovertarget="fq-pop" title="Video kalitesi (sadece sende)" aria-label="Video kalitesi" aria-pressed="false" hidden><span class="fq-label">Oto</span></button>
             <!-- Yüklenen videoda altyazı varsa görünür; seçim ve görünüm yalnız sende (public/app.js, Altyazı) -->
             <button id="sub-btn" class="ctl sub-btn" popovertarget="sub-pop" title="Altyazı (sadece sende)" aria-label="Altyazı" aria-pressed="false" hidden><span class="sub-label">CC</span></button>
             <div class="seek-row">
@@ -1687,7 +1703,7 @@
                 <button id="video-cancel" type="button" class="btn btn-sm">İptal</button>
               </div>
             </div>
-            <p class="caption videos-note">Yüklenen videolar burada durur; 3 gün sonra silinir (çalarken ya da sıradayken silinmez).</p>
+            <p class="caption videos-note">Yüklenen videolar burada durur; sunucuda yer dolunca en eski, çalmayan video silinir.</p>
             <ol id="video-library-list" class="queue"></ol>
             <div id="videos-empty" class="empty"><svg class="ic"><use href="#i-upload"></use></svg><p class="empty-title">Henüz video yüklenmedi</p><p>Bilgisayarından yüklediğin videolar burada listelenir; sonradan yeniden açabilirsin.</p></div>
           </div>
@@ -1817,7 +1833,7 @@
   <script src="/theme.js?v=cinechat1"></script>
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
-  <script src="/app.js?v=sarma1"></script>
+  <script src="/app.js?v=isim1"></script>
   <script src="/hedef.js?v=i18n"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1835,11 +1851,11 @@
   <script src="/duvar-core.js?v=1"></script>
   <script src="/duvar.js?v=boards1"></script>
   <script src="/kodadi.js?v=kodadi3d5"></script>
-  <script src="/yapboz-core.js?v=4"></script>
+  <script src="/yapboz-core.js?v=5"></script>
   <script src="/art/yapboz/index.js?v=4"></script>
-  <script src="/yapboz.js?v=5"></script>
+  <script src="/yapboz.js?v=6"></script>
   <script src="/besharf-words.js?v=1"></script>
-  <script src="/besharf.js?v=boards1"></script>
+  <script src="/besharf.js?v=izle1"></script>
   <script src="/kart-fx.js?v=2"></script>
   <script src="/kart.js?v=6"></script>
   <script src="/okuma.js?v=boards1"></script>

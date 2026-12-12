@@ -1577,7 +1577,7 @@ io.on('connection', (socket) => {
       if (!info) return socket.emit('notice', 'Bu X postunda oynatılabilir video bulunamadı.');
     } else if (fileId) {
       info = videos.item(fileId);
-      if (!info) return socket.emit('notice', 'Bu video dosyası artık sunucuda yok (yüklenen videolar 3 gün sonra silinir).');
+      if (!info) return socket.emit('notice', 'Bu video dosyası artık sunucuda yok (yer dolunca en eski videolar silinir).');
     } else {
       info = { title: (await fetchTitle(videoId)) || videoId };
     }
@@ -3373,7 +3373,7 @@ const duvar = require('./games/duvar').create({ io, rooms, getRoom, postSystem, 
 // Kod Adı / Codenames: games/kodadi.js
 const kodadi = require('./games/kodadi').create({ io, rooms, getRoom, postSystem, rand, BOT });
 // Beş Harf (günlük kelime): games/besharf.js
-const besharf = require('./games/besharf').create({ io, getRoom, postSystem, BOT, store, SHARED, JOINED });
+const besharf = require('./games/besharf').create({ io, rooms, getRoom, postSystem, BOT, store, SHARED, JOINED });
 // Kağıt oyunları (Blackjack, Arasında, Texas Hold'em, Pişti, Batak, Kemal): games/kart.js
 const kartGames = require('./games/kart').create({ io, rooms, getRoom, postSystem, rand, BOT });
 Object.assign(LOBBY_GAMES, kartGames.lobbyGames(MAX_USERS + 1));
@@ -3647,7 +3647,7 @@ function killDino(room, name, x) {
     const at = Date.now();
     addDinoScores(room, game.mode, players.filter(([n, p]) => p.dist > 0 && n !== BOT).map(([n, p]) => ({ name: n, dist: Math.round(p.dist), at })));
     const [winner, { dist }] = players[0];
-    const jef = ` · Jef 🤖 ${Math.round(game.jef / 10)} m`;
+    const jef = ` · Yunus 🤖 ${Math.round(game.jef / 10)} m`;
     postSystem(room, players.length > 1
       ? `Dinozor koşusu bitti! 🏆 Kazanan: ${winner} (${Math.round(dist / 10)} m)${jef}`
       : `Dinozor koşusu bitti: ${winner} ${Math.round(dist / 10)} m gitti${jef}`);

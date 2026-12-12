@@ -3,6 +3,8 @@
 // boyanır: yeşil doğru yerde, sarı kelimede var ama başka yerde, gri yok. Aynı harf iki kez yazılırsa kelimede kaç tane
 // varsa o kadarı boyanır. Herkes günde bir kez oynar; yarım kalan oyun hesaba bağlıdır (başka cihazda devam eder).
 // Günün sonuçları (yalnız renkler, harfler değil) herkese görünür; kayıt room_state 'besharfboard' (SHARED satırı).
+// Günün kelimesini bitiren (bulan ya da hakkı biten) aynı dilde bugün oynayanların harflerini de görür, her tahmin anında
+// gelir ('besharf:letters', yalnız bitirenlerin soketlerine): oynayan arkadaşını izler, kimsenin kelimesi bozulmaz.
 // İki dil: her gün bir Türkçe (tr) bir İngilizce (en) kelime; oyun, istatistik ve günün tablosu dile göre ayrı. Dili
 // yazılmamış eski kayıtlar Türkçedir.
 
@@ -44,7 +46,7 @@ function marks(guess, answer) {
   return out.join('');
 }
 
-function create({ io, getRoom, postSystem, BOT, store, SHARED, JOINED }) {
+function create({ io, rooms, getRoom, postSystem, BOT, store, SHARED, JOINED }) {
   const plays = new Map(); // `${gün}|${dil}|${ad}` -> { day, lang, name, guesses: [kelime], done, won, startAt, at }
   const key = (day, name, lang) => `${day}|${langOf(lang)}|${name}`;
 
@@ -119,6 +121,26 @@ function create({ io, getRoom, postSystem, BOT, store, SHARED, JOINED }) {
     return { played: mine.length, wins: mine.filter((p) => p.won).length, streak, max, dist };
   }
 
+  // Bugün bu dilde oynayanların tahmin ettiği kelimeler: { ad: [kelime, ...] }. Yalnız bitirmiş birine verilir.
+  const finished = (name, day, lang) => Boolean(plays.get(key(day, name, lang))?.done);
+  function letters(day, lang) {
+    const out = {};
+    for (const p of plays.values()) if (p.day === day && sameLang(p, lang) && p.guesses.length) out[p.name] = [...p.guesses];
+    return out;
+  }
+  // Harfleri, bugünkü kelimeyi bu dilde bitirmiş herkesin soketine gönderir (bütün odalar; tablo da ortak).
+  function sendLetters(day, lang) {
+    if (!rooms) return;
+    let data = null;
+    for (const room of rooms.values()) {
+      for (const [sid, user] of room.users) {
+        if (!finished(user.name, day, lang)) continue;
+        data ??= { day, lang, letters: letters(day, lang) };
+        io.to(sid).emit('besharf:letters', data);
+      }
+    }
+  }
+
   function view(name, lang = 'tr') {
     lang = langOf(lang);
     const day = dayOf();
@@ -127,6 +149,7 @@ function create({ io, getRoom, postSystem, BOT, store, SHARED, JOINED }) {
       lang, no: day - FIRST + 1, day, len: LEN, max: MAX, nextAt: nextAt(), now: Date.now(),
       rows: p ? rows(p) : [], done: Boolean(p?.done), won: Boolean(p?.won), answer: p?.done ? answerOf(day, lang) : null,
       stats: stats(name, lang), board: board(day, lang), allTime: allTime(lang),
+      letters: p?.done ? letters(day, lang) : null,
     };
   }
 
@@ -158,6 +181,7 @@ function create({ io, getRoom, postSystem, BOT, store, SHARED, JOINED }) {
       postSystem(room, p.won ? `${name} ${L.name} #${no} kelimesini ${p.guesses.length}/${MAX} tahminde buldu: ${grid}` : `${name} ${L.name} #${no} kelimesini bulamadı (X/${MAX}): ${grid}`);
     }
     io.to(JOINED).emit('besharf:board', { day, lang, board: board(day, lang), allTime: allTime(lang) });
+    sendLetters(day, lang);
     return { ok: true };
   }
 
