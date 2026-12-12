@@ -1,7 +1,7 @@
 // Uploaded video files: the browser sends the file in chunks over HTTP (Cloudflare accepts at most 100 MB per
 // request), the server writes them into VIDEO_DIR, and the room player plays them like X videos (<video> element).
-// Files are deleted after VIDEO_TTL_HOURS unless a room still has them as current or queued; when the disk budget
-// (VIDEO_TOTAL_GB) is full, the oldest unused files are removed first.
+// Files are kept until the disk budget (VIDEO_TOTAL_GB) needs room: then the oldest ones no room plays or has queued
+// are removed first. VIDEO_TTL_HOURS (default 0: off) also removes unused files after that many hours.
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -15,7 +15,7 @@ const TOTAL_BYTES = (Number(process.env.VIDEO_TOTAL_GB) || 10) * 1024 ** 3;
 const MAX_BYTES = Math.min((Number(process.env.VIDEO_MAX_MB) || 4096) * 1024 * 1024, TOTAL_BYTES);
 // The disk is shared with other services: an upload is refused if it would leave less than this free.
 const DISK_RESERVE = (Number(process.env.VIDEO_DISK_RESERVE_GB) || 1) * 1024 ** 3;
-const TTL = (Number(process.env.VIDEO_TTL_HOURS) || 72) * 3600 * 1000;
+const TTL = (Number(process.env.VIDEO_TTL_HOURS) || 0) * 3600 * 1000; // 0: no time limit
 const CHUNK = 8 * 1024 * 1024;
 const STALE_UPLOAD = 10 * 60 * 1000; // an upload with no chunk for this long is dropped
 const THUMB_MAX_BYTES = 200 * 1024;
@@ -64,12 +64,12 @@ async function removeFile(id) {
   files.delete(id);
   if (room) onChange(room);
   if (job?.id === id) job.child?.kill('SIGKILL');
-  const exts = ['vid', 'mp4', 'jpg', 'json', 'low', 'v720', 'v480', 'mp4part', 'v720part', 'v480part', 'lowpart',
+  const exts = ['vid', 'mp4', 'full', 'jpg', 'json', 'low', 'v720', 'v480', 'mp4part', 'fullpart', 'v720part', 'v480part', 'lowpart',
     ...Array.from({ length: SUBS_MAX }, (_, n) => `sub${n}`)];
   await Promise.all(exts.map((ext) => fsp.rm(filePath(id, ext), { force: true })));
 }
 
-const saveMeta = (meta) => fsp.writeFile(filePath(meta.id, 'json'), JSON.stringify(meta));
+const saveMeta = (meta) => fsp.writeFile(filePath(meta.id, 'json'), JSON.stringify({ ...meta, prevMain: undefined }));
 
 // Runs a program; resolves { code, out }. code is null when it could not start (e.g. ffmpeg missing).
 function run(cmd, args, onSpawn) {
@@ -90,6 +90,10 @@ function run(cmd, args, onSpawn) {
 //    MP4, so such files are rewritten as MP4 with the video copied as is and the audio converted to AAC stereo. The
 //    original is then removed (meta.main = 'mp4');
 // 3. thumbnail from a frame when the browser could not draw one (meta.thumb);
+// 5. one format for everyone (meta.full): video that not every device decodes (HEVC, AV1, 10-bit H.264, MPEG-4) is
+//    re-encoded as H.264 8-bit at most 1080p (CRF 21, at most 4.5 Mbps) and replaces the main file. Measured on a
+//    1080p HEVC 10-bit film: 1.76x real time on the server, 1.26 Mbps, smaller than the 1.7 Mbps HEVC original. Some
+//    browsers claim HEVC support and then never play a frame; after this step nobody depends on it.
 // 4. smaller copies for slow connections and devices that cannot decode the original (meta.ladder): H.264/AAC
 //    480p (at most 0.8 Mbps) for any video above ~1 Mbps or in a codec not every device plays (HEVC, AV1, VP9,
 //    10-bit), and 720p (at most 1.8 Mbps) only when the original is well above that (> 2.2 Mbps): for a film that is
@@ -101,10 +105,24 @@ const RUNGS = [
   { name: 'v480', height: 480, maxrate: 800000, crf: 24, audio: 96 },
 ];
 const VARIANT_RE = /^(v720|v480|low)$/; // "low": the single 720p copy of earlier versions
+const NATIVE_VIDEO = new Set(['h264', 'vp8', 'vp9']); // every current browser decodes these (8-bit)
+const FULL = { height: 1080, crf: 21, maxrate: 4500000 };
 const workQueue = [];
 let job = null; // { id, child }
 
 const mainPath = (meta) => filePath(meta.id, meta.main || 'vid');
+const MAIN_EXTS = ['vid', 'mp4', 'full'];
+// When the main file is replaced, the old one is still served for a while: players switch to the new address on the
+// next update, but a request may already be on its way.
+const RETIRE_AFTER = 10 * 60 * 1000;
+function retireMain(meta, old) {
+  if (old === meta.main) return;
+  meta.prevMain = { ext: old, until: Date.now() + RETIRE_AFTER };
+  setTimeout(() => {
+    if (meta.prevMain?.ext === old) delete meta.prevMain;
+    if (files.get(meta.id) !== meta || meta.main !== old) fsp.rm(filePath(meta.id, old), { force: true }).catch(() => {});
+  }, RETIRE_AFTER).unref();
+}
 
 // ffmpeg at low priority (other services on the machine come first); the running one is killed if its file is removed.
 // At most ~3 cores of the machine (decoder 2 threads, filters 1, each encoder 1): the site, the tunnel and other
@@ -150,7 +168,7 @@ const roomFor = async (bytes) => usedBytes() + bytes <= TOTAL_BYTES && (await fr
 
 function ensureWork(id) {
   const meta = files.get(id);
-  if (!meta || (meta.subs && meta.norm && meta.thumbTried && meta.ladder)) return;
+  if (!meta || (meta.subs && meta.norm && meta.thumbTried && meta.ladder && meta.full)) return;
   if (workQueue.includes(id) || job?.id === id) return;
   workQueue.push(id);
   pumpWork();
@@ -168,6 +186,7 @@ async function pumpWork() {
     if (alive() && !meta.norm) await normalize(id, meta);
     if (alive() && !meta.thumbTried) await makeThumb(id, meta);
     if (alive() && !meta.ladder) await ladder(id, meta);
+    if (alive() && !meta.full) await convert(id, meta);
   } catch (err) {
     console.warn('video işleme', id, err.message);
   } finally {
@@ -204,7 +223,7 @@ async function normalize(id, meta) {
   const { size } = await fsp.stat(filePath(id, 'mp4'));
   Object.assign(meta, { main: 'mp4', type: 'video/mp4', size, norm: true, bitrate: Math.round((size * 8) / Math.max(info.duration, 1)) });
   await saveMeta(meta);
-  if (old !== 'mp4') await fsp.rm(filePath(id, old), { force: true });
+  retireMain(meta, old);
   console.log('video oynatılabilir yapıldı', id, `ses=${info.audio?.codec_name}`, `${Math.round((Date.now() - started) / 1000)} sn`);
   onTranscoded(id);
 }
@@ -224,6 +243,41 @@ async function makeThumb(id, meta) {
     if (meta.room) onChange(meta.room);
     onTranscoded(id);
   }
+}
+
+async function convert(id, meta) {
+  const info = await probe(mainPath(meta));
+  if (!info || info.missing) return;
+  if (NATIVE_VIDEO.has(info.codec)) {
+    meta.full = true;
+    return saveMeta(meta);
+  }
+  const estimate = Math.ceil((info.duration * (FULL.maxrate + 192000)) / 8);
+  if (!(await roomFor(estimate))) return; // tried again on the next start
+  const audioOk = !info.audio || PLAYABLE_AUDIO.has(info.audio.codec_name);
+  const started = Date.now();
+  const res = await ff(['-i', mainPath(meta), '-map', '0:v:0', ...(info.audio ? ['-map', `0:${info.audio.index}`] : []),
+    '-vf', `${scaleTo(FULL.height)},format=yuv420p`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(FULL.crf),
+    '-maxrate', `${FULL.maxrate / 1000}k`, '-bufsize', `${(2 * FULL.maxrate) / 1000}k`, '-threads', '2',
+    ...(audioOk ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k', '-ac', '2']),
+    '-sn', '-dn', '-map_chapters', '-1', '-movflags', '+faststart', '-f', 'mp4', filePath(id, 'fullpart')]);
+  if (files.get(id) !== meta) return fsp.rm(filePath(id, 'fullpart'), { force: true });
+  if (res.code !== 0) {
+    console.warn('video H.264 çevirme', id, res.code, res.out.slice(-300));
+    await fsp.rm(filePath(id, 'fullpart'), { force: true });
+    meta.full = true; // the original stays; not tried again
+    return saveMeta(meta);
+  }
+  await fsp.rename(filePath(id, 'fullpart'), filePath(id, 'full'));
+  const old = meta.main || 'vid';
+  const { size } = await fsp.stat(filePath(id, 'full'));
+  const short = Math.min(info.width, info.height);
+  Object.assign(meta, { main: 'full', type: 'video/mp4', size, vcodec: 'h264', full: true,
+    height: Math.min(short, FULL.height), bitrate: Math.round((size * 8) / Math.max(info.duration, 1)) });
+  await saveMeta(meta);
+  retireMain(meta, old);
+  console.log('video H.264 yapıldı', id, `eski=${info.codec}`, `${Math.round(meta.bitrate / 1000)}k`, `${Math.round((Date.now() - started) / 60000)} dk`);
+  onTranscoded(id);
 }
 
 // Landscape: height at most h; portrait: width at most h. Never upscaled; even sizes for x264.
@@ -351,7 +405,9 @@ async function init() {
       if (size !== meta.size) throw new Error('size');
       // Earlier versions: one 720p copy ("low"), or a note that none was needed under the old rule.
       if (meta.low) Object.assign(meta, { ladder: true, variants: [{ name: 'low', height: 720, size: meta.lowSize || 0, bitrate: meta.lowBitrate || 2500000 }] });
-      for (const k of ['low', 'lowSkip', 'lowSize', 'lowBitrate']) delete meta[k];
+      for (const k of ['low', 'lowSkip', 'lowSize', 'lowBitrate', 'prevMain']) delete meta[k];
+      // A replaced main file left behind by a restart during its grace time.
+      for (const ext of MAIN_EXTS) if (ext !== (meta.main || 'vid')) await fsp.rm(filePath(id, ext), { force: true });
       if (Array.isArray(meta.variants)) {
         const ok = await Promise.all(meta.variants.map((v) => fsp.stat(filePath(id, v.name)).then(() => true, () => false)));
         meta.variants = meta.variants.filter((v, i) => ok[i] && VARIANT_RE.test(v.name));
@@ -377,7 +433,7 @@ async function init() {
 // inUse: ids that a room still plays or has queued; they are kept past their time.
 async function sweep(inUse) {
   const now = Date.now();
-  for (const f of [...files.values()]) if (now - f.createdAt > TTL && !inUse.has(f.id)) await removeFile(f.id);
+  if (TTL) for (const f of [...files.values()]) if (now - f.createdAt > TTL && !inUse.has(f.id)) await removeFile(f.id);
   for (const u of [...uploads.values()]) if (now - u.touched > STALE_UPLOAD) await abort(u.id);
 }
 
@@ -514,11 +570,12 @@ function serveHandler(req, res) {
   const meta = files.get(id);
   const sub = ext && SUB_EXT_RE.test(ext) && meta?.subs?.some((x) => `sub${x.n}` === ext);
   const variant = ext && VARIANT_RE.test(ext) && meta?.variants?.some((v) => v.name === ext);
-  const main = !ext || (ext === 'mp4' && meta?.main === 'mp4');
+  const retired = meta?.prevMain && ext === meta.prevMain.ext && Date.now() < meta.prevMain.until;
+  const main = !ext || (ext !== 'vid' && ext === meta?.main) || retired;
   if (!meta || !(main || (ext === 'jpg' && meta.thumb) || variant || sub)) return res.status(404).end();
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' });
   res.type(ext === 'jpg' ? 'image/jpeg' : variant ? 'video/mp4' : sub ? 'text/vtt; charset=utf-8' : meta.type);
-  res.sendFile(main ? mainPath(meta) : filePath(id, ext), { cacheControl: false, lastModified: false }, (err) => {
+  res.sendFile(retired ? filePath(id, ext) : main ? mainPath(meta) : filePath(id, ext), { cacheControl: false, lastModified: false }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
 }
@@ -535,10 +592,11 @@ function item(id) {
     sources: [
       ...(meta.variants || []).map((v) => ({ url: `/video-file/${id}.${v.name}`, bitrate: v.bitrate, height: v.height, codec: 'h264' })),
       {
-        url: meta.main === 'mp4' ? `/video-file/${id}.mp4` : `/video-file/${id}`,
+        url: meta.main && meta.main !== 'vid' ? `/video-file/${id}.${meta.main}` : `/video-file/${id}`,
         bitrate: meta.variants?.length ? meta.bitrate || 1e9 : 0,
         height: meta.height || 0,
         codec: meta.vcodec || '',
+        main: true, // the uploaded video itself (or its playable conversion); the others are smaller copies
       },
     ].sort((a, b) => a.bitrate - b.bitrate),
     // Text subtitle tracks (WebVTT); each viewer picks one in the browser.
@@ -558,7 +616,7 @@ function list(room) {
       by: f.by || null,
       size: f.size,
       createdAt: f.createdAt,
-      expiresAt: f.createdAt + TTL,
+      expiresAt: TTL ? f.createdAt + TTL : null,
     }));
 }
 

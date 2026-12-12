@@ -148,7 +148,7 @@ test('the room lists its uploads; only the uploader can delete, and not while it
   const v = mehmet.joinRes.videos.find((x) => x.id === res.id);
   assert.equal(v.by, 'Ayse');
   assert.equal(v.title, 'Film');
-  assert.ok(Math.abs(v.expiresAt - v.createdAt - 72 * 3600 * 1000) < 1000);
+  assert.equal(v.expiresAt, null); // no time limit: kept until the budget needs room
 
   assert.match((await ack(mehmet, 'video:remove', res.id)).error, /yalnız yükleyen/);
   assert.match((await ack(ayse, 'video:remove', res.id)).error, /silinemez/); // it is playing

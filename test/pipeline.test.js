@@ -58,29 +58,30 @@ async function until(fn, ms = 60000) {
 }
 const find = (s, id) => [s.media?.current, ...(s.media?.queue || [])].find((i) => i?.videoId === `f:${id}`);
 
-test('an HEVC 10-bit + E-AC3 MKV becomes playable MP4 with an H.264 480p copy and a thumbnail', async () => {
+test('an HEVC 10-bit + E-AC3 MKV becomes H.264 for everyone, with a 480p copy and a thumbnail', async () => {
   const ali = await joined('Ali');
   const id = await upload(ali, mkv, 'film.mkv', 'video/x-matroska');
-  const item = await until(() => find(ali, id)?.sources?.length === 2 && find(ali, id));
+  const item = await until(() => find(ali, id)?.sources?.some((s) => s.url.endsWith('.full')) && find(ali, id));
   // Low to high bit rate (a short HEVC clip can be smaller than its H.264 720p copy, so the order is by bit rate).
   const rates = item.sources.map((s) => s.bitrate);
   assert.deepEqual(rates, [...rates].sort((a, b) => a - b));
   const by = (ext) => item.sources.find((s) => s.url === `/video-file/${id}.${ext}`);
-  const [low, main] = [by('v480'), by('mp4')];
-  assert.ok(low && main && !by('v720'), JSON.stringify(item.sources));
+  const [low, main] = [by('v480'), by('full')];
+  assert.ok(low && main && !by('v720') && item.sources.length === 2, JSON.stringify(item.sources));
   assert.equal(item.sources[0], low);
-  assert.equal(main.codec, 'hevc-10');
-  assert.equal(low.codec, 'h264');
+  assert.deepEqual([main.codec, main.height, low.codec, low.height], ['h264', 720, 'h264', 480]);
   assert.equal(item.thumb, `/video-file/${id}.jpg`);
-  // The original MKV is gone; the main file is an MP4 with AAC stereo and the same HEVC video.
-  assert.ok(!fs.existsSync(path.join(dir, `${id}.vid`)));
-  const mainStreams = probe(path.join(dir, `${id}.mp4`));
-  assert.deepEqual(mainStreams.map((st) => st.codec_name), ['hevc', 'aac']);
+  // The main file is H.264 8-bit with AAC stereo (replaced files are removed after a grace time, see the restart test).
+  const mainStreams = probe(path.join(dir, `${id}.full`));
+  assert.deepEqual(mainStreams.map((st) => st.codec_name), ['h264', 'aac']);
+  assert.equal(mainStreams[0].pix_fmt, 'yuv420p');
   const res = await fetch(srv.url + main.url, { headers: { range: 'bytes=0-15' } });
   assert.equal(res.status, 206);
   assert.equal(res.headers.get('content-type'), 'video/mp4');
-  // The old address still serves the main file (players that have not switched yet).
+  // The replaced HEVC MP4 is still served for a while (players that have not switched yet); the bare address too.
+  assert.equal((await fetch(`${srv.url}/video-file/${id}.mp4`, { headers: { range: 'bytes=0-15' } })).status, 206);
   assert.equal((await fetch(`${srv.url}/video-file/${id}`, { headers: { range: 'bytes=0-15' } })).status, 206);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), 'utf8')).main, 'full');
   for (const [name, height] of [['v480', 480]]) {
     const streams = probe(path.join(dir, `${id}.${name}`));
     assert.deepEqual(streams.map((st) => st.codec_name), ['h264', 'aac']);
@@ -117,9 +118,12 @@ test('after a restart the processed film is served the same way and not processe
   await srv.stop();
   srv = await startServer({ env });
   const ayse = await joined('Ayse');
-  const id = fs.readdirSync(dir).find((n) => n.endsWith('.mp4')).split('.')[0];
+  const id = fs.readdirSync(dir).find((n) => n.endsWith('.full')).split('.')[0];
   ayse.emit('media:add', `f:${id}`);
   const item = await until(() => find(ayse, id));
   assert.equal(item.sources.length, 2);
-  assert.equal((await fetch(srv.url + item.sources.find((s) => s.url.endsWith('.mp4')).url, { headers: { range: 'bytes=0-15' } })).status, 206);
+  // The replaced file left by the restart is cleaned up; the old address is no longer served.
+  assert.ok(!fs.existsSync(path.join(dir, `${id}.mp4`)) && !fs.existsSync(path.join(dir, `${id}.vid`)));
+  assert.equal((await fetch(`${srv.url}/video-file/${id}.mp4`)).status, 404);
+  assert.equal((await fetch(srv.url + item.sources.find((s) => s.url.endsWith('.full')).url, { headers: { range: 'bytes=0-15' } })).status, 206);
 });

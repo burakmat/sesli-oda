@@ -1577,7 +1577,7 @@ io.on('connection', (socket) => {
       if (!info) return socket.emit('notice', 'Bu X postunda oynatılabilir video bulunamadı.');
     } else if (fileId) {
       info = videos.item(fileId);
-      if (!info) return socket.emit('notice', 'Bu video dosyası artık sunucuda yok (yüklenen videolar 3 gün sonra silinir).');
+      if (!info) return socket.emit('notice', 'Bu video dosyası artık sunucuda yok (yer dolunca en eski videolar silinir).');
     } else {
       info = { title: (await fetchTitle(videoId)) || videoId };
     }
