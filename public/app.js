@@ -3154,12 +3154,15 @@ function sayiDigitsEl(text, marks, tags, gi) {
   const wrap = document.createElement('span');
   wrap.className = 'sayi-num';
   [...text].forEach((d, pos) => {
-    const s = document.createElement('span');
+    const s = document.createElement(tags ? 'button' : 'span');
     s.textContent = d;
     const tag = tags?.[`${gi}:${pos}`];
     s.className = [marks?.[d] && `mark-${marks[d]}`, tag && `tag-${tag}`].filter(Boolean).join(' ');
     if (tags) {
+      s.type = 'button';
       s.classList.add('tappable');
+      s.setAttribute('aria-pressed', String(Boolean(tag)));
+      if (tag) s.setAttribute('aria-label', d + (tag === 's' ? ' ✗' : ' ◯'));
       s.onclick = () => sayiEdit((notes) => {
         const key = `${gi}:${pos}`;
         const next = SAYI_TAGS[(SAYI_TAGS.indexOf(notes.tags[key] || '') + 1) % SAYI_TAGS.length];
@@ -3173,6 +3176,8 @@ function sayiDigitsEl(text, marks, tags, gi) {
 }
 
 function sayiListRows(list, guesses, marks, tags) {
+  // Basamağı işaretleyince aynı düğmede kal; bir sonraki basamağa Tab ile geçilebilsin.
+  const focus = list.contains(document.activeElement) ? [...list.querySelectorAll('.tappable')].indexOf(document.activeElement) : -1;
   list.replaceChildren(...guesses.map((g, i) => {
     const li = document.createElement('li');
     li.className = 'sayi-row' + (g.plus === sayi.digits ? ' found' : '');
@@ -3182,6 +3187,7 @@ function sayiListRows(list, guesses, marks, tags) {
     li.append(left, Object.assign(document.createElement('strong'), { className: 'sayi-info', textContent: sayiInfo(g) }));
     return li;
   }));
+  if (focus >= 0) list.querySelectorAll('.tappable')[focus]?.focus({ preventScroll: true });
   if (!guesses.length) list.append(Object.assign(document.createElement('li'), { className: 'muted small sayi-empty', textContent: 'Henüz tahmin yok.' }));
 }
 
@@ -3250,6 +3256,7 @@ $('sayi-guess').onsubmit = (e) => {
 document.addEventListener('keydown', (e) => {
   if ($('games').hidden || $('game-sayi').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  if (e.key === 'Enter' && e.target.closest?.('button, a, summary, [role="button"]')) return;
   const input = !$('sayi-secret').hidden ? $('sayi-secret-input') : !$('sayi-guess').hidden && !$('sayi-play').hidden ? $('sayi-guess-input') : null;
   if (!input || !(/^\d$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter')) return;
   e.preventDefault();

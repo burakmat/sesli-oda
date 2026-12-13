@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 102">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#fff39c"/><stop offset=".56" stop-color="#ffbf45"/><stop offset="1" stop-color="#ed7027"/>
+    </linearGradient>
+    <path id="star" d="M0-39 12-14 39-12 19 7 24 33 0 20-24 33-19 7-39-12-12-14Z"/>
+    <path id="flares" d="M0-7 1.8-1.8 7 0 1.8 1.8 0 7-1.8 1.8-7 0-1.8-1.8Z" fill="#fff8ae"/>
+    <g id="edge">
+      <path d="M6 51h22m-10-20 14 6M18 71l14-6m69-14h28M101 39l20-5m-20 29 20 5" fill="none" stroke="#6bbdd9" stroke-width="3" stroke-linecap="round"/>
+      <path d="M141 39v24" stroke="#7ba1be" stroke-dasharray="2 5" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    </g>
+  </defs>
+  <use href="#edge"/><use href="#edge" transform="translate(430 0) scale(-1 1)"/>
+  <g transform="translate(66 51) rotate(-14)">
+    <circle cy="4" r="37" fill="#7d2842"/><circle r="37" fill="#ff6262" stroke="#ffb07c" stroke-width="2"/>
+    <circle r="26" fill="#e7354c" stroke="#fff5d9" stroke-width="10"/>
+    <circle r="10" fill="#ea4055" stroke="#fff5d9" stroke-width="8"/>
+    <path d="M0 0 31-8 10 2Z" fill="#8d2e45"/>
+    <path d="M1 0 46-21" stroke="#1b2b43" stroke-width="6" stroke-linecap="round"/>
+    <path d="M4-2 47-22" stroke="#ffe999" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34-16 44-31 64-34 51-23 67-22 49-13Z" fill="#3ee1c3"/>
+    <path d="M34-16 51-23 67-22 49-13Z" fill="#00a5ab"/>
+  </g>
+  <g transform="translate(364 52) rotate(9)">
+    <use href="#star" y="4" fill="#b45325" stroke="#b45325" stroke-linejoin="round" stroke-width="6"/>
+    <use href="#star" fill="url(#metal)" stroke="#ffc554" stroke-linejoin="round" stroke-width="5"/>
+    <use href="#star" fill="none" stroke="#fff1a1" stroke-linejoin="round" stroke-width="2"/>
+    <path d="M0-36 0-1-11-13Zm0 35L37-11 17 6ZM0-1l-23 32 5-24Z" fill="#fff4af" opacity=".65"/>
+    <path d="M0 0 23 31 0 18Zm0 0-37-11 26-2Z" fill="#e77727" opacity=".6"/>
+  </g>
+  <use href="#flares" x="28" y="17"/><use href="#flares" x="95" y="86"/><use href="#flares" x="327" y="18"/>
+  <use href="#flares" x="398" y="81"/>
+</svg>

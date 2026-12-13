@@ -121,10 +121,12 @@ function renderBhGrid() {
     row.className = 'bh-row';
     const done = rows[r];
     const typing = !done && r === rows.length && !besharf?.done;
+    if (typing) row.classList.add('current');
     const letters = done ? [...done.w] : typing ? [...bhTyped] : [];
     for (let i = 0; i < BH_LEN; i++) {
       const tile = document.createElement('div');
       tile.className = 'bh-tile';
+      if (typing && i === letters.length) tile.classList.add('cursor');
       const inner = document.createElement('div');
       inner.className = 'bh-in';
       const front = Object.assign(document.createElement('span'), { className: 'bh-face bh-front', textContent: letters[i] ? bhUpper(letters[i]) : '' });
@@ -380,7 +382,8 @@ addEventListener('keydown', (e) => {
   const el = document.activeElement;
   if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
   if (e.key === 'Enter') {
-    if (el?.classList?.contains('bh-key')) return; // ekran tuşu odaktayken Enter onun tıklaması olur
+    // Tahmin yazmıyorken Enter ile dil seçilebilsin ve sonuç penceresi kapatılabilsin.
+    if (el?.classList?.contains('bh-key') || (!bhTyped && el?.matches('button'))) return;
     e.preventDefault();
     return bhKey('enter');
   }

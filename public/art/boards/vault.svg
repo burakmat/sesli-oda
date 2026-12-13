@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104">
+  <defs>
+    <linearGradient id="rim" x2=".25" y2="1">
+      <stop stop-color="#fff4b6"/><stop offset=".55" stop-color="#ffbe54"/><stop offset="1" stop-color="#c66e25"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".5" y2="1">
+      <stop stop-color="#5293bd"/><stop offset=".58" stop-color="#296197"/><stop offset="1" stop-color="#193d6a"/>
+    </linearGradient>
+  </defs>
+  <circle cx="52" cy="55" r="47" fill="#091627"/>
+  <g transform="translate(52 51)">
+    <circle r="46" fill="url(#face)" stroke="#9accda" stroke-width="2"/>
+    <circle r="40" fill="#0c233f" stroke="#06172b" stroke-width="2"/>
+    <circle r="35" fill="none" stroke="#a5daf3" stroke-dasharray="1.4 4.1" stroke-width="5"/>
+    <circle r="34" fill="none" stroke="#f0fcfe" stroke-dasharray="2 24.7" stroke-width="7" transform="rotate(-1.6)"/>
+    <path d="M-6-43H6L0-33Z" fill="#ffb957"/>
+    <circle cy="2" r="29" fill="#020e20"/>
+    <circle r="28" fill="url(#rim)"/><circle r="23" fill="url(#face)" stroke="#985521" stroke-width="1.5"/>
+    <path d="m14-13 7-7" stroke="#fff3d6" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-8 1v-6a8 8 0 1 1 16 0v6" fill="none" stroke="#fff3cb" stroke-width="4"/>
+    <rect x="-13" y="-3" width="26" height="19" rx="4" fill="#112845"/>
+    <rect x="-13" y="-5" width="26" height="19" rx="4" fill="url(#rim)"/>
+    <path d="M-2 5a3.5 3.5 0 1 1 4 0l1 5h-6Z" fill="#142943"/>
+  </g>
+</svg>
