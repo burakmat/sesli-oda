@@ -29,3 +29,10 @@ paketinden alınan piksel çizimleri [CC0 1.0](https://creativecommons.org/publi
 - slash_circular.png ve boost_sparkles.png aynı paketin
   [LG RPG arşivindeki](https://github.com/LiquidGalaxyLAB/lg-rpg/blob/36890b753fe454eccb7d0b2e1c66faa8bc7ed665/CREDITS.md)
   animasyon şeritlerinden. Klasör lg_rpg_server/public/assets/fx.
+
+## Sesler
+
+duel.wav oyun için katmanlanıp kesilen efektleri ve özgün davul, tel ve metal tınılarını içerir.
+Kenney'nin [RPG Audio](https://kenney.nl/assets/rpg-audio) ve
+[Impact Sounds](https://kenney.nl/assets/impact-sounds) paketlerindeki kumaş,
+metal, ahşap, ayak sesi ve çarpma kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamındadır.

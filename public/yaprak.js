@@ -7,16 +7,6 @@
   const keys = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyJ: 'attack', KeyK: 'guard' };
   const held = new Map();
   let fadeTimer;
-  const guardButton = root.querySelector('[data-yk="guard"]');
-  function meter() {
-    const f = game?.sides[slot];
-    if (!f || !$('yaprak-touch').offsetWidth) return;
-    const guarding = f.state === 'guard';
-    const fraction = 1 - (guarding ? f.age / f.dur : f.lock / 21);
-    guardButton.style.setProperty('--guard', Math.max(0, fraction * 100) + '%');
-    guardButton.classList.toggle('waiting', f.lock > 0);
-    guardButton.classList.toggle('raised', guarding);
-  }
   let game = null, slot = -1, active = false, supported = true, loading = null, scene = null, sound = true;
   const shown = () => !root.hidden && !$('games').hidden && !document.hidden && root.getClientRects().length > 0;
   const playing = () => active && slot >= 0 && game && !game.done && !game.paused && socket.connected;
@@ -58,9 +48,10 @@
     active = next;
     if (changed && socket.connected) socket.emit('yaprak:watch', active);
     if (active && !loading) {
-      loading = import('/yaprak/arena.js?v=2').then(async mod => {
+      loading = import('/yaprak/arena.js?v=3').then(async mod => {
         await mod.init();
         scene = mod;
+        toolbar();
         scene.sync(game, slot, true);
         scene.visible(active);
         audio();
@@ -81,13 +72,13 @@
     else if (!game) status.textContent = 'Kızıl Yaprak';
     else if (game.done) status.textContent = game.winner ? name(game.winner) + ' kazandı' : 'Berabere';
     else status.textContent = game.players.map(name).join('  ×  ');
-    $('yaprak-touch').hidden = !live || slot < 0;
+    $('yaprak-touch').hidden = !live || slot < 0 || !scene;
     $('yaprak-end').hidden = !live || slot < 0;
     $('yaprak-again').hidden = !game?.done || slot < 0 || Boolean(lobbies.yaprak);
     $('yaprak-help').hidden = Boolean(live && slot < 0);
     $('yaprak-help').textContent = matchMedia('(pointer: coarse),(max-width: 680px)').matches
-      ? 'Savun tuşuna son anda bas, ardından Saldır ile karşılık ver.'
-      : 'A / D hareket · J saldır · K savun. Son anda savunup J ile karşılık ver.';
+      ? 'Savun’u tut. Ok turkuaz olunca sol veya sağ oka dokun. Saldır ile karşılık ver.'
+      : 'K’yi tut. Ok turkuaz olunca gösterdiği yöne A veya D ile bas. J ile karşılık ver.';
     $('yaprak-sound').textContent = sound ? 'Ses açık' : 'Ses kapalı';
     $('yaprak-sound').setAttribute('aria-pressed', String(sound));
   }
@@ -119,7 +110,6 @@
     Object.assign(game, frame);
     if (start) send();
     scene?.sync(game, slot);
-    if (active) meter();
   });
   socket.on('lobbies', toolbar);
   socket.on('disconnect', () => held.clear());

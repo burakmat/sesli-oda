@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=yaprak2"></script>
+  <script src="/i18n.js?v=yaprak3"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0E0F13">
@@ -13,7 +13,7 @@
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/shell.css?v=180">
-  <link rel="stylesheet" href="/css/games.css?v=yaprak1">
+  <link rel="stylesheet" href="/css/games.css?v=yaprak3">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -1055,21 +1055,23 @@
             <div id="yaprak-rules" class="pop sayi-pop" popover>
               <strong>Kızıl Yaprak</strong>
               <p>Üç isabet alan kaybeder. 90 saniye dolarsa daha çok canı kalan kazanır.</p>
-              <p>A ve D ile hareket et. J ile saldır. K ile kısa süre savun. Erken blok hasarı keser, son anda savuşturursan rakip sendeleyip açık verir. Hemen J ile karşılık ver.</p>
-              <p>Savunmayı boşa harcarsan kısa bir süre yeniden savunamazsın. Tekrar basmak için K tuşunu bırak. Farede sol tuş saldırır, sağ tuş savunur.</p>
+              <p>A ve D ile hareket et. J ile saldır. A veya D basılıyken J ile saldırının yönünü seçebilirsin. K tek başına kısa süreli blok yapar.</p>
+              <p>Savuşturmak için yönü bırak, K’yi tut. Rakibin oku turkuaz olunca ok yönünde A veya D’ye bir kez bas. İlk seçim geçerli. Erken ya da ters yöne basarsan açık verirsin. Başarırsan hemen J ile karşılık ver.</p>
+              <p>Tekrar gard almak için K’yi bırak ve çubuğun dolmasını bekle. Farede sol tuş saldırır, sağ tuş savunur. Dokunmatikte Savun’u tutarken diğer parmağınla yönü seç.</p>
               <p>Karakterler · LuizMelo · <a href="https://luizmelo.itch.io/martial-hero" target="_blank" rel="noopener noreferrer">Martial Hero</a> / <a href="https://luizmelo.itch.io/martial-hero-2" target="_blank" rel="noopener noreferrer">Martial Hero 2</a> · CC0</p>
               <p>Arka plan · <a href="https://ansimuz.itch.io/mountain-dusk-parallax-background" target="_blank" rel="noopener noreferrer">Mountain Dusk · Ansimuz</a> · CC0</p>
+              <p>Sesler · Kenney · <a href="https://kenney.nl/assets/rpg-audio" target="_blank" rel="noopener noreferrer">RPG Audio</a> / <a href="https://kenney.nl/assets/impact-sounds" target="_blank" rel="noopener noreferrer">Impact Sounds</a> · CC0</p>
               <p>Piksel efektleri · <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener noreferrer">Ninja Adventure · Pixel-Boy &amp; AAA</a> · CC0</p>
             </div>
             <div id="yaprak-field">
               <canvas id="yaprak-canvas" width="640" height="360" aria-label="Kızıl Yaprak"></canvas>
               <div id="yaprak-touch" hidden>
                 <button data-yk="left" aria-label="Sol">◀</button><button data-yk="right" aria-label="Sağ">▶</button>
-                <button data-yk="attack">Saldır</button><button data-yk="guard">Savun</button>
+                <button data-yk="attack" aria-label="Saldır">Saldır</button><button data-yk="guard" aria-label="Savun">Savun</button>
               </div>
             </div>
             <div id="lobby-yaprak" class="lobby"></div>
-            <div id="yaprak-help" class="muted small">A / D hareket · J saldır · K savun. Son anda savunup J ile karşılık ver.</div>
+            <div id="yaprak-help" class="muted small">K’yi tut. Ok turkuaz olunca gösterdiği yöne A veya D ile bas. J ile karşılık ver.</div>
           </section>
           <section id="game-takimada" hidden></section>
           <section id="game-yedikapi" hidden></section>
@@ -1872,7 +1874,7 @@
   <script src="/yedikapi.js?v=3d"></script>
   <script src="/yorunge-kurallar.js?v=dlc1"></script>
   <script src="/yorunge.js?v=masa3d"></script>
-  <script src="/yaprak.js?v=2"></script>
+  <script src="/yaprak.js?v=3"></script>
   <script src="/kural.js"></script>
   <script src="/mantik.js?v=boards1"></script>
   <script src="/tr-words.js"></script>

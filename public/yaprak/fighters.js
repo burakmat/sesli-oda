@@ -112,6 +112,7 @@ function poseFor(f, t) {
   switch (f.state) {
     case 'strike':
       return attack(f, age - f.wind);
+    case 'deflect':
     case 'guard':
     case 'block':
     case 'success':
@@ -163,6 +164,7 @@ export function fighter(f, t, assets) {
   const push = f.state === 'hurt' || f.state === 'block' || f.state === 'recoil';
   const offset = push ? R(4 * (1 - ease(0.02, 0.2, f.age))) : 0;
   origin += offset;
+  if (f.state === 'deflect') origin -= f.sign * f.direction * R(4 * ease(0, 0.09, f.age));
   const x = sx - origin,
     y = sy - feet;
   const [hx, hy, tx, ty] = bladePoints(f.enemy, pose, index);
@@ -174,7 +176,7 @@ export function fighter(f, t, assets) {
     const swing = f.state === 'recoil' ? arcs.stopped : f.style === 2 ? arcs.long : arcs.normal;
     ctx.drawImage(swing, x, y);
   } else ctx.drawImage(assets[key], index * cell, 0, cell, cell, x, y, cell, cell);
-  if (f.flash > 0 || f.state === 'success') {
+  if (f.flash > 0 || f.state === 'success' || f.state === 'deflect') {
     ctx.save();
     ctx.globalCompositeOperation = 'source-atop';
     ctx.globalAlpha = f.flash > 0 ? f.flash * 4 : 0.38 * (1 - ease(0, 0.32, f.age));

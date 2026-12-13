@@ -42,23 +42,90 @@ test('Kızıl Yaprak: iki tarafta da üçüncü net isabet bitirir, uzaktan vuru
   }
 });
 
-test('Kızıl Yaprak: son sekiz adım savuşturma, dokuzuncusu blok. Karşı vuruş bir can alır', () => {
-  for (const late of [8, 9]) {
+test('Kızıl Yaprak: tek başına gard son karede bile yalnızca blok yapar', () => {
+  for (const left of [1, 8, 18]) {
     const g = closeDuel();
     attack(g, 0);
-    advance(g, g.sides[0].wind - late);
+    advance(g, g.sides[0].wind - left);
     guard(g, 1);
-    advance(g, late);
+    advance(g, left);
+    assert.equal(g.event.kind, 'block');
     assert.equal(g.sides[1].hp, 3);
-    assert.equal(g.event.kind, late === 8 ? 'parry' : 'block');
-    assert.equal(g.sides[1].parries, late === 8 ? 1 : 0);
+    assert.equal(g.sides[1].parries, 0);
     attack(g, 1);
-    if (late === 8) {
-      assert.ok(g.sides[1].counter);
-      advance(g, g.freeze + g.sides[1].wind);
+    assert.equal(g.sides[1].state, 'block');
+  }
+});
+
+test('Kızıl Yaprak: iki koltuk ve iki yön için son sekiz adım, yanlış yön, erken seçim ve karşı vuruş', () => {
+  for (const i of [0, 1]) for (const direction of [-1, 1]) for (const left of [1, 8, 9]) {
+    for (const correct of [false, true]) {
+      const g = closeDuel(), j = 1 - i;
+      input(g, i, direction, false, true);
+      assert.equal(view(g).sides[i].direction, direction);
+      guard(g, j);
+      advance(g, g.sides[i].wind - left);
+      const selected = correct ? direction : -direction;
+      input(g, j, selected, true, false);
+      guard(g, j);
+      input(g, j, -selected, true, false);
+      guard(g, j, false);
+      assert.equal(view(g).sides[j].direction, selected);
+      assert.equal(g.sides[j].state, 'deflect');
+      advance(g, left);
+      if (!correct || left > 8) {
+        assert.equal(g.event.kind, 'hit');
+        assert.equal(g.event.miss, left > 8 ? 'early' : 'wrong');
+        assert.equal(g.sides[j].hp, 2);
+        assert.equal(g.sides[j].parries, 0);
+        continue;
+      }
+      assert.equal(g.event.kind, 'parry');
+      assert.equal(g.sides[j].parries, 1);
+      assert.equal(g.sides[j].hp, 3);
+      attack(g, j);
+      assert.ok(g.sides[j].counter);
+      advance(g, g.freeze + g.sides[j].wind);
       assert.equal(g.event.kind, 'counter');
-      assert.equal(g.sides[0].hp, 2);
-    } else assert.equal(g.sides[1].state, 'block');
+      assert.equal(g.sides[i].hp, 2);
+    }
+  }
+});
+
+test('Kızıl Yaprak: tutulan yön gardı tetiklemez, boşa savuşturma kilitlenir', () => {
+  const g = closeDuel(), f = g.sides[1];
+  input(g, 1, -1, false, false);
+  input(g, 1, -1, true, false);
+  advance(g, 3);
+  input(g, 1, -1, true, false);
+  assert.equal(f.state, 'guard');
+  guard(g, 1);
+  input(g, 1, 1, true, false);
+  advance(g, 9);
+  assert.equal(f.state, 'lower');
+  assert.equal(f.lock, 21);
+  for (let n = 0; n < 21; n++) {
+    guard(g, 1, false);
+    guard(g, 1);
+    input(g, 1, -1, true, false);
+    assert.ok(!['guard', 'deflect'].includes(f.state));
+    step(g);
+  }
+});
+
+test('Kızıl Yaprak: bot da önce gard alır ve yönü zamanında seçer', () => {
+  for (const [chance, result] of [[.1, 'parry'], [.36, 'hit'], [.5, 'block']]) {
+    const g = closeDuel();
+    g.bot = 1;
+    attack(g, 0);
+    const states = new Set();
+    for (let n = 0; n < g.sides[0].wind; n++) {
+      step(g, () => chance);
+      states.add(g.sides[1].state);
+    }
+    assert.ok(states.has('guard'));
+    assert.equal(states.has('deflect'), result !== 'block');
+    assert.equal(g.event.kind, result);
   }
 });
 
@@ -154,6 +221,9 @@ test('Kızıl Yaprak: iki soket, salt izleme, kimlik kontrolü, bağlantı kopma
   const states = await Promise.all(seen);
   assert.deepEqual(states[0], states[1]);
   assert.deepEqual(states[1], states[2]);
+  const turn = [a, b, c].map(s => until(s, 'yaprak:frame', f => f.sides[1].state === 'deflect'));
+  b.emit('yaprak:input', { ...action, move: -1, attack: false, guard: true });
+  for (const frame of await Promise.all(turn)) assert.equal(frame.sides[1].direction, -1);
   const paused = until(a, 'yaprak', g => g.paused);
   b.close();
   await paused;

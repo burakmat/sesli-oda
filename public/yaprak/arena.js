@@ -26,7 +26,8 @@ import {
 import { fighter, prepareFighters, sheet, sx, sy, SCALE, ink, gold } from './fighters.js';
 import { makeStage, drift, mountains, bridge, leaf, fronds, vine, Y } from './stage.js';
 import { label, crest, diamond, cream, soft, brass, border } from './type.js';
-import { score, sfx } from './sound.js';
+import { drawControls, setupControls, attackTell } from './controls.js';
+import { score, sfx, loadSounds } from './sound.js';
 export { audio } from './sound.js';
 const FX = [],
   rings = [],
@@ -191,7 +192,7 @@ function cues(f) {
     rect('#fff', bx - 2, by - 2, 5, 5);
     halo(bx, by, 13, '#ff4f26');
     halo(x - 20 * sign, Y - 86, 31, '#fa3821', 0.52);
-  } else if (f.state === 'guard' && f.age < parryWindow) {
+  } else if (f.state === 'deflect' && f.age < parryWindow) {
     let a = 1 - f.age / parryWindow;
     halo(tipX, tipY, 32, '#38bfff', a);
     star(tipX, tipY, 13 * a, '#dcffff', 0.23);
@@ -360,7 +361,7 @@ function ribbonHud(f, i) {
     const bounce = f.flash > 0 && n === f.hp ? R(f.flash * 36) : 0;
     g.drawImage(assets.heart, alive ? 64 : 0, 0, 16, 16, x - bounce / 2, 19 - bounce, 23 + bounce, 23 + bounce);
   }
-  const guarding = f.state === 'guard';
+  const guarding = f.state === 'guard' || f.state === 'deflect';
   const fraction = guarding ? clamp(1 - f.age / f.dur) : clamp(1 - f.lock / 21);
   rect('#502b3a', 132, 35, 50, 4);
   rect(guarding ? '#ffe68f' : f.lock ? '#bf6156' : hue, 132, 35, 50 * fraction, 3);
@@ -417,27 +418,16 @@ function hud() {
     tag(notice.text, 91, notice.color, 2);
   }
   if (!match?.done) {
+    for (const f of [left, right]) {
+      if (f.state !== 'strike' || f.counter || f.landed || match?.paused) continue;
+      const z = camera.z + camera.kick;
+      attackTell(f, 320 + (f.x - camera.x) * z);
+    }
     if (match && player < 0) {
       tag(tr('İZLİYORSUN', 'SPECTATING'), 336);
       return;
     }
-    if (matchMedia('(pointer: coarse),(max-width: 680px)').matches) return;
-    const mine = player === 1 ? right : left;
-    const keys = [
-      ['A', tr('SOL', 'LEFT'), mine.speed < 0],
-      ['D', tr('SAĞ', 'RIGHT'), mine.speed > 0],
-      ['J', tr('SALDIR', 'STRIKE'), mine.state === 'strike'],
-      ['K', tr('SAVUN', 'GUARD'), mine.state === 'guard'],
-    ];
-    let x = 320 - keys.reduce((n, k) => n + k[1].length * 3 + 20, 0) + 9;
-    for (const [key, title, on] of keys) {
-      rect(brass, x, 332, 16, 16);
-      rect(on ? cream : ink, x + 1, 333, 14, 14);
-      line(cream, x + 1, 332, x + 14, 332);
-      label(key, x + 8, 337, on ? ink : cream, 1, 1, false);
-      label(title, x + 22, 337, soft);
-      x += 40 + title.length * 6;
-    }
+    drawControls(player === 1 ? right : left, player === 1 ? left : right);
   }
 }
 
@@ -474,7 +464,14 @@ function onContact(e) {
     if (player === 1 - e.attacker) hitShade = 0.38;
     flash(defend.x - attack.sign * 10, Y - 60, 'cut', attack.sign, counter ? 1.36 : 1);
     dust(defend.x, 7, attack.sign);
-    sfx(counter ? 'riposte' : 'cut');
+    if (e.miss)
+      notice = {
+        at: clock,
+        text: e.miss === 'wrong' ? tr('TERS YÖN', 'WRONG WAY') : tr('ERKEN', 'TOO SOON'),
+        color: '#ff9973',
+      };
+    else if (counter) notice = { at: clock, text: tr('KARŞI VURUŞ', 'COUNTER'), color: '#82fff0' };
+    sfx(e.miss ? 'miss' : counter ? 'riposte' : 'cut', (defend.x - 320) / 640);
   } else {
     const perfect = e.kind === 'parry',
       block = e.kind === 'block';
@@ -485,7 +482,7 @@ function onContact(e) {
     };
     const contact = perfect || block ? defend.target + defend.sign * 36 : (attack.x + defend.x) / 2;
     flash(contact, Y - 106, e.kind, attack.sign, block ? 0.64 : 1);
-    sfx(perfect ? 'deflect' : 'clash');
+    sfx(perfect ? 'deflect' : block ? 'block' : 'clash', (contact - 320) / 640);
   }
 }
 // Sunucu kararlarını yeniden hesaplamadan iki paket arasında akıcı hareket çiz.
@@ -504,6 +501,7 @@ export function sync(data, index, initial = false) {
   const ending = data?.done && !match?.done;
   match = data;
   if (!data) return;
+  if (data.tick === 0 && !initial) sfx('start');
   received = performance.now();
   for (const [i, f] of [left, right].entries()) {
     const p = data.sides[i];
@@ -511,13 +509,15 @@ export function sync(data, index, initial = false) {
       f.stamp = '';
       f.cued = false;
       f.swung = false;
-      if (p.state === 'guard' && !initial) sfx('parry');
+      if (!initial && (p.state === 'guard' || p.state === 'deflect'))
+        sfx(p.state === 'guard' ? 'guard' : 'turn', (p.x - 320) / 640);
     }
     f.from = fresh || initial ? p.x : f.x;
     if (initial || fresh) f.x = p.x;
     f.target = p.x;
     Object.assign(f, {
       speed: p.speed,
+      direction: p.direction,
       hp: p.hp,
       lock: p.lock,
       style: p.style,
@@ -546,17 +546,19 @@ function update(f, dt, elapsed) {
   f.x = mix(f.from, f.target, clamp(elapsed / 0.049));
   f.age = f.base + (match?.done ? clock - endedAt : match?.paused || match?.freeze ? 0 : Math.min(0.064, elapsed));
   f.flash = Math.max(0, f.flash - dt);
+  const oldStep = floor(f.gait / PI);
   f.gait += (f.x - prev) * f.sign * 0.105;
+  if (f.speed && oldStep !== floor(f.gait / PI)) sfx(oldStep % 2 ? 'step1' : 'step2', (f.x - 320) / 640);
   f.walk = mix(f.walk, f.speed ? 1 : 0, 1 - Math.exp(-22 * dt));
   f.landed = f.age >= f.wind;
   if (f.state === 'strike') {
-    if (!f.cued && f.wind - f.age <= cue) {
+    if (!f.cued && !f.counter && !f.landed) {
       f.cued = true;
-      if (player < 0 || player !== Number(f.enemy)) sfx('tell');
+      if (player < 0 || player !== Number(f.enemy)) sfx('tell', (f.x - 320) / 640, f.direction);
     }
     if (!f.swung && f.wind - f.age < 0.09) {
       f.swung = true;
-      sfx(f.counter ? 'dash' : 'swing');
+      sfx(f.counter ? 'dash' : 'swing', (f.x - 320) / 640);
       dust(f.x - 14 * f.sign, 4, -f.sign);
     }
   }
@@ -579,7 +581,7 @@ function frame(now) {
     glow = Math.max(0, glow - 2 * dt);
     hitShade = Math.max(0, hitShade - dt * 1.6);
     updateFx(dt);
-    if (match && !match.done && match.tick >= 0) score('fight');
+    if (match && !match.done && match.tick >= 0) score();
   }
   render();
   raf = requestAnimationFrame(frame);
@@ -595,6 +597,8 @@ export function visible(on) {
   }
 }
 export async function init() {
+  setupControls();
+  const sound = loadSounds();
   const files = {
     sky: 'dusk-sky',
     hills: 'dusk-far-mountains',
@@ -622,6 +626,7 @@ export async function init() {
       assets[key] = image;
     })
   );
+  await sound;
   prepareFighters(assets);
   makeStage();
   sync(null, -1);
