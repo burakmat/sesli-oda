@@ -1,6 +1,9 @@
 // İngilizce sözlük: sunucudan gelen metinler (sohbetteki sistem mesajları, hata cevapları, kural listesi).
 // Sunucu Türkçe yazar; ekrana düşen metin burada çevrilir. Bkz. public/i18n.js.
 I18N.add({
+  "{0} Kızıl Yaprak düellosunu başlattı.": "{0} started a Crimson Leaf duel.",
+  "{0} Kızıl Yaprak düellosunu kazandı.": "{0} won the Crimson Leaf duel.",
+  "Kızıl Yaprak düellosu berabere bitti.": "The Crimson Leaf duel ended in a draw.",
   // ---- Hesap, oturum ----
   "Oturumun kapatıldı, tekrar giriş yap.": "You were signed out, sign in again.",
   "Bu bağlantı başka bir hesaba ait; sayfayı yenile.": "This connection belongs to another account; refresh the page.",

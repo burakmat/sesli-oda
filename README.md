@@ -28,6 +28,10 @@ iki oda birleşince 20 kişi (her odadan 10). Site yöneticisi bu sayıya girmez
   hedef sayı, gizli kural, mantık tablosu, İttirmeli XOX, Dört Taş, Duvar, Beş Harf (günlük kelime, Türkçe ve İngilizce), daktilo düellosu, kaydırmaca, hızlı okuma. Çok kişili oyunlar
   "Oda kur" lobisinden başlar (lobide odadaki herkes ve bot; kelime 6, dinozor 7, sayı bulmaca, İttirmeli XOX, Dört Taş ve Duvar 2 kişiyle
   sınırlı). Skor tabloları bütün odalarda ortaktır.
+- **Kızıl Yaprak** için Oyunlar → Hız ve refleks → Oda kur yolunu izle. Tek kişi bilgisayarla, iki kişi
+  birbiriyle oynar. Odayı izleyenler de maçı görebilir. A/D ile hareket et, J ile saldır, K ile savun.
+  Üç isabet kaybettirir. Son 133 ms içinde savunmak karşı vuruş fırsatı verir. Boşa savunmadan sonra
+  yeniden savunmak için 350 ms bekle. Maç en fazla 90 saniye sürer. [Çizim kaynakları](public/yaprak/art/CREDITS.md).
 - **Kutu Oyunları** bölümünde Yörünge Kuşatması, Takımada ve Yedi Kapı bulunur. Yörünge’de her filoda
   birer Yankı, Dalış ve Çekici vardır. Bunlar Hive’ın Mosquito, Ladybug ve Pillbug genişletmelerinin
   uzay temalı karşılıklarıdır. [Hive kural kitapçığı](https://hivegame.com/download/rules.pdf)

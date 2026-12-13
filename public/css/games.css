@@ -2962,3 +2962,54 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .ka-card, .ka-card-inner, .ka-front::after { transition: none; }
 }
+
+/* Kızıl Yaprak. İçerik: tuvalin kenarı ve tam ekrandaki mektup kutusu. */
+#game-yaprak:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+#yaprak-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+#yaprak-status { margin-right: auto; overflow-wrap: anywhere; }
+#yaprak-field { align-self: center; position: relative; width: min(100%, 1280px, 119vh); user-select: none; -webkit-user-select: none; }
+#yaprak-canvas { width: 100%; display: block; image-rendering: pixelated; background: #120d20; border-radius: var(--radius-m); }
+/* Desktop hit areas align with the canvas keys. Touch gets separate, thumb-sized keys. */
+#yaprak-touch[hidden] { display: none; }
+#yaprak-touch:not([hidden]) { position: absolute; inset: 0; pointer-events: none; }
+#yaprak-touch button[data-yk] {
+  position: absolute; left: var(--key-x); top: 87%; width: 14.54%; height: 11%;
+  margin: 0; padding: 0; border: 0; border-radius: 0; min-height: 0;
+  display: block; background: transparent; color: transparent; box-shadow: none;
+  font-size: 0; cursor: pointer; touch-action: none; pointer-events: auto;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+#yaprak-touch button:focus-visible { outline: 2px solid #ffe594; }
+#yaprak-touch canvas { display: none; pointer-events: none; image-rendering: pixelated; }
+@media (pointer: coarse), (max-width: 680px) {
+  #yaprak-touch:not([hidden]) {
+    position: static; display: flex; justify-content: center; align-items: center;
+    margin-top: 6px; gap: clamp(3px, 1.2vw, 11px);
+  }
+  #yaprak-touch button[data-yk] { position: static; width: min(22%, 105px); height: auto; min-height: 48px; }
+  #yaprak-touch button[data-yk]:nth-child(3) { margin-left: auto; }
+  #yaprak-touch button[data-yk]:active { filter: brightness(1.5); transform: translateY(2px); }
+  #yaprak-touch canvas { display: block; width: 100%; }
+}
+#yaprak-help { text-align: center; }
+#lobby-yaprak { order: -1; }
+#lobby-yaprak.hero { display: flex; align-items: center; justify-content: center; padding: 0; flex-wrap: wrap; }
+#lobby-yaprak.hero .lobby-hero-icon, #lobby-yaprak.hero .lobby-title { display: none; }
+#lobby-yaprak:not(.open):not(.hero) { order: 1; }
+#game-yaprak:fullscreen { background: var(--surface); color: var(--text); overflow: auto; justify-content: safe center; padding: var(--space-2); gap: var(--space-1); }
+#game-yaprak:fullscreen #yaprak-field { width: min(100%, calc((100dvh - 64px) * 16 / 9)); }
+#game-yaprak:fullscreen #yaprak-help { display: none; }
+#game-yaprak:fullscreen #yaprak-tools { padding-inline: var(--space-2); }
+@media (pointer: coarse), (max-width: 680px) {
+  #game-yaprak:fullscreen #yaprak-field { width: min(100%, calc((100dvh - 146px) * 16 / 9)); }
+}
+#game-yaprak.no-server #lobby-yaprak { display: none; }
+@media (pointer: coarse), (max-width: 680px) {
+  #yaprak-tools { gap: var(--space-1); }
+  #yaprak-tools button.sm { padding-inline: var(--space-2); }
+  #yaprak-status { font-size: 13px; }
+}
+@media (max-width: 430px) {
+  #yaprak-status { flex-basis: 100%; }
+  #yaprak-tools button.sayi-info-btn { margin-left: auto; }
+}

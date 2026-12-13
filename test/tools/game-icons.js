@@ -28,6 +28,10 @@ const ICONS = {
   yedikapi: `
     <path p="tf" d="M10 40V21a14 14 0 0 1 28 0v19Z"/>
     <path d="m17 34 13-16 1-6-6 3-12 16m0-6 8 7"/>`,
+  yaprak: `
+    <path p="tf" d="M7 6l8 3 21 23-4 4L9 14z"/>
+    <path d="m29 38 9-9m-4 5 8 8M41 6l-8 3-21 23 4 4 23-22Z"/>
+    <path p="t" d="m19 38-9-9m4 5-8 8M24 6v6m-3-3h6"/>`,
   yorunge: `
     <path p="tf" d="m24 4 16 10v19L24 44 8 33V14Z"/>
     <ellipse cx="24" cy="24" rx="17" ry="6" transform="rotate(-30 24 24)"/>
