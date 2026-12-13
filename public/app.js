@@ -1570,8 +1570,8 @@ $('now-pop-room').onclick = () => {
 // / oda listesi, /uyeler (listede, yönetici); odanın içinde /oda/<id> sıra, /oda/<id>/gecmis, /oda/<id>/radyo,
 // /oda/<id>/oyunlar (oyun kartları), /oda/<id>/oyunlar/tier/<liste no>, /oda/<id>/oyunlar/kelime ...
 
-const GAMES = ['tier', 'timing', 'dino', 'kelime', 'kodadi', 'memory', 'klotski', 'sayi', 'takimada', 'yedikapi', 'yorunge', 'kural', 'hedef', 'mantik', 'xox', 'dorttas', 'duvar', 'yapboz', 'besharf', 'blackjack', 'arasinda', 'poker', 'pisti', 'batak', 'kemal', 'daktilo', 'okuma', 'peacock', 'oner'];
-const GAME_PATHS = { tier: 'tier', timing: 'sure', dino: 'dinozor', kelime: 'kelime', kodadi: 'kod-adi', memory: 'esini-bul', klotski: 'kaydirmaca', sayi: 'sayi-bulmaca', takimada: 'takimada', yedikapi: 'yedi-kapi', yorunge: 'yorunge-kusatmasi', kural: 'gizli-kural', hedef: 'hedef-sayi', mantik: 'mantik-tablosu', xox: 'ittirmeli-xox', dorttas: 'dort-tas', duvar: 'duvar', yapboz: 'yapboz', besharf: 'bes-harf', blackjack: 'blackjack', arasinda: 'arasinda', poker: 'poker', pisti: 'pisti', batak: 'batak', kemal: 'kemal', daktilo: 'daktilo', okuma: 'hizli-okuma', peacock: 'tavus', oner: 'oner' };
+const GAMES = ['tier', 'timing', 'dino', 'yaprak', 'kelime', 'kodadi', 'memory', 'klotski', 'sayi', 'takimada', 'yedikapi', 'yorunge', 'kural', 'hedef', 'mantik', 'xox', 'dorttas', 'duvar', 'yapboz', 'besharf', 'blackjack', 'arasinda', 'poker', 'pisti', 'batak', 'kemal', 'daktilo', 'okuma', 'peacock', 'oner'];
+const GAME_PATHS = { tier: 'tier', timing: 'sure', dino: 'dinozor', yaprak: 'kizil-yaprak', kelime: 'kelime', kodadi: 'kod-adi', memory: 'esini-bul', klotski: 'kaydirmaca', sayi: 'sayi-bulmaca', takimada: 'takimada', yedikapi: 'yedi-kapi', yorunge: 'yorunge-kusatmasi', kural: 'gizli-kural', hedef: 'hedef-sayi', mantik: 'mantik-tablosu', xox: 'ittirmeli-xox', dorttas: 'dort-tas', duvar: 'duvar', yapboz: 'yapboz', besharf: 'bes-harf', blackjack: 'blackjack', arasinda: 'arasinda', poker: 'poker', pisti: 'pisti', batak: 'batak', kemal: 'kemal', daktilo: 'daktilo', okuma: 'hizli-okuma', peacock: 'tavus', oner: 'oner' };
 
 function viewPath(view) {
   const base = `/oda/${view.room}`;
@@ -7838,6 +7838,7 @@ function applyJoin(res) {
   setHedefRecords(res.hedefBoard);
   LOBBY.takimada?.sync(res.takimada, Object.hasOwn(res, 'takimada'));
   LOBBY.yedikapi?.sync(res.yedikapiInventory ? res.yedikapi : null, res.yedikapiInventory === true);
+  window.setYaprak?.(res.yaprak, Object.hasOwn(res, 'yaprak'));
   window.setYorunge?.(res.yorunge, Object.hasOwn(res, 'yorunge'));
   window.setKural?.(res.kural); // public/kural.js
   setMantik(res.mantik); // public/mantik.js
@@ -8000,6 +8001,7 @@ function resetRoomState() {
   setSayi(null);
   setHedef(null);
   for (const key of ['takimada', 'yedikapi']) LOBBY[key]?.sync(null, true);
+  window.setYaprak?.(null);
   window.setYorunge?.(null);
   window.setKural?.(null);
   setMantik(null);
@@ -8545,6 +8547,7 @@ const GAME_INFO = {
   timing: { hue: 215, group: 'Hız ve refleks', desc: 'Süreyi görmeden tam zamanında dur', players: '1–10 kişi' },
   daktilo: { hue: 315, group: 'Hız ve refleks', desc: 'Aynı kelimeleri yaz, en hızlı olan kazanır', players: '1–10 kişi' },
   okuma: { hue: 50, group: 'Hız ve refleks', desc: 'Göz açısı, blok görme, takistoskop', players: 'Tek kişi' },
+  yaprak: { hue: 18, group: 'Hız ve refleks', desc: 'Üç can, iki kılıç. Son anda savuştur ve karşılık ver.', players: '1–2 kişi' },
   dino: { hue: 130, group: 'Hız ve refleks', desc: 'Engellerden zıplayarak koş', players: '1–7 kişi' },
   peacock: { hue: 185, group: 'Hız ve refleks', desc: 'Yakında', soon: true },
   kelime: { hue: 265, group: 'Birlikte', desc: 'Biri anlatır, diğerleri bilir', players: '2–6 kişi' },

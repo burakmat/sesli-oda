@@ -26,6 +26,10 @@ When two rooms merge, the limit is 20 people (10 from each room). The site admin
   target number, secret rule, logic grid, Push XOX, Four Stones, Five Letters (daily word), typing duel, slide puzzle, speed reading. Multiplayer games
   start from the "Create lobby" lobby (everyone in the room and bots can be in the lobby; word is limited to 6, dino run to 7, and number puzzle, Push XOX and Four Stones to
   2 players). Score tables are shared across all rooms.
+- **Crimson Leaf** is a sword duel under Games. Create a lobby and start solo against the computer or
+  let a second player join. Others in the room can watch. Move with A/D, attack with J and guard with K.
+  Three hits end the duel. Guard within 133 ms of impact to parry and counter. A missed guard takes
+  350 ms to recharge. The time limit is 90 seconds. [Art credits](public/yaprak/art/CREDITS.md).
 - The **Board Games** section has Orbit Siege, Archipelago, and Seven Doors. In Orbit Siege, each fleet has
   one Echo, one Dive, and one Tractor. These are the space-themed counterparts of the Hive expansion pieces Mosquito, Ladybug, and Pillbug.
   [Hive rule book](https://hivegame.com/download/rules.pdf)

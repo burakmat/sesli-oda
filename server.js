@@ -480,6 +480,7 @@ function getRoom(code) {
       hedef: null, // hedef sayı (games/hedef.js)
       takimada: null, yedikapi: null,
       yorunge: null,
+      yaprak: null, // Kızıl Yaprak (games/yaprak.js)
       kural: null, // gizli kural (games/kural.js); kural oyun bitene kadar istemciye gitmez
       mantik: null, // mantık tablosu (games/mantik.js); çözüm bitene kadar gönderilmez
       daktilo: null, // daktilo düellosu (games/daktilo.js)
@@ -852,7 +853,7 @@ function enterRoom(socket, account, clientId, roomId, home = roomId) {
   if (pendingHome && pendingHome !== home && !rooms.get(pendingHome) && !merge.partnerOf(pendingHome)) sweepMutes(pendingHome);
   roomsChanged();
   const homeReg = (home !== roomCode && roomStore.get(home)) || reg;
-  return { rejoined, id: socket.id, epoch, room: roomStore.view(reg, account), home: roomStore.view(homeReg, account), modMuted, color, peers, media: mediaState(room), videos: videos.list(room.code), sharer: room.sharer, chat: room.chat, history: room.history, customSfx: customSfxList(room), tierLists: room.tierLists.map(tierListView), timing: timingView(room), dino: room.dino, dinoBoard: room.dinoBoard, bot: room.bot, oneriler: oneriView(), kelimePool: room.kelimePool, kelime: kelimeView(room.kelime, name), memory: memoryView(room.memory), sayi: sayiView(room.sayi, name), hedef: hedef.view(room.hedef, name), hedefBoard: hedef.board(), takimada: room.takimada, yedikapi: kutu.yedikapiView(room.yedikapi, name), yedikapiInventory: true, yorunge: room.yorunge, kural: kural.view(room.kural, name), mantik: mantik.view(room.mantik, name), mantikBoard: boards.mantikBoard(), okumaBoard: boards.okumaBoard(), duelBoards: boards.duelBoards(), daktilo: daktilo.view(room.daktilo), daktiloBoard: daktilo.board(), xox: xox.view(room.xox), dorttas: dorttas.view(room.dorttas), duvar: duvar.view(room.duvar), kodadi: kodadi.view(room.kodadi, name), yapboz: yapboz.summaries(room.code), besharf: besharf.view(name), kart: kartGames.views(room, name), memoryBoard: memoryBoard(room), klotski: { levels: KLOTSKI_LEVELS, board: klotskiBoard(room) }, radio: radioView(room), lobbies: room.lobbies, profiles: accounts.profiles() };
+  return { rejoined, id: socket.id, epoch, room: roomStore.view(reg, account), home: roomStore.view(homeReg, account), modMuted, color, peers, media: mediaState(room), videos: videos.list(room.code), sharer: room.sharer, chat: room.chat, history: room.history, customSfx: customSfxList(room), tierLists: room.tierLists.map(tierListView), timing: timingView(room), dino: room.dino, dinoBoard: room.dinoBoard, bot: room.bot, oneriler: oneriView(), kelimePool: room.kelimePool, kelime: kelimeView(room.kelime, name), memory: memoryView(room.memory), sayi: sayiView(room.sayi, name), hedef: hedef.view(room.hedef, name), hedefBoard: hedef.board(), takimada: room.takimada, yedikapi: kutu.yedikapiView(room.yedikapi, name), yedikapiInventory: true, yorunge: room.yorunge, yaprak: yaprak.view(room.yaprak), kural: kural.view(room.kural, name), mantik: mantik.view(room.mantik, name), mantikBoard: boards.mantikBoard(), okumaBoard: boards.okumaBoard(), duelBoards: boards.duelBoards(), daktilo: daktilo.view(room.daktilo), daktiloBoard: daktilo.board(), xox: xox.view(room.xox), dorttas: dorttas.view(room.dorttas), duvar: duvar.view(room.duvar), kodadi: kodadi.view(room.kodadi, name), yapboz: yapboz.summaries(room.code), besharf: besharf.view(name), kart: kartGames.views(room, name), memoryBoard: memoryBoard(room), klotski: { levels: KLOTSKI_LEVELS, board: klotskiBoard(room) }, radio: radioView(room), lobbies: room.lobbies, profiles: accounts.profiles() };
 }
 
 // Soketi bulunduğu odadan çıkarır (soket bağlı kalabilir). grace: sayfa yenilemesi için "ayrıldı"
@@ -862,6 +863,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
   const roomCode = socket.data.code;
   if (!roomCode) return;
   socket.data.setCode(null);
+  socket.data.yaprakRoom = null;
   socket.leave(roomCode);
   socket.leave(JOINED);
   backToLobby(socket);
@@ -895,6 +897,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
     hedef.left(current, user.name);
     kutu.left(current, user.name);
     yorunge.left(current, user.name);
+    yaprak.left(current, user.name);
     kural.left(current, user.name);
     mantik.left(current, user.name);
     daktilo.left(current, user.name);
@@ -951,6 +954,7 @@ function dropRoom(roomCode) {
   xox.clear(roomCode);
   dorttas.clear(roomCode);
   duvar.clear(roomCode);
+  yaprak.clear(roomCode);
   kodadi.clear(roomCode);
   kartGames.clear(roomCode);
   sweepMutes(roomCode); // bu kökenli susturmalar odanın canlı durumuyla gider (yenileme payındakiler dönene kadar kalır)
@@ -1347,6 +1351,7 @@ io.on('connection', (socket) => {
       io.to(roomCode).emit('user-left', socket.id);
       roomsChanged();
     }
+    socket.data.yaprakRoom = null;
     socket.leave(roomCode);
     socket.leave(JOINED);
     backToLobby(socket);
@@ -2016,6 +2021,7 @@ io.on('connection', (socket) => {
 
   kutu.bind(socket, () => code);
   yorunge.bind(socket, () => code);
+  yaprak.bind(socket, () => code);
   kural.bind(socket, () => code); // Gizli kural olayları (games/kural.js)
   // ---------- Mantık tablosu ----------
 
@@ -2173,6 +2179,7 @@ io.on('connection', (socket) => {
     if (!room.bot) hedef.left(room, BOT);
     if (!room.bot) kutu.left(room, BOT);
     if (!room.bot) yorunge.left(room, BOT);
+    if (!room.bot && room.yaprak?.withRoomBot) yaprak.left(room, BOT);
     if (!room.bot) kural.left(room, BOT);
     if (!room.bot) mantik.left(room, BOT);
     kelimeBotLater(room);
@@ -2357,7 +2364,7 @@ function gameRunning(room, game) {
   if (game === 'memory') return Boolean(room.memory && !room.memory.done);
   if (game === 'sayi') return Boolean(room.sayi && !room.sayi.done);
   if (game === 'hedef') return hedef.running(room);
-  if (['yorunge', 'takimada', 'yedikapi'].includes(game)) return Boolean(room[game] && !room[game].done);
+  if (['yaprak', 'yorunge', 'takimada', 'yedikapi'].includes(game)) return Boolean(room[game] && !room[game].done);
   if (game === 'kural') return kural.running(room);
   if (game === 'mantik') return mantik.running(room);
   if (game === 'daktilo') return daktilo.running(room);
@@ -2376,7 +2383,7 @@ function lastPlayers(room, game) {
       : game === 'memory' ? room.memory?.players
       : game === 'sayi' ? room.sayi?.players
       : game === 'hedef' ? room.hedef?.players
-      : ['yorunge', 'takimada', 'yedikapi'].includes(game) ? room[game]?.players
+      : ['yaprak', 'yorunge', 'takimada', 'yedikapi'].includes(game) ? room[game]?.players
       : game === 'kural' ? room.kural?.players
       : game === 'mantik' ? room.mantik?.players
       : game === 'daktilo' ? room.daktilo?.players
@@ -2416,6 +2423,7 @@ const LOBBY_GAMES = {
   sayi: { label: 'Sayı bulmaca', min: 1, max: 2, opts: { digits: 4 }, start: (room, by, players, opts) => startSayi(room, by, players, opts) },
   takimada: { label: 'Takımada', min: 2, max: 4, opts: {}, start: (room, by, players) => kutu.start(room, 'takimada', players) },
   yedikapi: { label: 'Yedi Kapı', min: 2, max: 4, opts: {}, start: (room, by, players) => kutu.start(room, 'yedikapi', players) },
+  yaprak: { label: 'Kızıl Yaprak', min: 1, max: 2, opts: {}, start: (room, by, players) => yaprak.start(room, by, players) },
   yorunge: { label: 'Yörünge Kuşatması', min: 2, max: 2, opts: {}, start: (room, by, players) => yorunge.start(room, by, players) },
   kural: { label: 'Gizli kural', min: 1, max: MAX_USERS + 1, opts: {}, start: (room, by, players) => kural.start(room, by, players) },
   mantik: { label: 'Mantık tablosu', min: 1, max: MAX_USERS + 1, opts: { level: 'kolay' }, start: (room, by, players, opts) => mantik.start(room, by, players, opts) },
@@ -3357,6 +3365,7 @@ function finishSayi(room, winners, reason) {
 // ---------- Gizli kural ----------
 // Oyunun kodu games/kural.js içinde.
 const kutu = require('./games/kutu')({ io, getRoom, rooms, BOT, postSystem });
+const yaprak = require('./games/yaprak').setup({ io, getRoom, postSystem, BOT });
 const yorunge = require('./games/yorunge').setup({ io, getRoom, postSystem, BOT });
 const kural = require('./games/kural')({ io, rooms, getRoom, postSystem, rand, pick, BOT });
 

@@ -1,5 +1,25 @@
 // İngilizce sözlük: oyunlar (istemci tarafı metinler, kurallar, kayıt satırları). Bkz. public/i18n.js.
 I18N.add({
+  // Kızıl Yaprak
+  "Kızıl Yaprak": "Crimson Leaf",
+  "Üç can, iki kılıç. Son anda savuştur ve karşılık ver.": "Three lives, two blades. Parry at the last instant and strike back.",
+  "Tek başına bilgisayarla oyna veya odadan bir rakip bekle.": "Play solo against the computer or wait for someone in your room.",
+  "A / D hareket · J saldır · K savun. Son anda savunup J ile karşılık ver.": "A / D move · J attack · K guard. Parry at the last moment, then press J to counter.",
+  "Savun tuşuna son anda bas, ardından Saldır ile karşılık ver.": "Tap Guard at the last moment, then Attack to counter.",
+  "Üç isabet alan kaybeder. 90 saniye dolarsa daha çok canı kalan kazanır.": "Three hits knock you out. After 90 seconds the fighter with more lives wins.",
+  "A ve D ile hareket et. J ile saldır. K ile kısa süre savun. Erken blok hasarı keser, son anda savuşturursan rakip sendeleyip açık verir. Hemen J ile karşılık ver.": "Move with A and D. Attack with J. Hold K to guard briefly. An early block stops damage. A last-second parry staggers your rival, giving you a chance to counter with J.",
+  "Savunmayı boşa harcarsan kısa bir süre yeniden savunamazsın. Tekrar basmak için K tuşunu bırak. Farede sol tuş saldırır, sağ tuş savunur.": "A missed guard has a short cooldown. Release K before guarding again. Left click attacks and right click guards.",
+  "Savun": "Guard",
+  "Saldır": "Attack",
+  "Rövanş": "Rematch",
+  "Ses açık": "Sound on",
+  "Ses kapalı": "Sound off",
+  "Küçült": "Exit fullscreen",
+  "Sol": "Left",
+  "Sağ": "Right",
+  "Piksel efektleri ·": "Pixel effects ·",
+  "Kızıl Yaprak bu sunucuda henüz etkin değil.": "Crimson Leaf is not available on this server yet.",
+  "Sahne yüklenemedi. Sayfayı yenile.": "Could not load the scene. Refresh the page.",
   // ---- Gizli kural ----
   "Bilgisayarın gizli kuralını 3 sayılık dizilerle bul. 1-10 kişi; tek başına da oynanır, bot açıksa bot da oynar.": "Find the computer's secret rule with sequences of 3 numbers. 1-10 players; can be played solo, and the bot plays too when it is on.",
   "Oyun başlayalı geçen süre": "Time since the game started",

@@ -2962,3 +2962,54 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .ka-card, .ka-card-inner, .ka-front::after { transition: none; }
 }
+
+/* Kızıl Yaprak. İçerik: tuvalin kenarı ve tam ekrandaki mektup kutusu. */
+#game-yaprak:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+#yaprak-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+#yaprak-status { margin-right: auto; overflow-wrap: anywhere; }
+#yaprak-field { align-self: center; position: relative; width: min(100%, 1280px, 119vh); user-select: none; -webkit-user-select: none; }
+#yaprak-canvas { width: 100%; display: block; image-rendering: pixelated; background: #120d20; border-radius: var(--radius-m); }
+#yaprak-touch { display: none; }
+#yaprak-help { text-align: center; }
+#lobby-yaprak { order: -1; }
+#lobby-yaprak.hero { display: flex; align-items: center; justify-content: center; padding: 0; flex-wrap: wrap; }
+#lobby-yaprak.hero .lobby-hero-icon, #lobby-yaprak.hero .lobby-title { display: none; }
+#lobby-yaprak:not(.open):not(.hero) { order: 1; }
+#game-yaprak:fullscreen { background: var(--surface); color: var(--text); overflow: auto; justify-content: safe center; padding: var(--space-2); gap: var(--space-1); }
+#game-yaprak:fullscreen #yaprak-field { width: min(100%, calc((100dvh - 64px) * 16 / 9)); }
+#game-yaprak:fullscreen #yaprak-help { display: none; }
+#game-yaprak:fullscreen #yaprak-tools { padding-inline: var(--space-2); }
+@media (pointer: coarse), (max-width: 680px) {
+  #yaprak-touch:not([hidden]) { display: flex; margin-top: var(--space-2); gap: var(--space-2); }
+  #yaprak-touch button { touch-action: none; min-height: 48px; min-width: 48px; padding-inline: var(--space-3); }
+  #yaprak-touch button:nth-child(3) { margin-left: auto; }
+  #yaprak-touch button:active { background: var(--accent); color: var(--surface); }
+  #game-yaprak:fullscreen #yaprak-field { width: min(100%, calc((100dvh - 120px) * 16 / 9)); }
+}
+#game-yaprak.no-server #lobby-yaprak { display: none; }
+@media (pointer: coarse), (max-width: 680px) {
+  #yaprak-touch button[data-yk="guard"] {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  #yaprak-touch button[data-yk="guard"]::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 5px;
+    width: var(--guard, 100%);
+    background: var(--live);
+    transition: width 50ms linear;
+  }
+  #yaprak-touch button[data-yk="guard"].waiting::after { background: var(--danger); }
+  #yaprak-touch button[data-yk="guard"].raised::after { background: var(--accent-2); }
+  #yaprak-tools { gap: var(--space-1); }
+  #yaprak-tools button.sm { padding-inline: var(--space-2); }
+  #yaprak-status { font-size: 13px; }
+}
+@media (max-width: 430px) {
+  #yaprak-status { flex-basis: 100%; }
+  #yaprak-tools button.sayi-info-btn { margin-left: auto; }
+}
