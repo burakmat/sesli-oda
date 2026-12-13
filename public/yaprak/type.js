@@ -1,5 +1,4 @@
-import { C, S, R, rect, poly, oval, local } from './drawing.js';
-import { sun } from './fighters.js';
+import { g, R, rect, poly, oval } from './drawing.js';
 // Hand-drawn 5 by 7 pixel type, including Turkish capitals.
 const abc = {
   ' ': [0, 0, 0, 0, 0, 0, 0],
@@ -73,35 +72,24 @@ const cream = '#ffe3a3',
 function diamond(x, y, r, c, edge) {
   poly(c, [x - r, y, x, y - r, x + r, y, x, y + r], edge);
 }
-function crest(x, y, e) {
-  const { p, l, d } = local(x, y);
+function crest(x, y, masked, portrait) {
   oval(border, x, y + 1, 19, 19);
   oval(brass, x, y, 18, 18);
   oval(cream, x, y - 1, 17, 17);
   oval('#170f24', x, y, 17, 17);
-  oval(e ? '#872634' : '#146267', x, y, 15, 15);
-  oval(e ? '#4f172d' : '#102b3a', x, y, 14, 14);
-  if (!e) {
-    // Crest of three wind-swept waves
-    p(cream, [-12, 1, -10, -5, -6, -9, -1, -11, 6, -10, 10, -6, 4, -8, -1, -7, -5, -3, -7, 2, -10, 5, -11, 5]);
-    p(cream, [-10, 7, -5, 2, -2, -4, 3, -6, 8, -5, 11, -1, 11, 3, 9, 0, 7, 2, 6, -1, 3, -1, 0, 3, -6, 8, -9, 8]);
-    p(cream, [-6, 10, -1, 7, 3, 2, 6, 3, 4, 6, 7, 7, 10, 5, 8, 9, 3, 11, 0, 11, 2, 8, -3, 11]);
-    d(sun, -10, -1, 2);
-    d(sun, -3, -9, 2);
+  oval(masked ? '#64ccf4' : '#ffae61', x, y, 15, 15);
+  g.save();
+  g.translate(x, y);
+  g.beginPath();
+  g.arc(0, 0, 14.5, 0, Math.PI * 2);
+  g.clip();
+  if (masked) {
+    g.scale(-1, 1);
+    g.drawImage(portrait, 95, 74, 17, 17, -17, -15, 34, 34);
   } else {
-    p(
-      cream,
-      [-11, -11, -5, -8, -3, -5, 3, -5, 5, -8, 11, -11, 10, -3, 8, 2, 9, 5, 3, 9, 0, 12, -3, 9, -9, 5, -8, 2, -10, -3]
-    );
-    for (let sign of [-1, 1]) {
-      const { p: shape } = local(x, y, 0, sign, 1);
-      shape('#661331', [4, -3, 9, -8, 8, -2, 6, -1]);
-      shape('#64132d', [2, 4, 4, 1, 8, 0, 6, 4]);
-      shape('#ac3033', [2, -2, 3, 0, 2, 2]);
-    }
-    p('#63152c', [-2, 8, 2, 8, 0, 10]);
-    d('#b92434', -1, 5, 3, 1);
+    g.drawImage(portrait, 89, 69, 24, 24, -16, -17, 32, 32);
   }
+  g.restore();
 }
 
 export { label, crest, diamond, cream, soft, brass, border };

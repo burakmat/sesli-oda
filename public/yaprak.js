@@ -58,7 +58,7 @@
     active = next;
     if (changed && socket.connected) socket.emit('yaprak:watch', active);
     if (active && !loading) {
-      loading = import('/yaprak/arena.js?v=1').then(async mod => {
+      loading = import('/yaprak/arena.js?v=2').then(async mod => {
         await mod.init();
         scene = mod;
         scene.sync(game, slot, true);

@@ -17,6 +17,8 @@ I18N.add({
   "Küçült": "Exit fullscreen",
   "Sol": "Left",
   "Sağ": "Right",
+  "Karakterler · LuizMelo ·": "Characters · LuizMelo ·",
+  "Arka plan ·": "Background ·",
   "Piksel efektleri ·": "Pixel effects ·",
   "Kızıl Yaprak bu sunucuda henüz etkin değil.": "Crimson Leaf is not available on this server yet.",
   "Sahne yüklenemedi. Sayfayı yenile.": "Could not load the scene. Refresh the page.",

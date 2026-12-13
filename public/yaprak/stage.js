@@ -20,7 +20,7 @@ import {
   local,
 } from './drawing.js';
 import { ink, gold, sun } from './fighters.js';
-// Autumn lake. The camera tracks the duel on the bridge.
+// Mountain Dusk, version B. The camera tracks the duel on the bridge.
 const W = 640,
   H = 360,
   Y = 283,
@@ -34,8 +34,7 @@ function rand(a = 0, b = 1) {
 function choice(array) {
   return array[floor(rand(0, array.length))];
 }
-let scenery = layer(680, 383),
-  deck = layer(1160, 180),
+let deck = layer(1160, 180),
   sunpath = layer(640, 82),
   fronds = layer(740, H),
   vine = layer(W, H);
@@ -85,14 +84,7 @@ let leafColors = [
   ['#aa102a', '#f54f25'],
   ['#ff8330', '#ffcb59'],
 ];
-function makeStage(valley) {
-  setG(scenery);
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(valley, 0, 0, 680, 383);
-  g.imageSmoothingEnabled = false;
-  // Soft atmospheric perspective keeps the figures distinct against the trees.
-  rect(grad(148, 292, '#ff976100', '#ff9e6530', '#ffcca545'), 0, 148, 680, 144);
+function makeStage() {
   setG(deck);
   g.translate(260, -200);
   for (const side of [1, -1]) {
@@ -247,36 +239,27 @@ function drift(t, fore, assets) {
   }
   g.globalAlpha = 1;
 }
-function lake(t, camera, assets) {
-  let x = R(-20 - (camera.x - 320) * 0.085),
-    y = -39;
-  g.drawImage(scenery.canvas, x, y);
+// The sky stays still while the six painted layers move at different depths.
+function mountains(t, camera, assets) {
+  const pan = 320 - camera.x;
+  function plane(sprite, depth, top, height, drift = 0) {
+    const left = R(pan * depth + drift);
+    g.drawImage(sprite, left, top, W, height);
+    if (left) g.drawImage(sprite, left + (left > 0 ? -W : W), top, W, height);
+  }
+  plane(assets.sky, 0, -19, 488, 11);
+  plane(assets.hills, 0.045, 5, 366);
+  plane(assets.peaks, 0.118, 61, 326);
+  plane(assets.forest, 0.205, -52, 372);
+  plane(assets.mist, 0.26, -76, 375, 15 * S(t * 0.09));
+  halo(320, 143, 162, '#ff8935', 0.56);
+  rect(grad(123, 250, '#ffc99200', '#ffc99539', '#ffa46f48'), 0, 123, W, 127);
+  plane(assets.trees, 0.43, -92, 426);
   g.save();
   g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.046 + 0.022 * S(t * 0.56);
-  g.drawImage(assets.rays, x + 24, y, 424, 267);
+  g.globalAlpha = 0.06 + 0.025 * S(t * 0.56);
+  g.drawImage(assets.rays, 48, -18, 424, 267);
   g.restore();
-  for (let v = 263; v < 303; v += 2) {
-    let dx = R(S(v * 67 + t * 2.2) * 1.5 + S(v * 3 - t * 1.4));
-    g.drawImage(scenery.canvas, 0, v, 680, 1, x + dx, v + y, 680, 1);
-  }
-  for (let i = 0; i < 70; i++) {
-    let a = clamp(S(i * 13.24 + t * (1.2 + i * 0.016))) ** 8,
-      pos = x + 340 + S(i * 83.81) * (33 + i);
-    g.globalAlpha = a;
-    rect('#fffbd9', pos + C(t * 2 + i) * 4, 225 + ((i * 33) % 25), (i % 5) + 1);
-    if (i % 7 === 2) rect('#fffdda', pos + C(t * 2 + i) * 4 + 1, 224 + ((i * 33) % 25), 1, 3);
-  }
-  g.globalAlpha = 1;
-  halo(x + 340, 94, 120, '#ff621c', 0.18);
-  halo(x + 340, 207, 120, '#ff8935', 0.31);
-  for (let [px, py] of [
-    [55, 146],
-    [34, 185],
-    [665, 98],
-    [666, 154],
-  ])
-    halo(x + px, y + py, 25, '#ff5315', 0.67 + 0.14 * S(t * 3 + px));
   for (let i = 0; i < 63; i++) {
     let px = 320 + 315 * S(i * 293.4 + t * 0.02),
       py = (i * 73 + 3560 - t * (2 + (i % 4))) % 340;
@@ -303,4 +286,4 @@ function bridge(t, camera) {
   g.globalAlpha = 1;
 }
 
-export { makeStage, drift, lake, bridge, leaf, fronds, vine, Y };
+export { makeStage, drift, mountains, bridge, leaf, fronds, vine, Y };

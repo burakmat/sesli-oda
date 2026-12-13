@@ -23,8 +23,8 @@ import {
   oval,
   local,
 } from './drawing.js';
-import { fighter, sheet, sx, sy, SCALE, ink, gold } from './fighters.js';
-import { makeStage, drift, lake, bridge, leaf, fronds, vine, Y } from './stage.js';
+import { fighter, prepareFighters, sheet, sx, sy, SCALE, ink, gold } from './fighters.js';
+import { makeStage, drift, mountains, bridge, leaf, fronds, vine, Y } from './stage.js';
 import { label, crest, diamond, cream, soft, brass, border } from './type.js';
 import { score, sfx } from './sound.js';
 export { audio } from './sound.js';
@@ -67,7 +67,6 @@ function flash(x, y, kind, dir, n = 1) {
     : hit
       ? ['#ff5441', '#ffe591', '#ff7338', '#fffacd']
       : ['#ff932d', '#ffffca', '#ffdc69', '#ffae4f'];
-  if (!hit) y = Y - 77;
   rings.push({ x, y, kind, power, age: 0, dur: hit ? 0.24 : 0.32, angle: rnd(-0.4, 0.4) });
   for (let f of [left, right]) f.stamp = '';
   for (let i = 0; i < (blue ? 48 : hit ? 25 : 34) * n; i++) {
@@ -140,8 +139,18 @@ function drawSprite(f, reflection = false) {
   if (reflection) {
     g.globalAlpha = 0.23;
     g.scale(1, -0.48);
-    for (let i = 0; i < 46; i += 3) {
-      g.drawImage(f.pic.canvas, 0, sy - i - 3, 304, 3, -sx + R(S(clock + i * 71)), -i - 3, 304, 3);
+    for (let i = 0; i < 18; i += 2) {
+      g.drawImage(
+        f.pic.canvas,
+        0,
+        sy - i - 2,
+        f.pic.canvas.width,
+        2,
+        -sx + R(S(clock + i * 71)),
+        -i - 2,
+        f.pic.canvas.width,
+        2
+      );
     }
   } else g.drawImage(f.pic.canvas, -sx, -sy);
   g.restore();
@@ -154,58 +163,15 @@ function shadow(f) {
   drawSprite(f, true);
 }
 function traceBlade(f) {
-  if (f.state !== 'strike') return;
-  let q = f.age - f.wind;
-  if (q < -0.066 || q > 0.172) return;
-  let x = R(f.x + 320 - camera.x),
-    sign = f.sign;
-  let c = f.enemy ? '#ff6b38' : '#5bfff6';
-  let p = clamp((q + 0.065) / 0.12),
-    opacity = (1 - step(0.023, 0.171, q)) * ease(-0.065, -0.015, q);
+  if (f.state !== 'strike' || !f.counter) return;
+  const q = f.age - f.wind;
+  if (q < -0.04 || q > 0.172) return;
   g.save();
-  g.translate(x, Y);
-  g.scale(sign, 1);
-  g.globalAlpha = opacity;
-  if (f.style === 2) {
-    let b = f.tip[0],
-      h = f.tip[1];
-    if (f.counter) {
-      let frame = clamp(floor((q + 0.065) * 26), 0, 5);
-      g.drawImage(assets.slash, frame * 63, 0, 63, 55, 12, -122, 148, 129);
-    }
-    poly(c + '91', [b - 146, h + 7, b + 23, h - 2, b - 20, h + 10, b - 8, h + 4, b - 68, h + 13]);
-    poly('#fffcea', [b - 112, h + 7, b + 25, h - 2, b - 6, h + 3]);
-    line(c, b - 122, h + 15, b - 22, h + 5);
-  } else {
-    let upper = f.style === 1,
-      cx = 13,
-      cy = upper ? -57 : -64,
-      sa = upper ? 1.04 : -2.36,
-      ea = upper ? -1.06 : 0.45;
-    let head = mix(sa, ea, clamp((p + 0.09) * 1.24)),
-      tail = mix(sa, ea, step(-0.005, 0.18, q));
-    for (let [r, width, col, a, b] of [
-      [118, 23, c + '65', 0, 0],
-      [121, 11, c + 'ad', 0.13, 0.05],
-      [120, 7, '#fffee4', 0.14, 0],
-      [124, 1, '#fffdf6', 0.05, 0.12],
-      [112, 1, '#ffffff', 0.31, 0.23],
-      [128, 1, c, 0.5, 0.09],
-    ]) {
-      let pts = [],
-        back = [];
-      for (let i = 0; i <= 24; i++) {
-        let v = i / 24,
-          m = mix(a, 1 - b, v),
-          angle = mix(tail, head, m),
-          radius = r * (0.89 + 0.11 * m),
-          inner = radius - width * S(v * PI) ** 0.77;
-        pts.push(cx + radius * C(angle), cy + radius * S(angle) * 0.71);
-        back.unshift(cx + inner * C(angle), cy + inner * S(angle) * 0.71);
-      }
-      poly(col, pts.concat(back));
-    }
-  }
+  g.translate(R(f.x + 320 - camera.x), Y);
+  g.scale(f.sign, 1);
+  g.globalAlpha = 0.72 * (1 - step(0.023, 0.171, q));
+  const frame = clamp(floor((q + 0.04) * 29), 0, 5);
+  g.drawImage(assets.slash, frame * 63, 0, 63, 55, 12, -139, 148, 129);
   g.restore();
 }
 function cues(f) {
@@ -224,15 +190,15 @@ function cues(f) {
     star(bx, by, r * 0.63, '#ffcd69', a * 0.35 + 0.74);
     rect('#fff', bx - 2, by - 2, 5, 5);
     halo(bx, by, 13, '#ff4f26');
-    halo(x - 20, Y - 86, 31, '#fa3821', 0.52);
+    halo(x - 20 * sign, Y - 86, 31, '#fa3821', 0.52);
   } else if (f.state === 'guard' && f.age < parryWindow) {
     let a = 1 - f.age / parryWindow;
     halo(tipX, tipY, 32, '#38bfff', a);
     star(tipX, tipY, 13 * a, '#dcffff', 0.23);
     g.globalAlpha = a * 0.74;
-    lines('#8bfffe', [tipX, tipY, tipX + 8, tipY + 30, tipX + 5, tipY + 52, tipX - 2, tipY + 70], 1);
+    lines('#8bfffe', [tipX, tipY, x + f.hand[0] * sign, Y + f.hand[1]], 1);
     g.globalAlpha = 1;
-  } else if (f.state === 'idle') {
+  } else if (f.state === 'idle' && f.walk <= 0.35) {
     let u = ((clock + (f.enemy ? 3 : 0)) % 5.6) / 0.48;
     if (u <= 1) {
       let tx = x + mix(f.hand[0], f.tip[0], u) * sign,
@@ -307,7 +273,7 @@ function render() {
   g.translate(320 + j, 213 + k);
   g.scale(z, z);
   g.translate(-320, -213);
-  lake(clock, camera, assets);
+  mountains(clock, camera, assets);
   drift(clock, false, assets);
   bridge(clock, camera);
   for (let r of rings)
@@ -325,7 +291,7 @@ function render() {
         a.drawImage(f.pic.canvas, 0, 0);
         echoes.push({ pic: a, x: f.x, age: 0, dur: 0.112, sign: f.sign });
       }
-      fighter(f, floor(clock * 24) / 24, rings.at(-1));
+      fighter(f, clock, assets);
       f.stamp = stamp;
     }
     shadow(f);
@@ -379,7 +345,7 @@ let player = -1,
 function ribbonHud(f, i) {
   const mirror = i === 1,
     own = player === i;
-  const hue = mirror ? '#ff8462' : '#83ffda';
+  const hue = mirror ? '#8adfff' : '#ff9f69';
   g.save();
   if (mirror) {
     g.translate(640, 0);
@@ -402,7 +368,7 @@ function ribbonHud(f, i) {
   line(hue, 207, 15, 190, 46);
   line(gold, 211, 15, 203, 29);
   g.restore();
-  crest(mirror ? 606 : 34, 31, mirror);
+  crest(mirror ? 606 : 34, 31, mirror, assets[mirror ? 'kitsune-idle' : 'ronin-idle']);
   label(mirror ? tr('KİTSUNE', 'KITSUNE') : tr('RONİN', 'RONIN'), mirror ? 482 : 157, 22, soft, 1, 1);
   if (own) {
     let x = mirror ? 574 : 66;
@@ -485,7 +451,6 @@ function model(i) {
     sign: i ? -1 : 1,
     walk: 0,
     gait: 0,
-    dir: 0,
     state: 'idle',
     hp: 3,
     lock: 0,
@@ -518,7 +483,8 @@ function onContact(e) {
       text: perfect ? tr('SAVUŞTURMA', 'PARRY') : block ? tr('BLOK', 'BLOCK') : tr('ÇARPIŞMA', 'CLASH'),
       color: perfect ? '#8dffef' : cream,
     };
-    flash((attack.x + defend.x) / 2, Y - 70, e.kind, attack.sign, block ? 0.64 : 1);
+    const contact = perfect || block ? defend.target + defend.sign * 36 : (attack.x + defend.x) / 2;
+    flash(contact, Y - 106, e.kind, attack.sign, block ? 0.64 : 1);
     sfx(perfect ? 'deflect' : 'clash');
   }
 }
@@ -561,7 +527,7 @@ export function sync(data, index, initial = false) {
       age: p.age / 60,
       wind: p.wind / 60,
       dur: p.dur / 60,
-      recover: (p.dur - p.wind) / 60,
+      knockout: data.reason === 'ko',
       counter: p.counter,
       parries: p.parries,
     });
@@ -580,7 +546,6 @@ function update(f, dt, elapsed) {
   f.x = mix(f.from, f.target, clamp(elapsed / 0.049));
   f.age = f.base + (match?.done ? clock - endedAt : match?.paused || match?.freeze ? 0 : Math.min(0.064, elapsed));
   f.flash = Math.max(0, f.flash - dt);
-  if (f.speed) f.dir = Math.sign(f.speed) * f.sign;
   f.gait += (f.x - prev) * f.sign * 0.105;
   f.walk = mix(f.walk, f.speed ? 1 : 0, 1 - Math.exp(-22 * dt));
   f.landed = f.age >= f.wind;
@@ -631,13 +596,24 @@ export function visible(on) {
 }
 export async function init() {
   const files = {
-    valley: 'valley',
+    sky: 'dusk-sky',
+    hills: 'dusk-far-mountains',
+    peaks: 'dusk-middle-mountains',
+    forest: 'dusk-far-trees',
+    mist: 'dusk-myst',
+    trees: 'dusk-near-trees',
     petals: 'particle_leaf_pink',
     rays: 'raylight',
     heart: 'heart',
     sparkles: 'boost_sparkles',
     slash: 'slash_circular',
   };
+  for (const hero of ['ronin', 'kitsune']) {
+    for (const action of ['idle', 'run', 'attack1', 'attack2', 'hit', 'death']) {
+      const name = hero + '-' + action;
+      files[name] = name;
+    }
+  }
   await Promise.all(
     Object.entries(files).map(async ([key, file]) => {
       const image = new Image();
@@ -646,6 +622,7 @@ export async function init() {
       assets[key] = image;
     })
   );
-  makeStage(assets.valley);
+  prepareFighters(assets);
+  makeStage();
   sync(null, -1);
 }
