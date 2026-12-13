@@ -172,3 +172,18 @@ test('oyun simgeleri: GAME_INFO ile birebir, gömülü kopya dosyayla aynı, sab
   // Eski resim simgeleri kalmadı
   assert.deepStrictEqual(fs.readdirSync(path.join(PUB, 'icons')).filter((f) => /\.(webp|png|jpe?g)$/.test(f)), []);
 });
+
+test('görünür her oyunun 2:1 kapağı var ve tek başına yüklenebiliyor', () => {
+  const info = read('app.js').match(/\nconst GAME_INFO = \{([\s\S]*?)\n\};/);
+  const games = [...info[1].matchAll(/^ {2}(\w+): \{(.*)\},/gm)];
+  const visible = games.filter(([, , config]) => !config.includes('hidden: true'));
+  assert.ok(visible.length > 0);
+  for (const [, key] of visible) {
+    const svg = read(`art/covers/${key}.svg`);
+    assert.match(svg, /^<svg [^>]*viewBox="0 0 480 240"/, key);
+    assert.doesNotMatch(svg, /<script|<foreignObject|<image|href=|url\((?!#)|\son\w+=/i, key);
+    for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) {
+      assert.ok(svg.includes(`id="${id}"`), `${key} kapağında #${id} eksik`);
+    }
+  }
+});

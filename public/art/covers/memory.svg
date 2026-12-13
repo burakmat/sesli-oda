@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="b" r=".78" cy=".6">
+      <stop stop-color="#693eaa"/>
+      <stop offset="1" stop-color="#241442"/>
+    </radialGradient>
+    <linearGradient id="paper" x2=".18" y2="1">
+      <stop stop-color="#fffef4"/>
+      <stop offset="1" stop-color="#ffdda3"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".18" y2="1">
+      <stop stop-color="#69e2fe"/>
+      <stop offset="1" stop-color="#2565c6"/>
+    </linearGradient>
+    <linearGradient id="flame" x2=".18" y2="1">
+      <stop stop-color="#ff9182"/>
+      <stop offset="1" stop-color="#ca2753"/>
+    </linearGradient>
+    <linearGradient id="lemon" x2=".18" y2="1">
+      <stop stop-color="#ffec93"/>
+      <stop offset="1" stop-color="#fc8a24"/>
+    </linearGradient>
+    <linearGradient id="sea" x2=".18" y2="1">
+      <stop stop-color="#8bf1cc"/>
+      <stop offset="1" stop-color="#07838d"/>
+    </linearGradient>
+    <linearGradient id="grape" x2=".18" y2="1">
+      <stop stop-color="#cb93fc"/>
+      <stop offset="1" stop-color="#5844bf"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+      <circle cx="2" cy="2" r="1.4" fill="#cf95ff"/>
+    </pattern>
+  </defs>
+  <path fill="url(#b)" d="M0 0H480V240H0z"/>
+  <g opacity=".18">
+    <path fill="url(#dots)" d="M0 40L185 0H295L0 200ZM480 40L230 240H395L480 160Z"/>
+    <circle cx="240" cy="120" r="94" fill="#cf95ff"/>
+    <g stroke="#cf95ff" fill="none">
+      <circle cx="240" cy="120" r="105" stroke-dasharray="68 12 8 10"/>
+      <circle cx="240" cy="120" r="125"/>
+      <circle cx="240" cy="120" r="168" stroke-dasharray="35 20 7 10" stroke-width="3"/>
+    </g>
+    <path d="M0 176 L130 146 M340 106L480 72 M28 200L140 173 M357 152L463 128" stroke="#cf95ff" stroke-width="4"/>
+  </g>
+  <ellipse cx="240" cy="211" rx="109" ry="10" fill="#11152c" opacity=".42"/>
+  <g transform="translate(103 84) rotate(0) scale(0.86)">
+    <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#cf95ff" stroke="none" stroke-width="4"/>
+  </g>
+  <g transform="translate(369 54) rotate(0) scale(0.58)">
+    <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+  </g>
+  <g transform="translate(396 155) rotate(0) scale(0.75)">
+    <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#cf95ff" stroke="none" stroke-width="4"/>
+  </g>
+  <g transform="translate(143 177) rotate(0) scale(0.43)">
+    <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+  </g>
+  <circle cx="80" cy="119" r="3" fill="#cf95ff" stroke="none" stroke-width="3"/>
+  <circle cx="114" cy="148" r="2.5" fill="#fff1ca" stroke="none" stroke-width="3"/>
+  <circle cx="364" cy="140" r="4" fill="none" stroke="#cf95ff" stroke-width="2"/>
+  <circle cx="332" cy="27" r="2.5" fill="#cf95ff" stroke="none" stroke-width="3"/>
+  <circle cx="394" cy="92" r="2.5" fill="#fff1ca" stroke="none" stroke-width="3"/>
+  <g transform="translate(240 118) rotate(0) scale(1)">
+    <g transform="translate(-50 -9) rotate(-18) scale(1)">
+      <rect x="-51.5" y="-59.5" width="103" height="133" rx="13" fill="#383453" stroke="#11152c" stroke-width="4"/>
+      <rect x="-51.5" y="-66.5" width="103" height="133" rx="13" fill="url(#grape)" stroke="#11152c" stroke-width="4"/>
+      <rect x="-42" y="-57" width="84" height="114" rx="9" fill="none" stroke="#fff1ca" stroke-width="3"/>
+      <g transform="translate(-32 -44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(32 -44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(-32 44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(32 44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <circle cx="0" cy="0" r="28" fill="#11152c" stroke="#fff1ca" stroke-width="3"/>
+      <g transform="translate(0 0) rotate(0) scale(1.5)">
+        <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+      </g>
+    </g>
+    <g transform="translate(41 -2) rotate(15) scale(1)">
+      <rect x="-51.5" y="-59.5" width="103" height="133" rx="13" fill="#383453" stroke="#11152c" stroke-width="4"/>
+      <rect x="-51.5" y="-66.5" width="103" height="133" rx="13" fill="url(#sea)" stroke="#11152c" stroke-width="4"/>
+      <rect x="-42" y="-57" width="84" height="114" rx="9" fill="none" stroke="#fff1ca" stroke-width="3"/>
+      <g transform="translate(-32 -44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(32 -44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(-32 44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(32 44) rotate(0) scale(1)">
+        <g transform="translate(0 0) rotate(0) scale(0.52)">
+          <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+        </g>
+      </g>
+      <circle cx="0" cy="0" r="28" fill="#11152c" stroke="#fff1ca" stroke-width="3"/>
+      <g transform="translate(0 0) rotate(0) scale(1.5)">
+        <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+      </g>
+    </g>
+    <g transform="translate(102 -42) rotate(0) scale(1)">
+      <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+    </g>
+    <g transform="translate(-93 53) rotate(0) scale(0.7)">
+      <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#fff1ca" stroke="none" stroke-width="4"/>
+    </g>
+  </g>
+</svg>
