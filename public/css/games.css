@@ -102,11 +102,21 @@
   .game-card-body { padding: 10px var(--space-3) var(--space-3); }
   .game-card-name { font-size: 14px; }
   .game-card-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; }
-  .game-chip { padding: 0 10px 0 6px; }
-  .game-home-btn { min-width: 0; flex-shrink: 1; }
+  /* Oyun adını koru. Son oynananlarda yalnız simge görünür, erişilebilir ad kalır. */
+  .game-recent { flex: 1 1 0; min-width: 42px; padding-right: 0; }
+  .game-recent.is-overflow { mask-image: linear-gradient(to right, var(--text) calc(100% - 12px), transparent); }
+  .game-chip { position: relative; padding: 0; justify-content: center; flex: 0 0 38px; min-height: 38px; }
+  .game-chip-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .game-chip.lobby-open::after { position: absolute; top: 0; right: 1px; }
+  .game-chip:focus-visible { outline-offset: -2px; }
+  .game-home-btn { min-width: 0; flex-shrink: 1; gap: var(--space-1); }
   .game-home-btn strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .game-recent:empty { display: none; }
-  .game-switch .bot-toggle { padding: 0 10px; }
+  .game-switch .bot-toggle { padding: 0 6px; }
+}
+@media (max-width: 360px) {
+  .game-switch { gap: var(--space-1); }
+  .game-home-btn .game-home-icon { display: none; }
 }
 .game-head { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
 .game-head > button { flex-shrink: 0; }
@@ -1749,17 +1759,29 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 }
 
 /* ---------- İttirmeli XOX (public/xox.js) ----------
-   Tahta yuvarlak oyuklardan oluşur; taşlar ışığı sol üstten alan kürelerdir. X sıcak, O soğuk renkte.
+   İçerik: Tahta yuvarlak oyuklardan oluşur; taşlar ışığı sol üstten alan kürelerdir. X sıcak, O soğuk renkte.
    Kayma: kayan taş --dx/--dy yuva eski yerinden (--pitch = bir yuvadan ötekine) gelir. */
-.xox { display: grid; gap: 12px; }
+.xox { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.xox .xox-play { grid-template-columns: minmax(0, 1fr); }
+/* Bitmiş oyunda sonuç ve üçlü, yeni lobi düğmelerinin üstünde kalsın. */
+#lobby-xox:not(.hero):not(.open) { order: 1; }
+@media (max-width: 540px) {
+  .xox .xox-players { flex-wrap: nowrap; }
+  .xox .xox-player { max-width: calc(50% - 5px); }
+  .xox .xox-player-tag { display: none; }
+}
 .xox #xox-status { flex: 1; min-width: 0; }
 .xox-play { display: grid; gap: 14px; justify-items: center; }
-.xox { --xox-x: oklch(66% .19 25); --xox-x-dark: oklch(42% .15 25); --xox-o: oklch(68% .14 245); --xox-o-dark: oklch(40% .12 250); }
+.xox { --xox-x: oklch(66% .19 25); --xox-o: oklch(68% .14 245); }
 
 .xox-players { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
 .xox-player { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: var(--border-w) solid var(--border); border-radius: var(--radius-pill); background: var(--surface); min-width: 0; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .xox-player .xox-ball { position: static; width: 28px; height: 28px; font-size: 15px; flex: none; }
 .xox-player .avatar { width: 24px; height: 24px; font-size: 11px; flex: none; }
+@media (max-width: 380px) {
+  .xox-player .avatar { display: none; }
+  .xox-player { gap: 5px; }
+}
 .xox-player-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xox-player-tag { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .xox-player-tag:empty { display: none; }
@@ -1771,51 +1793,67 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .xox-stage { position: relative; width: min(440px, 100%); }
 .xox-board {
   --gap: clamp(6px, 2vw, 12px);
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); padding: clamp(10px, 3vw, 18px);
+  --brass: #f6ce89;
+  --rim: #043947;
+  --pin: radial-gradient(circle, #fff4ce 0 1px, var(--brass) 1px 2.5px, #6f4b28 3px, transparent 4px);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); padding: clamp(12px, 3vw, 18px);
   border-radius: calc(var(--radius-l) * 1.5 * var(--game-corner, 1));
   background:
-    radial-gradient(120% 90% at 30% 0%, color-mix(in srgb, var(--text) 7%, transparent), transparent 60%),
-    linear-gradient(160deg, var(--surface-3), var(--surface-2));
-  border: var(--border-w) solid var(--border-strong);
-  box-shadow: var(--shadow-2), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent), inset 0 -3px 0 color-mix(in srgb, #000 25%, transparent);
+    var(--pin) left top / 30px 30px no-repeat, var(--pin) right top / 30px 30px no-repeat,
+    var(--pin) left bottom / 30px 30px no-repeat, var(--pin) right bottom / 30px 30px no-repeat,
+    repeating-linear-gradient(135deg, transparent 0 9px, #b1fff20b 9px 10px),
+    radial-gradient(100% 95% at 15% -8%, #54d7b2, transparent 80%),
+    linear-gradient(155deg, #187182 10%, #147777 47%, #065460 90%);
+  border: 1px solid var(--rim);
+  box-shadow: var(--shadow-2), inset 0 2px 0 #bdfff2, inset 0 0 0 5px #08415199, inset 0 0 0 6px #91e5c88c,
+    inset 0 -7px 10px #003b4d8c, 0 4px 0 #062936;
 }
-/* Dış halka: hafif bir şeritle itilebilir kenar belli olur */
+/* Dıştaki açık halkalar itme alanını içteki dokuz yuvadan ayırır. */
 .xox-hole {
   position: relative; aspect-ratio: 1; border-radius: var(--radius-round);
-  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--bg) 85%, transparent), color-mix(in srgb, var(--bg) 55%, var(--surface-2)) 70%);
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, .55), inset 0 -1px 0 color-mix(in srgb, var(--text) 10%, transparent), 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
+  background: radial-gradient(ellipse at 45% 115%, #235363, #092537 72%);
+  box-shadow: inset 0 5px 7px #031224b3, 0 1px 0 1px #85f7d96e, 0 -1px 0 1px #033444b8;
   display: grid; place-items: center;
 }
-.xox-hole.edge { box-shadow: inset 0 3px 6px rgba(0, 0, 0, .55), inset 0 -1px 0 color-mix(in srgb, var(--text) 10%, transparent), 0 0 0 2px color-mix(in srgb, var(--text) 5%, transparent); }
+.xox-hole.edge { box-shadow: inset 0 5px 7px #031224b3, 0 0 0 2px #9af4de9c, 0 0 0 3px #13515f94; }
+.xox-hole:focus-visible, .xox-hole .xox-arrow:focus-visible { outline: 3px solid #fffbe6; outline-offset: 1px; }
+/* Yuva aralarındaki küçük pirinç kakmalar. */
+.xox-hole:not(:nth-child(5n)):nth-child(-n+20)::before {
+  content: ''; position: absolute; left: calc(100% + var(--gap) / 2); top: calc(100% + var(--gap) / 2);
+  width: 8%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none;
+  background: linear-gradient(135deg, #fff6cd, var(--brass)); box-shadow: 1px 1px #114a57;
+}
 
 .xox-ball {
-  position: absolute; inset: 7%; border-radius: var(--radius-round);
+  position: absolute; inset: 7%; border-radius: var(--radius-round); z-index: 1;
   display: grid; place-items: center; font: 800 clamp(16px, 5.5vw, 30px)/1 var(--font-display); color: #fff;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, .45), inset -4px -6px 10px rgba(0, 0, 0, .3);
-  z-index: 1;
+  background:
+    radial-gradient(ellipse 19% 10% at 34% 15%, #fff9 10%, transparent 100%),
+    radial-gradient(circle at 40% 20%, var(--gleam), var(--glaze) 44%, var(--shade) 77%, var(--glaze) 112%);
+  box-shadow: 0 3px 4px #031225bd, inset 0 2px 0 #fffb, inset 0 -4px 2px #140b443d;
 }
-.xox-ball.x { background: radial-gradient(circle at 32% 28%, #fff 0 6%, color-mix(in oklch, var(--xox-x) 70%, #fff) 14%, var(--xox-x) 45%, var(--xox-x-dark) 100%); }
-.xox-ball.o { background: radial-gradient(circle at 32% 28%, #fff 0 6%, color-mix(in oklch, var(--xox-o) 70%, #fff) 14%, var(--xox-o) 45%, var(--xox-o-dark) 100%); }
-.xox-sym { text-shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .3); transform: translateY(.03em); pointer-events: none; }
-.xox-ball.last { outline: 2px solid color-mix(in srgb, var(--text) 45%, transparent); outline-offset: 2px; }
+.xox-ball.x { --gleam: #ffaf94; --glaze: #ed4257; --shade: #9e1239; }
+.xox-ball.o { --gleam: #95f3ff; --glaze: #238aed; --shade: #1e3ca1; }
+.xox-sym { text-shadow: 0 2px 0 #12123966, 0 1px 4px #060c3875; transform: translateY(.03em); pointer-events: none; }
+.xox-ball.last { outline: 2px solid #fffada; outline-offset: 1px; }
 
 /* Sıran: konabilen yuvada soluk taş hayaleti, itilebilen taşın üstünde vurgu */
 .xox-board.my-turn .can-place, .xox-board.my-turn .can-push { cursor: pointer; }
 .xox-board.my-turn .can-place::after {
   content: attr(data-ghost); position: absolute; inset: 7%; border-radius: var(--radius-round); display: grid; place-items: center;
-  font: 800 clamp(16px, 5.5vw, 30px)/1 var(--font-display); color: var(--muted); border: 2px dashed color-mix(in srgb, var(--muted) 60%, transparent);
+  font: 800 clamp(16px, 5.5vw, 30px)/1 var(--font-display); color: #e5fffa; border: 2px dashed #afffeccc;
   opacity: 0; transition: opacity var(--dur-fast) var(--ease);
 }
 .xox-board.my-turn .can-place:focus-visible::after { opacity: .7; }
-.xox-board.my-turn .can-push .xox-ball { box-shadow: 0 4px 8px rgba(0, 0, 0, .45), inset -4px -6px 10px rgba(0, 0, 0, .3), 0 0 0 2px color-mix(in srgb, var(--accent-2) 35%, transparent); }
-.xox-board.my-turn .can-push.picked .xox-ball { box-shadow: 0 6px 14px rgba(0, 0, 0, .5), inset -4px -6px 10px rgba(0, 0, 0, .3), 0 0 0 3px var(--accent-2); transform: scale(1.05); }
+.xox-board.my-turn .can-push { box-shadow: 0 0 0 2px var(--brass), inset 0 4px 6px #071729; }
+.xox-board.my-turn .can-push.picked .xox-ball { outline: 3px solid var(--brass); transform: scale(1.05); }
 .xox-board.my-turn .xox-ball { transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
 
 /* İtme okları: taşın içeri bakan kenarında; seçilince (ya da fareyle üstüne gelince) görünür */
 .xox-arrow {
   position: absolute; z-index: 3; width: 58%; height: 58%; min-height: 0; padding: 0; border-radius: var(--radius-round);
   display: grid; place-items: center; font: 800 clamp(14px, 4.4vw, 22px)/1 var(--font-display);
-  background: var(--accent-2); color: #1a1400; border: 2px solid color-mix(in srgb, #000 20%, var(--accent-2));
+  background: linear-gradient(#fff29c, #ffba42); color: #1a1400; border: 2px solid var(--rim);
   box-shadow: 0 4px 10px rgba(0, 0, 0, .45);
   opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
@@ -1833,7 +1871,7 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .xox-arrow.down { --ny: 1; } .xox-arrow.up { --ny: -1; } .xox-arrow.right { --nx: 1; } .xox-arrow.left { --nx: -1; }
 /* Okun üstündeyken: kayacak taşlar ve dolacak yuva */
 .xox-hole.will-move .xox-ball { filter: brightness(1.15); }
-.xox-hole.will-fill { box-shadow: inset 0 3px 6px rgba(0, 0, 0, .55), 0 0 0 2px var(--accent-2); }
+.xox-hole.will-fill { box-shadow: inset 0 0 0 3px var(--brass), inset 0 0 20px #fee88844; }
 .xox-board.picking .xox-hole:not(.picked):not(.will-move):not(.will-fill) .xox-ball { filter: saturate(.7) brightness(.85); }
 
 /* Hamle animasyonları */
@@ -1858,8 +1896,8 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .xox-result { display: grid; justify-items: center; gap: 4px; margin-bottom: 14px; text-align: center; }
 .xox-result[hidden] { display: none; }
 .xox-result-title { font: 800 clamp(22px, 6vw, 30px)/1.1 var(--font-display); }
-.xox-result-title.x { color: var(--xox-x); }
-.xox-result-title.o { color: var(--xox-o); }
+.xox-result-title.x { color: color-mix(in srgb, var(--xox-x) 65%, var(--text)); }
+.xox-result-title.o { color: color-mix(in srgb, var(--xox-o) 65%, var(--text)); }
 .xox-result .primary { margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2177,31 +2215,52 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .kart-play.holding .kc.can { pointer-events: none; }
 
 /* ---------- Dört Taş (public/dorttas.js) ----------
-   Dik tahta hafif geriye yatık (3B); taşlar sütunun tepesinden zıplayarak düşer. Sonuç tahtanın üstünde pop-up,
+   İçerik: Dik tahta hafif geriye yatık (3B); taşlar sütunun tepesinden zıplayarak düşer. Sonuç tahtanın üstünde pop-up,
    yerleşim kaymaz. Kırmızı (R) ilk oyuncu, sarı (Y) ikinci. */
-.dorttas { --dt-r: oklch(63% .2 25); --dt-r-dark: oklch(40% .16 25); --dt-y: oklch(85% .16 90); --dt-y-dark: oklch(58% .14 75); --dt-board: oklch(42% .12 255); --dt-board-dark: oklch(28% .1 258); }
+.dorttas {
+  --dt-r: #ef3046; --dt-r-dark: #a41331;
+  --dt-y: #ffbe29; --dt-y-dark: #cd6215;
+  --dt-board: #287bec; --dt-board-dark: #192f87;
+}
 /* Oyuncu satırındaki taş akışta durur ama konumlu kalır: yoksa iç halkası (::after) en yakın konumlu büyük kaba göre
    boyutlanıp tahtanın ve sohbetin üstüne dev bir halka çiziyordu. */
 .xox-player .dt-disc { position: relative; inset: auto; width: 26px; height: 26px; flex: none; }
 /* Tahta ekrana sığar: genişliği ekran yüksekliğinden de sınırlanır (tahta yaklaşık 7:6; üstünde başlık, durum ve
    oyuncular ~270 px) */
-.dt-stage { position: relative; width: min(500px, 100%, max(260px, (100dvh - 290px) * 7 / 6)); perspective: 1100px; }
+.dt-stage { position: relative; width: min(500px, 100%, max(260px, (100dvh - 304px) * 7 / 6)); perspective: 1100px; }
 .dt-board {
   --g: clamp(4px, 1.4vw, 9px);
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--g); padding: clamp(8px, 2.4vw, 16px) clamp(8px, 2.4vw, 16px) clamp(12px, 3vw, 20px);
+  --ledge: clamp(28px, 5vw, 34px);
+  counter-reset: column;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--g);
+  padding: clamp(10px, 2.4vw, 16px) clamp(9px, 2.4vw, 16px) var(--ledge);
   border-radius: calc(var(--radius-l) * 1.4 * var(--game-corner, 1));
-  background: radial-gradient(120% 80% at 30% 0%, color-mix(in srgb, #fff 16%, transparent), transparent 55%), linear-gradient(170deg, var(--dt-board), var(--dt-board-dark));
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .45), inset 0 2px 0 color-mix(in srgb, #fff 22%, transparent), inset 0 -6px 0 rgba(0, 0, 0, .3);
+  background:
+    radial-gradient(#a4dbff20 1px, transparent 1px) 0 0 / 6px 6px,
+    radial-gradient(ellipse at 20% -5%, #62c6ff 0%, transparent 57%),
+    linear-gradient(158deg, var(--dt-board), var(--dt-board-dark));
+  box-shadow: var(--shadow-2), inset 0 2px #b3eaffcc, inset 0 0 0 4px #1427654d,
+    inset 0 -6px 0 #121d65, inset 0 -8px 0 #2f4aa6;
   transform: rotateX(7deg); transform-origin: 50% 100%;
 }
-.dt-col { display: grid; grid-template-rows: repeat(6, auto); gap: var(--g); min-width: 0; position: relative; border-radius: var(--radius-pill); outline: none; }
+.dt-col {
+  display: grid; grid-template-rows: repeat(6, auto); gap: var(--g); min-width: 0; position: relative;
+  border-radius: var(--radius-pill); outline: none; counter-increment: column;
+}
+/* Sayı tuşları 1–7, sütunlarla aynı sırada. Etiketler dokunma alanı içinde kalır. */
+.dt-col::after {
+  content: counter(column); position: absolute; top: 100%; left: 0; width: 100%;
+  height: calc(var(--ledge) - 6px); display: grid; place-items: center;
+  font: 700 clamp(11px, 2vw, 14px)/1 var(--font-mono); color: #f3f8ff; text-shadow: 0 1px 2px #001332;
+}
+.dt-board.my-turn .dt-col:not(.can)::after { opacity: .5; }
 .dt-col.can { cursor: pointer; }
 .dt-col.can::before { content: ''; position: absolute; inset: calc(var(--g) * -.5); border-radius: var(--radius-pill); background: color-mix(in srgb, #fff 9%, transparent); opacity: 0; transition: opacity var(--dur-fast) var(--ease); pointer-events: none; }
-.dt-col.can:focus-visible::before { opacity: 1; box-shadow: 0 0 0 2px var(--accent-2); }
+.dt-col.can:focus-visible::before { opacity: 1; box-shadow: 0 0 0 2px #fff; }
 .dt-hole {
   position: relative; aspect-ratio: 1; border-radius: var(--radius-round);
-  background: radial-gradient(circle at 50% 40%, var(--bg), color-mix(in srgb, var(--bg) 70%, #000) 75%);
-  box-shadow: inset 0 4px 8px rgba(0, 0, 0, .7), 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
+  background: radial-gradient(ellipse at 40% 105%, #1d3879, #0a173f 69%);
+  box-shadow: inset 0 4px 7px #05091db3, 0 -1px 0 1px #082562a8, 0 1px 0 1px #8bc9ff9c;
 }
 .dt-col.can .dt-hole.next::after {
   content: ''; position: absolute; inset: 8%; border-radius: var(--radius-round); background: var(--ghost); opacity: 0;
@@ -2213,13 +2272,26 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
   .dt-col.can:hover .dt-hole.next::after { opacity: .4; }
 }
 .dt-disc {
-  position: absolute; inset: 7%; border-radius: var(--radius-round); z-index: 1;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, .5), inset 0 0 0 3px color-mix(in srgb, #000 14%, transparent), inset -3px -5px 8px rgba(0, 0, 0, .28);
+  position: absolute; inset: 5%; border-radius: var(--radius-round); z-index: 1;
+  background: linear-gradient(155deg, var(--shine), var(--chip) 57%, var(--edge));
+  box-shadow: 0 2px 4px #03091ebf, inset 0 2px 1px #fff9, inset 0 -3px 1px var(--edge);
 }
-.dt-disc::after { content: ''; position: absolute; inset: 24%; border-radius: inherit; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .25), 0 1px 0 color-mix(in srgb, #fff 35%, transparent); }
-.dt-disc.r { background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--dt-r) 55%, #fff) 0 10%, var(--dt-r) 45%, var(--dt-r-dark) 100%); }
-.dt-disc.y { background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--dt-y) 50%, #fff) 0 10%, var(--dt-y) 45%, var(--dt-y-dark) 100%); }
-.dt-disc.last { outline: 2px solid color-mix(in srgb, #fff 55%, transparent); outline-offset: 1px; }
+/* Oyuncu rozetinde de aynı kabartma. Renk olmadan da taşlar ayırt edilir. */
+.dt-disc::before {
+  content: ''; position: absolute; inset: 13%; border-radius: inherit;
+  box-shadow: inset 0 1px 2px #1d071b6b, 0 1px 0 #fff8;
+  background: linear-gradient(160deg, var(--edge) -60%, var(--chip) 40%, var(--shine) 160%);
+}
+.dt-disc::after {
+  content: ''; position: absolute; inset: 27%; background: linear-gradient(var(--shine), var(--stamp));
+  clip-path: polygon(50% 0, 95% 50%, 50% 100%, 5% 50%);
+}
+.dt-disc.r { --chip: var(--dt-r); --edge: var(--dt-r-dark); --shine: #ffaaa0; --stamp: #ffdcc3; }
+.dt-disc.y { --chip: var(--dt-y); --edge: var(--dt-y-dark); --shine: #ffed8a; --stamp: #fff6c5; }
+.dt-disc.y::after {
+  inset: 25%; clip-path: polygon(50% 0, 63% 30%, 95% 22%, 77% 50%, 95% 78%, 63% 70%, 50% 100%, 37% 70%, 5% 78%, 23% 50%, 5% 22%, 37% 30%);
+}
+.dt-disc.last { outline: 2px solid #fff; outline-offset: 1px; }
 .dt-disc.drop { animation: dt-fall calc(220ms + var(--fall, 1) * 55ms) cubic-bezier(.55, 0, 1, .45) both, dt-bounce 300ms calc(220ms + var(--fall, 1) * 55ms) ease-out; }
 @keyframes dt-fall { from { translate: 0 calc(var(--fall, 1) * -136% - 40%); } }
 @keyframes dt-bounce { 35% { translate: 0 -14%; scale: 1.04 .96; } 70% { translate: 0 0; scale: .98 1.02; } }
@@ -2236,30 +2308,38 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 }
 .dt-stage .xox-result[hidden] { display: none; }
 @keyframes dt-pop { from { opacity: 0; scale: .6; } }
-.dt-result-title.r { color: var(--dt-r); }
-.dt-result-title.y { color: var(--dt-y); }
+.dt-result-title.r { color: color-mix(in srgb, var(--dt-r) 65%, var(--text)); }
+.dt-result-title.y { color: color-mix(in srgb, var(--dt-y) 65%, var(--text)); }
 @media (prefers-reduced-motion: reduce) {
   .dt-disc.drop, .dt-disc.win, .dt-disc.win.drop, .dt-stage .xox-result { animation: none; }
   .dt-disc.win { box-shadow: 0 0 0 3px #fff; }
 }
 
 /* ---------- Duvar (public/duvar.js) ----------
-   Kayrak bir tahta: 9 × 9 kabartma kare, aralarında oluklar; duvarlar oluklara oturan kehribar çubuklar. 1. oyuncu
+   İçerik: Ahşap bir tahta, 9 × 9 kabartma kare, aralarında oluklar; duvarlar oluklara oturan kehribar çubuklar. 1. oyuncu
    mavi, 2. oyuncu mercan; her oyuncunun hedef sırası kendi renginde. Sonuç tahtanın üstünde pop-up. */
-.duvar { --dv-p0: oklch(72% .14 235); --dv-p0-dark: oklch(46% .13 245); --dv-p1: oklch(70% .17 30); --dv-p1-dark: oklch(46% .15 28); --dv-wall: oklch(80% .13 75); --dv-wall-dark: oklch(58% .12 60); }
+.duvar {
+  --dv-p0: #47bef8; --dv-p0-dark: #164494;
+  --dv-p1: #ff795d; --dv-p1-dark: #a22b40;
+  --dv-wall: #ffcf5b; --dv-wall-dark: #c5681c;
+  --dv-wood: url('/art/boards/wood.svg');
+}
 .duvar, .duvar .xox-play { grid-template-columns: minmax(0, 1fr); }
 .duvar #duvar-status { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .duvar .memory-head { flex-wrap: nowrap; }
 .duvar .memory-head > button { flex: none; }
 .duvar .xox-players { flex-wrap: nowrap; overflow: hidden; justify-content: safe center; }
 .duvar .xox-player { flex: 0 1 auto; max-width: calc(50% - 5px); }
-@media (max-width: 480px) { .duvar .xox-player-tag { display: none; } }
-/* konumlu kalır: yoksa iç halkası (::after) büyük kaba göre boyutlanıp dev bir elips çizer (Dört Taş'taki hata) */
-.dv-player .dv-pawn { position: relative; width: 22px; height: 22px; flex: none; }
+.dv-player .dv-pawn { width: 26px; height: 26px; flex: none; }
 .dv-left { display: inline-flex; gap: 2px; flex: none; }
 .dv-left i { width: 3px; height: 12px; border-radius: 2px; background: var(--border); }
-.dv-left i.on { background: var(--dv-wall); }
-@media (max-width: 560px) { .dv-left { display: none; } }
+.dv-left i.on { background: linear-gradient(90deg, var(--dv-wall), var(--dv-wall-dark)); }
+@media (max-width: 560px) {
+  .dv-player.xox-player { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 6px; }
+  .dv-player .dv-pawn { grid-row: span 2; }
+  .dv-player .avatar, .dv-player .xox-player-tag { display: none; }
+  .dv-left i { height: 5px; }
+}
 
 .dv-tools { display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); border: var(--border-w) solid var(--border); }
 .dv-tools[hidden] { display: none; }
@@ -2277,45 +2357,60 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
   grid-template-columns: repeat(8, minmax(0, 1fr) var(--g)) minmax(0, 1fr);
   grid-template-rows: repeat(8, minmax(0, 1fr) var(--g)) minmax(0, 1fr);
   border-radius: calc(var(--radius-l) * var(--game-corner, 1));
-  background: radial-gradient(120% 80% at 30% 0%, color-mix(in srgb, #fff 10%, transparent), transparent 60%), linear-gradient(165deg, oklch(33% .025 255), oklch(22% .025 262));
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .45), inset 0 2px 0 color-mix(in srgb, #fff 14%, transparent), inset 0 -5px 0 rgba(0, 0, 0, .3);
+  background: var(--dv-wood) center / 52%, linear-gradient(165deg, #643932, #351e29);
+  box-shadow: var(--shadow-2), inset 0 0 0 1px #dfa06a, inset 0 0 0 4px #733f31,
+    inset 0 0 0 5px #ab6641, inset 0 0 0 7px #46232a, inset 0 0 17px 6px #210e1dbf, 0 4px #271624;
   user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
 .dv-cell {
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 0;
   border-radius: calc(18% * var(--game-corner, 1));
-  background: linear-gradient(160deg, oklch(47% .025 255), oklch(40% .025 258));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent), 0 2px 0 rgba(0, 0, 0, .35);
+  --light: #ffdfa4; --dark: #c68250;
+  background: var(--dv-wood) 0 0 / 380% auto, linear-gradient(155deg, var(--light), var(--dark));
+  box-shadow: inset 0 2px 0 #fff4ce7a, inset 0 -2px 0 #54172240, 0 2px 0 #23101b94, 0 3px 4px #180e2599;
 }
-.dv-cell.goal0 { background: linear-gradient(160deg, color-mix(in srgb, var(--dv-p0) 50%, oklch(47% .025 255)), color-mix(in srgb, var(--dv-p0) 40%, oklch(40% .025 258))); }
-.dv-cell.goal1 { background: linear-gradient(160deg, color-mix(in srgb, var(--dv-p1) 50%, oklch(47% .025 255)), color-mix(in srgb, var(--dv-p1) 40%, oklch(40% .025 258))); }
-.dv-cell.can { cursor: pointer; outline: none; }
-.dv-cell.can::after { content: ''; width: 30%; aspect-ratio: 1; border-radius: var(--radius-round); background: var(--dv-me, #fff); opacity: .5; transition: opacity var(--dur-fast) var(--ease), scale var(--dur-fast) var(--ease); }
+.dv-cell:nth-child(3n) { background-position: 35% 30%, 0 0; }
+.dv-cell:nth-child(3n + 1) { background-position: 72% 77%, 0 0; }
+.dv-cell:nth-child(even):not(.goal0, .goal1) { --light: #ffcb93; --dark: #b1684b; }
+.dv-cell.goal0 { --light: var(--dv-p0); --dark: var(--dv-p0-dark); }
+.dv-cell.goal1 { --light: var(--dv-p1); --dark: var(--dv-p1-dark); }
+.dv-cell:is(.goal0, .goal1):empty:not(.can)::before {
+  content: ''; position: absolute; width: 22%; aspect-ratio: 1; box-shadow: inset 0 0 0 1px #fff7d57a;
+}
+.dv-cell.goal0::before { transform: rotate(45deg); }
+.dv-cell.goal1::before { border-radius: 50%; }
+.dv-cell.can { cursor: pointer; }
+.dv-cell.can::after {
+  content: ''; width: 32%; aspect-ratio: 1; border-radius: var(--radius-round);
+  background: var(--dv-me, #fff); box-shadow: 0 0 0 2px #41222c, 0 1px 0 3px #fff1cead;
+  transition: scale var(--dur-fast) var(--ease);
+}
 .dv-board[data-me="0"] { --dv-me: var(--dv-p0); }
 .dv-board[data-me="1"] { --dv-me: var(--dv-p1); }
-.dv-cell.can:focus-visible { box-shadow: 0 0 0 2px var(--accent-2); }
-@media (hover: hover) { .dv-cell.can:hover::after { opacity: .9; scale: 1.25; } }
+.dv-cell.can:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@media (hover: hover) { .dv-cell.can:hover::after { scale: 1.25; } }
 .dv-pawn {
-  position: relative; z-index: 1; width: 72%; aspect-ratio: 1; border-radius: var(--radius-round);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, .5), inset 0 0 0 3px color-mix(in srgb, #000 14%, transparent), inset -3px -5px 8px rgba(0, 0, 0, .3);
+  position: relative; z-index: 1; width: 96%; aspect-ratio: 1; pointer-events: none;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 2px 1px #130a1d70);
 }
-.dv-pawn::after { content: ''; position: absolute; inset: 26%; border-radius: inherit; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .25), 0 1px 0 color-mix(in srgb, #fff 35%, transparent); }
-.dv-pawn.p0 { background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--dv-p0) 50%, #fff) 0 10%, var(--dv-p0) 48%, var(--dv-p0-dark) 100%); }
-.dv-pawn.p1 { background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--dv-p1) 50%, #fff) 0 10%, var(--dv-p1) 48%, var(--dv-p1-dark) 100%); }
+.dv-pawn.p0 { background-image: url('/art/boards/blue.svg'); }
+.dv-pawn.p1 { background-image: url('/art/boards/coral.svg'); }
 .dv-pawn.hop { animation: dv-hop .32s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes dv-hop { 0% { scale: .7; translate: 0 -18%; } 60% { scale: 1.08; } }
 .dv-wall {
-  position: relative; z-index: 2; margin: -1px; border-radius: 999px; pointer-events: none;
-  background: linear-gradient(var(--dv-wall), var(--dv-wall-dark));
-  box-shadow: 0 3px 6px rgba(0, 0, 0, .45), inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+  position: relative; z-index: 2; margin: -1px; border-radius: 2px; pointer-events: none;
+  background: linear-gradient(var(--dv-axis, 180deg), #fff1a9, var(--dv-wall) 35%, var(--dv-wall-dark));
+  box-shadow: 0 0 0 1px #38202a, 0 3px 5px #261127bd;
 }
-.dv-wall.v { background: linear-gradient(90deg, var(--dv-wall), var(--dv-wall-dark)); }
+.dv-wall.v { --dv-axis: 90deg; }
 .dv-wall.by0::after, .dv-wall.by1::after { content: ''; position: absolute; inset: 35%; border-radius: inherit; opacity: .9; }
 .dv-wall.by0::after { background: var(--dv-p0-dark); }
 .dv-wall.by1::after { background: var(--dv-p1-dark); }
 .dv-wall.drop { animation: dv-drop .35s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes dv-drop { from { opacity: 0; scale: 1.35; } }
-.dv-wall.ghost { opacity: .75; box-shadow: none; }
+.dv-wall.ghost { opacity: .92; box-shadow: 0 0 0 1px #fff; }
+.dv-wall.ghost.bad::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent 0 4px, #421521 4px 6px); }
 .dv-wall.ghost.ok { background: color-mix(in srgb, var(--live) 80%, transparent); }
 .dv-wall.ghost.bad { background: color-mix(in srgb, var(--danger) 70%, transparent); }
 .dv-wall.ghost.picked { animation: dv-pick 1s ease-in-out infinite; }
@@ -2329,8 +2424,8 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
   backdrop-filter: blur(6px); animation: dt-pop .45s cubic-bezier(.2, 1.4, .4, 1) .4s both;
 }
 .dv-stage .xox-result[hidden] { display: none; }
-.dv-result-title.p0 { color: var(--dv-p0); }
-.dv-result-title.p1 { color: var(--dv-p1); }
+.dv-result-title.p0 { color: color-mix(in srgb, var(--dv-p0) 65%, var(--text)); }
+.dv-result-title.p1 { color: color-mix(in srgb, var(--dv-p1) 65%, var(--text)); }
 @media (prefers-reduced-motion: reduce) {
   .dv-pawn.hop, .dv-wall.drop, .dv-wall.ghost.picked, .dv-stage .xox-result { animation: none; }
 }
@@ -2453,7 +2548,6 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .dorttas .xox-player { flex: 0 1 auto; max-width: calc(50% - 5px); }
 .dorttas .xox-players { overflow: hidden; justify-content: safe center; }
 .dorttas, .dorttas .xox-play, .besharf { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 480px) { .dorttas .xox-player-tag { display: none; } }
 
 /* ---------- Yapboz (public/yapboz.js) ---------- */
 .yapboz { display: flex; flex-direction: column; gap: 10px; min-width: 0; }

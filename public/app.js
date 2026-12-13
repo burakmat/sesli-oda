@@ -8614,7 +8614,7 @@ function renderGameSwitch() {
   for (const t of tabs) if (t !== current && lobbyOpen(t) && !others.includes(t)) others.unshift(t);
   $('game-recent').replaceChildren(...(current ? others.slice(0, 3) : []).map((t) => {
     const b = gameEntry(t, 'game-chip');
-    b.append(gameIcon(t.key, 'game-chip-icon'), t.name);
+    b.append(gameIcon(t.key, 'game-chip-icon'), Object.assign(document.createElement('span'), { className: 'game-chip-name', textContent: t.name }));
     return b;
   }));
   recentFade();
