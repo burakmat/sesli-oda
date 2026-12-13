@@ -595,6 +595,7 @@ I18N.add({
   "{0} puan · {1} kart": "{0} pts · {1} cards",
   "{0} puan · {1} kart · {2} pişti": "{0} pts · {1} cards · {2} pishti",
   "Sıra sende: bir kart at.": "Your turn: play a card.",
+  "Kapalı kart": "Face-down card",
   "Maça": "Spades",
   "Kupa": "Hearts",
   "Karo": "Diamonds",

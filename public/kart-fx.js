@@ -11,7 +11,13 @@
 // Sesler cihazda Web Audio ile üretilir (dosya yok), yalnız bu tarayıcıda çalar; app.js'teki audioCtx/sfxBus kullanılır.
 
 const KartFx = (() => {
-  const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
+  // Her baskıda aynı dört kalıp kullanılır. Şekiller 20×20, merkezleri (10, 10).
+  const SUIT = {
+    S: 'M10 0C8 4 0 7 0 12a5 5 0 0 0 9 3q0 3-4 5h10q-4-2-4-5a5 5 0 0 0 9-3C20 7 12 4 10 0Z',
+    H: 'M10 20C8 16 0 12 0 6 0 0 7-2 10 4 13-2 20 0 20 6c0 6-8 10-10 14Z',
+    D: 'M10 0 19 10 10 20 1 10Z',
+    C: 'M10 0a5 5 0 0 0-4 8 5 5 0 1 0 3 7q0 3-4 5h10q-4-2-4-5a5 5 0 1 0 3-7 5 5 0 0 0-4-8Z',
+  };
   const SUIT_NAME = { S: 'Maça', H: 'Kupa', D: 'Karo', C: 'Sinek' };
   const RANK = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,12 +34,47 @@ const KartFx = (() => {
     occ = new Map();
   }
 
+  function pip(suit) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    const shape = document.createElementNS(svg.namespaceURI, 'path');
+    shape.setAttribute('d', SUIT[suit]);
+    shape.setAttribute('fill', 'currentColor');
+    svg.append(shape);
+    return svg;
+  }
+
+  // 2–10: kenarlardaki çiftlerin ve ortadaki tekli işaretlerin yükseklikleri (%).
+  function cardFace(c) {
+    if (c.r === 14) {
+      const ace = el('span', 'kc-ace');
+      ace.append(pip(c.s));
+      return ace;
+    }
+    if (c.r >= 11) return el('span', 'kc-court ' + RANK[c.r]);
+    const spots = el('span', 'kc-spots');
+    const at = (x, y) => {
+      const mark = pip(c.s);
+      mark.style.left = x + '%';
+      mark.style.top = y + '%';
+      if (y > 50) mark.style.rotate = '180deg';
+      spots.append(mark);
+    };
+    const sides = c.r < 4 ? [] : c.r < 6 ? [0, 100] : c.r < 9 ? [0, 50, 100] : [0, 33, 67, 100];
+    for (const y of sides) { at(0, y); at(100, y); }
+    const middle = { 2: [0, 100], 3: [0, 50, 100], 5: [50], 7: [25], 8: [25, 75], 9: [50], 10: [17, 83] };
+    for (const y of middle[c.r] || []) at(50, y);
+    return spots;
+  }
+
   // Kart: c null ise kapalı. slot: masadaki yeri (çevirme ve kapalı kart takibi için). from: oynayanın adı.
   function card(c, cls = '', slot = null, from = null) {
     const box = el('div', 'kc ' + cls);
     const inner = el('div', 'kc-in');
     const back = el('div', 'kc-face kc-back');
-    back.append(el('span', 'kc-emblem', '♠'));
+    inner.setAttribute('aria-hidden', 'true');
+    inner.setAttribute('translate', 'no');
+    box.setAttribute('role', 'img');
     const front = el('div', 'kc-face kc-front');
     inner.append(front, back);
     box.append(inner);
@@ -41,6 +82,7 @@ const KartFx = (() => {
     if (from) box.dataset.from = from;
     if (!c) {
       box.classList.add('down');
+      box.setAttribute('aria-label', 'Kapalı kart');
       if (slot) box.dataset.k = `d:${slot}`;
       return box;
     }
@@ -50,13 +92,14 @@ const KartFx = (() => {
     box.dataset.k = `c:${id}:${n}`;
     const red = c.s === 'H' || c.s === 'D';
     box.classList.add(red ? 'red' : 'black');
-    if (c.r >= 11 && c.r <= 13) box.classList.add('face');
     const rank = RANK[c.r] || String(c.r);
-    box.setAttribute('translate', 'no');
-    const center = c.r >= 11 && c.r <= 13 ? el('span', 'kc-court', rank) : el('span', 'kc-pip', SUIT[c.s]);
-    if (c.r >= 11 && c.r <= 13) center.append(el('small', '', SUIT[c.s]));
-    front.append(el('span', 'kc-corner', `${rank}${SUIT[c.s]}`), center, el('span', 'kc-corner br', `${rank}${SUIT[c.s]}`));
+    const corner = el('span', 'kc-corner', rank);
+    corner.append(pip(c.s));
+    const other = corner.cloneNode(true);
+    other.classList.add('br');
+    front.append(corner, cardFace(c), other);
     box.title = `${SUIT_NAME[c.s]} ${rank}`;
+    box.setAttribute('aria-label', box.title);
     return box;
   }
 
@@ -167,6 +210,9 @@ const KartFx = (() => {
   function ghost(info, to, delay) {
     const g = info.node;
     g.classList.add('kc-ghost');
+    g.style.setProperty('--w', `${info.r.w}px`);
+    g.removeAttribute('tabindex');
+    g.setAttribute('aria-hidden', 'true');
     Object.assign(g.style, { left: `${info.r.left}px`, top: `${info.r.top}px`, width: `${info.r.w}px`, height: `${info.r.h}px` });
     document.body.append(g);
     const end = to
