@@ -316,15 +316,17 @@ test('Yapboz sunucu: oluşturma listeye düşer, iki kişi açar, kilit, canlı 
   const quiet = none(a, 'yapboz:moved');
   a.emit('yapboz:move', { id: c.id, g: 1, x: -50, y: -60 });
   assert.deepEqual(await moved, { id: c.id, g: 1, x: -50, y: -60 });
-  await quiet;
 
   // 0'ı bilinen bir yere koy, sonra 1'i sağına neredeyse doğru bırak → birleşir. Bırakma yerleri çerçevenin içinde:
   // saçılmada orada parça yoktur, tesadüfi yapışma olmaz.
   const p = pa;
   const d = Y.home(p, 1).x - Y.home(p, 0).x;
   const [cx, cy] = [Math.round(p.w / 2), Math.round(p.h / 2)];
+  // Sessizlik kontrolü ve kilit süresi 300 ms. Parçayı süre dolmadan bırak,
+  // sonra iki gözlemi de tamamla. Aksi halde zamanlayıcı bazen kilidi önce kaldırıyor.
+  const firstDrop = until(b, 'yapboz:dropped', (e) => e.from === 1);
   a.emit('yapboz:drop', { id: c.id, g: 1, x: 5, y: 5 });
-  const plain = await until(b, 'yapboz:dropped', (e) => e.from === 1);
+  const [plain] = await Promise.all([firstDrop, quiet]);
   assert.equal(plain.fix, undefined, 'olağan bırakma düzeltme değil');
   assert.deepEqual(await ack(a, 'yapboz:grab', { id: c.id, g: 0 }), {});
   a.emit('yapboz:drop', { id: c.id, g: 0, x: cx, y: cy });
