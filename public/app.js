@@ -3553,7 +3553,8 @@ function klotskiLoad(level) {
   board.classList.remove('won');
   board.replaceChildren(...klotski.pieces.map((p, k) => {
     const el = document.createElement('div');
-    el.className = 'klotski-piece' + (p.big ? ' big' : '');
+    const shape = p.big ? 'big' : p.w > p.h ? 'wide' : p.h > p.w ? 'tall' : 'small-square';
+    el.className = 'klotski-piece ' + shape;
     el.append(document.createElement('i'));
     el.style.setProperty('--w', p.w);
     el.style.setProperty('--h', p.h);
@@ -4996,45 +4997,47 @@ function dinoKick() {
   else requestAnimationFrame(() => drawDino(false));
 }
 
-// Tuvalin arayüz renkleri (zemin çizgisi, yazılar) ve yazı tipi temadan; dinozorlar, kaktüs ve kuşlar oyun içeriği.
-const dinoUi = (name) => Theme.color(name);
+// Yazılar her temada aynı manzara üzerinde okunur, yazı tipi odadan gelir.
 const dinoFont = (weight, px) => `${weight} ${px}px ${Theme.color('--font-body') || 'system-ui, sans-serif'}`;
 // Tema değişince (oyun durmuşken de) son kare yeni renklerle yeniden çizilir.
 document.addEventListener('themechange', () => {
   if (!dinoLoop) requestAnimationFrame(() => drawDino(Boolean(dinoGame)));
 });
 
+new ResizeObserver(() => {
+  if (!dinoLoop) drawDino(Boolean(dinoGame));
+}).observe($('dino-canvas'));
+
 function drawDino(started) {
   const canvas = $('dino-canvas');
   if (!canvas.offsetParent) return; // sekme kapalı: hesapla ama çizme
-  const dpr = devicePixelRatio || 1;
   const cssW = canvas.clientWidth;
-  if (canvas.width !== Math.round(cssW * dpr)) {
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round((cssW * DINO.viewH / DINO.viewW) * dpr);
+  const compact = cssW < 600;
+  // Telefonda yalnızca en arkadaki koşucunun gerisindeki boşluğu kırp.
+  // Öndeki engellerin görünme anı, oyuncu sırası ve fizik dünyası değişmez.
+  const slots = dinoGame ? Object.keys(dinoGame.players).length : 1;
+  const trim = compact ? Math.max(0, DINO.leaderX - slots * DINO.gap - 80) : 0;
+  const view = DINO.viewW - trim;
+  const width = Math.round(cssW * (devicePixelRatio || 1));
+  const height = Math.round(width * DINO.viewH / view);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.style.aspectRatio = `${view} / ${DINO.viewH}`;
+    canvas.width = width;
+    canvas.height = height;
   }
   const ctx = canvas.getContext('2d');
-  const k = canvas.width / DINO.viewW;
-  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const k = width / view;
+  ctx.setTransform(k, 0, 0, height / DINO.viewH, -trim * k, 0);
   ctx.clearRect(0, 0, DINO.viewW, DINO.viewH);
   const left = dinoCam - DINO.leaderX;
   const sx = (x) => x - left;
   const sy = (y, h) => DINO.groundY - y - h;
 
-  // Zemin ve kayan çakıllar
-  ctx.fillStyle = dinoUi('--border-strong');
-  ctx.fillRect(0, DINO.groundY, DINO.viewW, 2);
-  ctx.fillStyle = dinoUi('--border');
-  for (let gx = Math.floor(left / 37) * 37; gx < left + DINO.viewW; gx += 37) {
-    const n = Math.abs(Math.sin(gx * 12.9898) * 43758.5453) % 1;
-    ctx.fillRect(sx(gx + n * 30), DINO.groundY + 6 + Math.floor(n * 3) * 6, 3 + n * 6, 2);
-  }
-
+  DinoArt.stage(ctx, left, DINO.groundY);
+  ctx.strokeStyle = '#241b3d';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
   if (!dinoGame) {
-    ctx.fillStyle = dinoUi('--muted');
-    ctx.font = dinoFont(600, 16);
-    ctx.textAlign = 'center';
-    ctx.fillText(I18N.t('Lobi kur, birlikte Yunus\'un peşinden koşun'), DINO.viewW / 2, 100);
     drawOneDino(ctx, 'Yunus 🤖', { x: 80, y: 0, duck: false }, false, sx, sy, 0, DINO_JEF_COLOR);
     if (myName) drawOneDino(ctx, myName, { x: -40, y: 0, duck: false }, false, sx, sy);
     return;
@@ -5044,26 +5047,7 @@ function drawDino(started) {
     if (ob.x > left + DINO.viewW) break;
     if (ob.x + ob.w < left) continue;
     const x = sx(ob.x), y = sy(ob.y, ob.h);
-    if (ob.kind === 'cactus') {
-      ctx.fillStyle = '#3f9b4f';
-      const parts = ob.group ? Array.from({ length: ob.group }, (_, i) => [i * 16, 16]) : [[0, ob.w]];
-      for (const [px, pw] of parts) {
-        const stem = Math.max(6, pw * 0.4);
-        ctx.fillRect(x + px + (pw - stem) / 2, y, stem, ob.h);
-        ctx.fillRect(x + px, y + ob.h * 0.3, 4, ob.h * 0.35);
-        ctx.fillRect(x + px + pw - 4, y + ob.h * 0.2, 4, ob.h * 0.35);
-        ctx.fillRect(x + px, y + ob.h * 0.6, pw, 4);
-      }
-    } else {
-      ctx.fillStyle = ob.top ? '#d9822b' : '#8b92a3'; // en üstteki kuş turuncu: zıplama uyarısı
-      const flap = Math.floor(performance.now() / 180) % 2;
-      // Sürüde kuşlar alt alta dizilir (en alttaki koşanın hemen üstünde); tek kuşta biri.
-      for (let by = y + ob.h - 24; by >= y - 1; by -= 34) {
-        ctx.fillRect(x, by + 8, ob.w, 8);          // gövde
-        ctx.fillRect(x - 6, by + 10, 8, 4);        // gaga
-        ctx.fillRect(x + 12, flap ? by : by + 14, 14, 10); // kanat
-      }
-    }
+    DinoArt.obstacle(ctx, ob, x, y, Math.floor(performance.now() / 180) % 2);
   }
 
   // Yan yana duranların isimleri üst üste binmesin: yakındakinin ismi bir satır yukarı çıkar.
@@ -5077,57 +5061,58 @@ function drawDino(started) {
   drawOne('Yunus 🤖', dinoJefPose(dinoJefNow()), false, DINO_JEF_COLOR);
   for (const [name, o] of dinoOthers) drawOne(name, dinoOtherPose(name, o), dinoGame.players[name]?.dead);
   if (dinoMe) drawOne(myName, dinoMe, dinoMe.dead);
-  drawDinoHud(ctx, started);
+  drawDinoHud(ctx, started, compact, (DINO.viewW + trim) / 2);
 }
 
 function drawOneDino(ctx, name, d, faded, sx, sy, lift = 0, color = avatarColor(name)) {
   const { w, h } = dinoBox(d);
   const x = sx(d.x), y = sy(d.y, h);
   if (x + w < -40 || x > DINO.viewW + 40) return;
-  ctx.globalAlpha = faded ? 0.3 : 1;
-  ctx.fillStyle = color;
-  const step = d.y === 0 && Math.floor(d.x / 18) % 2;
-  if (d.duck && d.y === 0) {
-    ctx.fillRect(x, y + 6, w - 14, h - 12);
-    ctx.fillRect(x + w - 18, y, 18, 14);
-    ctx.fillRect(x + 8 + (step ? 0 : 10), y + h - 6, 6, 6);
-  } else {
-    ctx.fillRect(x + 4, y + 14, w - 16, h - 24);  // gövde
-    ctx.fillRect(x + w - 20, y, 20, 16);          // kafa
-    ctx.fillRect(x, y + 18, 6, 10);               // kuyruk
-    ctx.fillRect(x + 10, y + h - 10, 6, step ? 10 : 6);
-    ctx.fillRect(x + 22, y + h - 10, 6, step ? 6 : 10);
-  }
-  ctx.fillStyle = '#0b0c10';
-  ctx.fillRect(x + w - 8, y + 4, 3, 3); // göz
-  ctx.globalAlpha = faded ? 0.4 : 0.85;
-  ctx.fillStyle = dinoUi('--text');
-  ctx.font = dinoFont(600, 12);
+  ctx.globalAlpha = faded ? 0.4 : 1;
+  const low = d.duck && d.y === 0;
+  const step = Math.floor(d.x / 18) % 2 !== 0;
+  DinoArt.runner(ctx, color, x, y, w, h, low, d.y > 0, step, DINO.groundY);
+  const mine = name === myName && !faded;
+  ctx.font = dinoFont(700, ctx.canvas.clientWidth < 600 ? 17 : 13);
   ctx.textAlign = 'center';
-  ctx.fillText(name, x + w / 2, y - 6 - lift);
+  dinoCaption(ctx, name, x + w / 2, Math.max(15, y - (mine ? 15 : 7) - lift), 58);
+  if (mine) {
+    ctx.fillStyle = '#fff4a5';
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2 - 6, y - 11);
+    ctx.lineTo(x + w / 2 + 6, y - 11);
+    ctx.lineTo(x + w / 2, y - 4);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+  }
   ctx.globalAlpha = 1;
 }
 
+function dinoCaption(ctx, text, x, y, width = DINO.viewW - 32) {
+  ctx.fillStyle = '#fff9df';
+  ctx.strokeText(text, x, y, width);
+  ctx.fillText(text, x, y, width);
+}
+
 // Üstte: mesafe, hız; başta geri sayım, sonda durum
-function drawDinoHud(ctx, started) {
-  ctx.fillStyle = dinoUi('--muted');
-  ctx.font = dinoFont(600, 14);
+function drawDinoHud(ctx, started, compact, center) {
+  ctx.font = dinoFont(700, compact ? 26 : 17);
   ctx.textAlign = 'right';
   if (dinoMe) {
     const live = dinoMe.dead || dinoGame.done ? "" : I18N.t(` · hız ${Math.round(dinoMe.vx / 10)}`);
-    ctx.fillText(`${Math.round(dinoJefX(dinoMe.t) / 10)} m${live}`, DINO.viewW - 14, 24);
+    dinoCaption(ctx, `${Math.round(dinoJefX(dinoMe.t) / 10)} m${live}`, DINO.viewW - 14, compact ? 34 : 26);
   }
   ctx.textAlign = 'center';
-  ctx.fillStyle = dinoUi('--text');
   if (!started) {
     ctx.font = dinoFont(800, 64);
-    ctx.fillText(Math.ceil((dinoGame.startAt - serverNow()) / 1000), DINO.viewW / 2, 120);
+    dinoCaption(ctx, Math.ceil((dinoGame.startAt - serverNow()) / 1000), center, 120);
   } else if (dinoGame.done) {
-    ctx.font = dinoFont(800, 32);
-    ctx.fillText(I18N.t('Oyun bitti'), DINO.viewW / 2, 110);
+    ctx.font = dinoFont(800, 38);
+    dinoCaption(ctx, I18N.t('Oyun bitti'), center, 110);
   } else if (dinoMe?.dead) {
-    ctx.font = dinoFont(700, 24);
-    ctx.fillText(I18N.t('Öldün, diğerlerini izliyorsun'), DINO.viewW / 2, 110);
+    ctx.font = dinoFont(700, 26);
+    dinoCaption(ctx, I18N.t('Öldün, diğerlerini izliyorsun'), center, 110);
   }
 }
 
@@ -8564,6 +8549,19 @@ function gameIcon(key, cls) {
   el.style.setProperty('--hue', gameInfo(key).hue);
   const id = document.getElementById(`g-${key}`) ? `g-${key}` : 'i-gamepad';
   el.innerHTML = `<svg class="${id === 'i-gamepad' ? 'ic' : 'gi'}" aria-hidden="true"><use href="#${id}"></use></svg>`;
+  // Küçük simgeler sekmelerde kalır. Büyük kapak yüklenemezse aynı simge görünür.
+  const hero = cls === 'lobby-hero-icon' && key !== 'yaprak';
+  if ((hero || cls === 'game-card-icon') && GAME_INFO[key] && !GAME_INFO[key].hidden) {
+    const cover = new Image();
+    cover.alt = '';
+    cover.loading = 'lazy';
+    cover.decoding = 'async';
+    cover.draggable = false;
+    cover.onerror = () => cover.remove();
+    cover.src = `/art/covers/${key}.svg`;
+    el.classList.add('illustrated');
+    el.append(cover);
+  }
   return el;
 }
 const gameRecentKey = 'gameRecent';
@@ -8623,7 +8621,7 @@ function renderGameSwitch() {
   if (!$('game-home').hidden) renderGameHome();
 }
 
-// Kart: üstte oyunun çizimi (oyunun tonunda hafif zemin), altta ad, tek satır açıklama ve kişi sayısı.
+// Kart: üstte oyunun kapağı, altta ad, tek satır açıklama ve kişi sayısı.
 // Lobisi açık ya da oyunu süren oyunda köşede --live rozeti (lobisi olmayan oyunlarda rozet yok).
 function renderGameHome() {
   const tabs = gameTabs();

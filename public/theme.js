@@ -109,7 +109,12 @@ window.Theme = (() => {
     const jobs = rules.map((r) => {
       const st = r.style;
       const family = st.getPropertyValue('font-family').trim().replace(/^['"]|['"]$/g, '');
-      const src = st.getPropertyValue('src');
+      // FontFace göreli adresi sayfaya göre çözer. CSS kuralındaki adres ise
+      // tema dosyasına göredir (/oda/... içinden de aynı yazı tipi yüklenmeli).
+      const src = st.getPropertyValue('src').replace(/url\(\s*(['"]?)([^'")]+?)\1\s*\)/gi,
+        (match, quote, file) => {
+          try { return `url("${new URL(file, link.href).href}")`; } catch { return match; }
+        });
       const key = `${family}|${src}|${st.getPropertyValue('unicode-range')}`;
       if (!fontFaces.has(key)) {
         // @font-face tanımlayıcılarının hepsi FontFace'e aynen geçer (unicode-range önemli: Piksel Oda'da rakamlar

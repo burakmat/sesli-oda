@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="enamel" x2=".65" y2="1">
+      <stop stop-color="#535bd3"/>
+      <stop offset=".42" stop-color="#39348b"/>
+      <stop offset="1" stop-color="#181f51"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".25" y2="1">
+      <stop stop-color="#a6fff0"/>
+      <stop offset="1" stop-color="#5a8dc9"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".26" y2="1">
+      <stop stop-color="#fffada"/>
+      <stop offset="1" stop-color="#ffb758"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#enamel)" d="M0 0h100v100H0z"/>
+  <path stroke="url(#rim)" stroke-width="2" d="M17 7H83Q83 17 93 17V83Q83 83 83 93H17Q17 83 7 83V17Q17 17 17 7Z"/>
+  <path fill="#a3eee8" d="M10 6l4 4-4 4-4-4zM90 6l4 4-4 4-4-4zM10 86l4 4-4 4-4-4zM90 86l4 4-4 4-4-4z"/>
+  <path d="M50 11 89 50 50 89 11 50Z" stroke="#b1b5ff" stroke-opacity=".38" stroke-width="1.5"/>
+  <circle cx="50" cy="50" r="26" fill="#171c43" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M50 18Q54 45 79 50Q54 55 50 82Q46 55 21 50Q46 45 50 18Z" fill="url(#gold)"/>
+  <path d="M50 40 56 50 50 60 44 50Z" fill="#713b8e"/>
+</svg>
