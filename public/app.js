@@ -8043,6 +8043,7 @@ function resetRoomState() {
   }
   sharerId = null;
   renderScreen();
+  $('leave-dialog').close();
   if ($('room-settings').open) $('room-settings').close(); // birleşme penceresi odadan bağımsız, açık kalır
   for (const pop of document.querySelectorAll('#room-screen .pop:popover-open')) pop.hidePopover();
   $('chat-list').replaceChildren();
@@ -8536,8 +8537,10 @@ $('copy-link').onclick = async () => {
   }
 };
 
-// Odadan çıkış ("Odalar" ya da "Odadan çık"): çıkış sesi bitsin diye biraz beklenip liste tam yenilemeyle açılır.
+// Çıkış sesi bitsin diye listeyi kısa bir beklemeden sonra aç.
 function leaveToList() {
+  $('nav-rooms').disabled = $('leave').disabled = true;
+  $('leave-dialog').close();
   try {
     sessionStorage.removeItem(HOME_KEY);
   } catch {}
@@ -8546,7 +8549,10 @@ function leaveToList() {
   setTimeout(() => location.assign('/'), 600);
 }
 $('leave').onclick = leaveToList;
-$('nav-rooms').onclick = leaveToList;
+$('nav-rooms').onclick = () => $('leave-dialog').showModal();
+$('leave-confirm').onclick = leaveToList;
+// Pencere açıkken Enter ve yön tuşları arkadaki oyunu veya oynatıcıyı etkilemesin.
+$('leave-dialog').addEventListener('keydown', (e) => e.stopPropagation());
 
 // Sekme kapanınca/yenilenince sunucuya hemen haber ver.
 addEventListener('pagehide', () => socket.disconnect());
