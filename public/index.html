@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=yorunge1"></script>
+  <script src="/i18n.js?v=odaonay1"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0E0F13">
@@ -366,13 +366,12 @@
        Sohbet / Sıra / Geçmiş paneli; telefonda tek sütun, altta Oda / Sohbet / Sıra / Oyunlar / Radyo sekme çubuğu. -->
   <div id="room-screen" class="room" data-page="room" data-pane="stage" hidden>
     <!-- Üst çubuk: masaüstünde hap biçimli; solda odalara dönüş ve oda, ortada sayfalar, sağda çalan şarkı (sahne
-         görünmezken), mikrofon + ses eşiği, oda ayarları (sahip/yönetici), ayarlar. Telefonda geri, oda, mikrofon,
+         görünmezken), mikrofon + ses eşiği, oda ayarları (sahip/yönetici), ayarlar. Telefonda odalar, oda, mikrofon,
          ayarlar; çalan şarkı alt sekme çubuğunun üstünde ince bir şerit olur. -->
     <header class="topbar room-topbar">
       <div class="topbar-inner">
         <div class="topbar-start">
-          <!-- Oda listesine tam yenilemeyle döner: ses ve bağlantılar temiz kapanır -->
-          <button id="nav-rooms" class="btn btn-ghost nav-rooms" title="Oda listesine dön" aria-label="Odalar"><svg class="ic"><use href="#i-back"></use></svg><span class="nav-rooms-text">Odalar</span></button>
+          <button type="button" id="nav-rooms" class="btn btn-ghost nav-rooms" title="Oda listesine dön" aria-label="Odalar" aria-haspopup="dialog" aria-controls="leave-dialog"><svg class="ic"><use href="#i-home"></use></svg><span class="nav-rooms-text">Odalar</span></button>
           <div class="topbar-brand">
             <span id="topbar-emblem" class="topbar-emblem"></span>
             <span id="topbar-room" class="topbar-room"></span>
@@ -1763,6 +1762,15 @@
       </aside>
     </div>
 
+    <dialog id="leave-dialog" class="dialog" closedby="any" aria-labelledby="leave-title" aria-describedby="leave-note">
+      <h2 id="leave-title" class="dialog-title">Odadan ayrılmak istiyor musun?</h2>
+      <p id="leave-note" class="dialog-sub">Oda listesine döndüğünde ses bağlantın kesilecek.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" data-close autofocus>Odada kal</button>
+        <button type="button" class="btn btn-danger" id="leave-confirm">Odadan çık</button>
+      </div>
+    </dialog>
+
     <!-- Telefon (< 1000 px): alt sekme çubuğu. Sekmeler mevcut go()/showPage/showTab yollarını kullanır. -->
     <nav id="room-tabbar" class="room-tabbar" aria-label="Oda bölümleri">
       <button id="tabbar-room" class="tabbar-btn"><svg class="ic"><use href="#i-music"></use></svg><span>Oda</span></button>
@@ -1886,7 +1894,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=atolye1"></script>
+  <script src="/app.js?v=odaonay1"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1895,7 +1903,7 @@
   <script src="/yedikapi.js?v=3d"></script>
   <script src="/yorunge-kurallar.js?v=dlc1"></script>
   <script src="/yorunge.js?v=yorunge1"></script>
-  <script src="/yaprak.js?v=3"></script>
+  <script src="/yaprak.js?v=4"></script>
   <script src="/kural.js"></script>
   <script src="/mantik.js?v=sosyal1"></script>
   <script src="/tr-words.js"></script>

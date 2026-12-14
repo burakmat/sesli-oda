@@ -126,10 +126,10 @@
   document.addEventListener('fullscreenchange', () => {
     $('yaprak-full').textContent = document.fullscreenElement === root ? 'Küçült' : 'Tam ekran';
   });
-  // Ok tuşları odadaki oynatıcının zamanını değiştirmesin. Sohbet yazarken oyun tuş yakalamaz.
+  // Ok tuşları odadaki oynatıcının zamanını değiştirmesin. Sohbette ve iletişim kutularında oyun tuş yakalamaz.
   window.addEventListener('keydown', e => {
     const action = keys[e.code];
-    if (!action || !playing() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (!action || !playing() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('dialog,input,textarea,select,[contenteditable]')) return;
     e.preventDefault();
     e.stopPropagation();
     if (!e.repeat) down(e.code, action);
