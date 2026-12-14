@@ -2175,6 +2175,7 @@ function timingRow(name, main, sub, cls) {
   li.append(makeAvatar(name));
   const text = document.createElement('span');
   text.className = 'timing-name';
+  text.translate = false; // Mavi gibi oyuncu adları dil değişince de aynı kalsın.
   text.textContent = name;
   const val = document.createElement('span');
   val.className = `timing-val ${cls || ''}`;
@@ -2211,6 +2212,7 @@ function renderTiming() {
     b.className = 'sm' + (t === timing.target ? ' active' : '');
     b.textContent = t === 'random' ? 'Rastgele' : `${t} sn`;
     b.disabled = Boolean(timingRun);
+    b.setAttribute('aria-pressed', String(t === timing.target));
     b.onclick = () => socket.emit('timing:target', t);
     chips.append(b);
   }
@@ -2242,6 +2244,9 @@ function renderTiming() {
     $('timing-btn').textContent = timingRun ? 'Durdur' : 'Başlat';
     $('timing-btn').classList.toggle('stop', Boolean(timingRun));
   }
+
+  // Sonuç ve süre aşımı mesajları da sabit kadrana sığsın.
+  display.classList.toggle('long', display.textContent.length > 5);
 
   // En iyiler: bu hedefte herkesin en yakın denemesi
   const best = new Map();
@@ -2313,7 +2318,10 @@ function renderRaceBoard() {
   $('race-board').hidden = !race;
   if (!race) return;
   const n = race.targets.length;
-  $('race-title').textContent = race.done ? 'Yarış bitti' : `Yarış · ${n} tur · ${race.by} başlattı`;
+  // Şablonu önce çevir, oyuncunun adını sonra yerleştir.
+  const title = $('race-title');
+  title.translate = false;
+  title.textContent = race.done ? I18N.t('Yarış bitti') : I18N.t(`Yarış · ${n} tur · {1} başlattı`).replace('{1}', () => race.by);
   $('race-end').hidden = race.done || !race.players.includes(myName);
   $('race-close').hidden = !race.done;
 
@@ -2336,6 +2344,8 @@ function renderRaceBoard() {
     list.append(row);
   });
 }
+
+addEventListener('langchange', renderRaceBoard);
 
 // Yarış sürerken ekranı geri sayıma ve tur başlangıcına göre günceller. "???" göründüğü an
 // kendi sayacım başlar; böylece süre, ekranda başladığını gördüğüm andan ölçülür.
@@ -8585,7 +8595,11 @@ function gameEntry(tab, cls) {
   b.type = 'button';
   b.className = cls + (lobbyOpen(tab) ? ' lobby-open' : '');
   b.title = lobbyOpen(tab) ? `${tab.name}: lobi açık` : tab.name;
-  b.onclick = () => tab.btn.click();
+  b.onclick = () => {
+    tab.btn.click();
+    // Aşağıdaki kartlardan girildiğinde oyunun başlığı ve ilk kontrolleri de görünsün.
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   return b;
 }
 

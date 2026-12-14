@@ -13,7 +13,7 @@
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/shell.css?v=180">
-  <link rel="stylesheet" href="/css/games.css?v=iskambil1">
+  <link rel="stylesheet" href="/css/games.css?v=pratik1">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -758,20 +758,28 @@
           <div id="game-timing" class="timing" hidden>
             <!-- Yarış: lobidekilere aynı rastgele hedefler, toplam farkı en az olan kazanır -->
             <div id="lobby-race" class="lobby"></div>
-            <div class="timing-target">
-              <span id="timing-label" class="muted small">Hedef</span>
-              <strong id="timing-target"></strong>
-              <div id="timing-targets" class="timing-targets"></div>
-              <form id="timing-custom" class="timing-custom">
-                <input id="timing-custom-input" type="number" min="3" max="120" step="1" inputmode="numeric" placeholder="Kendi süren">
-                <span class="muted small">sn</span>
-                <button class="sm">Ayarla</button>
-              </form>
+            <div class="timing-console">
+              <div class="timing-scene" role="status" aria-atomic="true">
+                <div class="timing-dial">
+                  <div class="timing-target">
+                    <span id="timing-label">Hedef</span>
+                    <strong id="timing-target"></strong>
+                  </div>
+                  <div id="timing-display" class="timing-display">Hazır</div>
+                </div>
+                <div id="timing-diff" class="timing-diff"></div>
+              </div>
+              <div class="timing-panel">
+                <div id="timing-targets" class="timing-targets"></div>
+                <form id="timing-custom" class="timing-custom">
+                  <input id="timing-custom-input" type="number" min="3" max="120" step="1" inputmode="numeric" placeholder="Kendi süren" aria-label="Kendi süren">
+                  <span class="muted small">sn</span>
+                  <button class="sm">Ayarla</button>
+                </form>
+                <button id="timing-btn" class="primary timing-btn">Başlat</button>
+                <p class="muted small timing-hint">Boşluk tuşuyla da başlatıp durdurabilirsin.</p>
+              </div>
             </div>
-            <div id="timing-display" class="timing-display">Hazır</div>
-            <div id="timing-diff" class="timing-diff"></div>
-            <button id="timing-btn" class="primary timing-btn">Başlat</button>
-            <p class="muted small timing-hint">Boşluk tuşuyla da başlatıp durdurabilirsin.</p>
             <div id="race-board" class="race-board" hidden>
               <div class="race-head">
                 <h2 id="race-title">Yarış</h2>
@@ -1471,8 +1479,13 @@
             </div>
             <div id="lobby-daktilo" class="lobby"></div>
             <div id="daktilo-play" class="daktilo-play" hidden>
-              <div id="daktilo-text" class="daktilo-text"></div>
-              <input id="daktilo-input" class="daktilo-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Yazı alanı">
+              <div class="dk-machine">
+                <div class="dk-paper">
+                  <div id="daktilo-text" class="daktilo-text"></div>
+                </div>
+                <div class="dk-ribbon" aria-hidden="true"></div>
+                <input id="daktilo-input" class="daktilo-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Yazı alanı">
+              </div>
               <ol id="daktilo-scores" class="daktilo-scores"></ol>
             </div>
             <div id="daktilo-records" class="daktilo-records">
@@ -1866,7 +1879,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=zeka1"></script>
+  <script src="/app.js?v=pratik1"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1879,7 +1892,7 @@
   <script src="/kural.js"></script>
   <script src="/mantik.js?v=boards1"></script>
   <script src="/tr-words.js"></script>
-  <script src="/daktilo.js"></script>
+  <script src="/daktilo.js?v=pratik1"></script>
   <script src="/xox.js?v=3"></script>
   <script src="/dorttas.js?v=boards1"></script>
   <script src="/duvar-core.js?v=1"></script>
@@ -1892,7 +1905,7 @@
   <script src="/besharf.js?v=zeka1"></script>
   <script src="/kart-fx.js?v=iskambil1"></script>
   <script src="/kart.js?v=iskambil1"></script>
-  <script src="/okuma.js?v=boards1"></script>
+  <script src="/okuma.js?v=pratik1"></script>
   <script src="/boards.js?v=1"></script>
   <script src="/lobby.js?v=i18n"></script>
 </body>
