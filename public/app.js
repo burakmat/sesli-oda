@@ -2532,6 +2532,7 @@ function kelimeChip(w, rank) {
   const chip = document.createElement('div');
   chip.className = 'kelime-word';
   chip.dataset.id = w.id;
+  chip.title = `${w.text} · ${w.by}`;
   chip.style.setProperty('--who', kelimeColor(w.by));
   if (w.id === kelimeSelected) chip.classList.add('selected');
   const text = document.createElement('b');
@@ -2587,9 +2588,11 @@ function renderKelime() {
   slot.replaceChildren();
   const shownFound = play ? null : last?.found;
   slot.className = 'kelime-slot' + (shownFound ? ' found' : '');
-  if (!play && last) slot.append(`🎯 ${last.target}`, kelimeSmall(last.found ? `· ${last.found} buldu` : '· bulunamadı'));
-  else if (game.target) slot.append(`🎯 ${game.target}`, kelimeSmall('· sadece sen görüyorsun'));
-  else slot.append('🎯 ???');
+  const word = document.createElement('strong');
+  word.textContent = !play && last ? last.target : game.target || '???';
+  slot.append(word);
+  if (!play && last) slot.append(kelimeSmall(last.found ? `· ${last.found} buldu` : '· bulunamadı'));
+  else if (game.target) slot.append(kelimeSmall('· sadece sen görüyorsun'));
 
   renderKelimeTurn();
   $('kelime-guess').hidden = !play || narrator || !me;
@@ -2644,7 +2647,7 @@ function renderKelimeLobby() {
     chip.style.setProperty('--who', p.color);
     const total = game.totals.find((t) => t.name === p.name);
     const role = p.name === game.narrator ? 'anlatıcı' : game.narrated.includes(p.name) ? 'anlattı' : 'bilen';
-    chip.append(document.createElement('i'), p.name, kelimeSmall([role, total && `${total.points} puan`].filter(Boolean).join(' · ')));
+    chip.append(document.createElement('i'), Object.assign(document.createElement('span'), { textContent: p.name, translate: false }), kelimeSmall([role, total && `${total.points} puan`].filter(Boolean).join(' · ')));
     list.append(chip);
   }
 
@@ -2681,6 +2684,7 @@ function renderKelimeTurn() {
     if (narrator) chip.classList.add('grab');
     const secs = document.createElement('span');
     secs.className = 'secs kelime-secs';
+    secs.setAttribute('aria-live', 'off'); // Yeni kelimeyi duyur, sayacı her güncellemede okutma.
     secs.dataset.until = w.until;
     row.append(chip, secs);
     box.append(row);
@@ -2705,7 +2709,7 @@ function kelimeTick() {
     cd.replaceChildren();
     if (toStart > KELIME.countdown) {
       const say = (t) => Object.assign(document.createElement('small'), { textContent: t });
-      if (game.target) cd.append(say('Kelimen'), Object.assign(document.createElement('b'), { textContent: game.target }));
+      if (game.target) cd.append(say('Kelimen'), Object.assign(document.createElement('b'), { textContent: game.target, translate: false }));
       else cd.append(say(`${game.narrator} kelimesine bakıyor…`));
     } else cd.append(String(Math.ceil(toStart / 1000)));
   }

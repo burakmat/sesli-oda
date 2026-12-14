@@ -13,7 +13,7 @@
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/shell.css?v=180">
-  <link rel="stylesheet" href="/css/games.css?v=pratik1">
+  <link rel="stylesheet" href="/css/games.css?v=sosyal1">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -840,7 +840,7 @@
                   <button id="kelime-roll" type="button">Rastgele</button>
                 </div>
                 <form id="kelime-word-form" class="add" hidden>
-                  <input id="kelime-word-input" maxlength="50" placeholder="Hedef kelimeyi yaz, Enter'a bas" autocomplete="off">
+                  <input id="kelime-word-input" aria-label="Hedef kelimeyi yaz, Enter'a bas" maxlength="50" placeholder="Hedef kelimeyi yaz, Enter'a bas" autocomplete="off">
                   <button type="submit">Tamam</button>
                 </form>
                 <div id="kelime-chosen" class="kelime-chosen" hidden>
@@ -856,14 +856,14 @@
                   <div id="kelime-track" class="kelime-track"><div class="kelime-thermo"></div></div>
                 </div>
                 <form id="kelime-guess" class="add kelime-guess">
-                  <input id="kelime-guess-input" maxlength="50" placeholder="Tahminini yaz" autocomplete="off">
+                  <input id="kelime-guess-input" aria-label="Tahminini yaz" maxlength="50" placeholder="Tahminini yaz" autocomplete="off">
                   <button type="submit" class="primary">Gönder</button>
                 </form>
               </div>
               <div class="kelime-side">
-                <div id="kelime-turn" class="kelime-turn"></div>
+                <div id="kelime-turn" class="kelime-turn" aria-live="polite" aria-relevant="additions"></div>
                 <div id="kelime-trash" class="kelime-trash" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg> Yanlış yazılmış kelimeyi buraya sürükle</div>
-                <p id="kelime-help" class="muted small"></p>
+                <p id="kelime-help" class="kelime-help muted small"></p>
                 <div id="kelime-results" hidden>
                   <h2 id="kelime-round-title">Tur puanları</h2>
                   <ol id="kelime-scores" class="timing-list"></ol>
@@ -1519,7 +1519,10 @@
               <ul id="mantik-scores" class="sayi-scores"></ul>
               <div class="mantik-main">
                 <section class="mantik-clues-box">
-                  <strong class="mantik-sub">İpuçları</strong>
+                  <div class="mantik-street">
+                    <strong>İpuçları</strong>
+                    <span id="mantik-used" translate="no"></span>
+                  </div>
                   <ol id="mantik-clues" class="mantik-clues" translate="no"></ol>
                 </section>
                 <section id="mantik-grid-box" class="mantik-grid-box">
@@ -1879,7 +1882,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=pratik1"></script>
+  <script src="/app.js?v=sosyal1"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1890,14 +1893,14 @@
   <script src="/yorunge.js?v=masa3d"></script>
   <script src="/yaprak.js?v=3"></script>
   <script src="/kural.js"></script>
-  <script src="/mantik.js?v=boards1"></script>
+  <script src="/mantik.js?v=sosyal1"></script>
   <script src="/tr-words.js"></script>
   <script src="/daktilo.js?v=pratik1"></script>
   <script src="/xox.js?v=3"></script>
   <script src="/dorttas.js?v=boards1"></script>
   <script src="/duvar-core.js?v=1"></script>
   <script src="/duvar.js?v=boards1"></script>
-  <script src="/kodadi.js?v=kodadi3d5"></script>
+  <script src="/kodadi.js?v=sosyal1"></script>
   <script src="/yapboz-core.js?v=5"></script>
   <script src="/art/yapboz/index.js?v=4"></script>
   <script src="/yapboz.js?v=6"></script>

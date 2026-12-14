@@ -619,22 +619,33 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .dino-help { --dino-bird: #d9822b; }
 .dino-bird-word { color: color-mix(in srgb, var(--dino-bird), var(--text) calc(var(--ink-mix) / 2)); }
 .dino-results { max-width: 420px; }
-.kelime { display: grid; gap: 12px; }
+.kelime { display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; gap: 12px; }
 .kelime-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 32px; }
 .kelime-head #kelime-status { flex: 1; min-width: 0; }
-.kelime-clock { font-variant-numeric: tabular-nums; font-size: 18px; }
+.kelime-clock { font-variant-numeric: tabular-nums; font-size: 17px; }
+.kelime-clock:not(:empty) { background: var(--surface-2); border: var(--border-w) solid var(--border); padding: 3px 10px; border-radius: var(--radius-pill); }
 .kelime-clock.low { color: var(--danger); }
-.kelime-lobby { display: grid; gap: 12px; padding: 12px; background: var(--surface-2); border-radius: var(--radius-s); }
+.kelime-lobby {
+  display: grid; grid-template-columns: minmax(0, 1fr) 36%; gap: 12px 16px; align-items: center;
+  padding: 16px; background: var(--surface-2); border: var(--border-w) solid var(--border); border-radius: var(--radius-m);
+}
+.kelime-lobby::before, .kelime-help::before {
+  content: ""; display: block; background: #1b1d3b url(/art/social/signals.svg) center / contain no-repeat; border-radius: var(--radius-s);
+}
+.kelime-lobby::before { grid-column: 2; grid-row: 1 / 3; align-self: stretch; min-height: 148px; }
 .kelime-roles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .kelime-role { min-width: 150px; padding: 10px 14px; font-weight: 600; }
 .kelime-role.on { background: var(--accent); border-color: transparent; color: var(--accent-contrast); }
 .kelime-role.on:hover:where(:not(:disabled)) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); border-color: transparent; }
 .kelime-players { display: flex; flex-wrap: wrap; gap: 6px; }
 .kelime-players:empty { display: none; }
-.kelime-player { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--surface-3); font-size: 13px; }
-.kelime-player i { width: 10px; height: 10px; border-radius: var(--radius-round); background: var(--who); }
+.kelime-player { max-width: 100%; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--surface-3); font-size: 13px; }
+.kelime-player i { flex: none; width: 10px; height: 10px; border-radius: var(--radius-round); background: var(--who); }
 .kelime-player .muted { font-size: 12px; }
-.kelime-pick { display: grid; gap: 8px; }
+.kelime-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.kelime-pick-tools button { background: var(--surface); }
+.kelime-chosen { overflow-wrap: anywhere; }
+#kelime-word-form input, #kelime-guess-input { min-width: 0; font-size: 16px; }
 .kelime-pick p { margin: 0; }
 .kelime-pick-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .kelime-chosen { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 16px; }
@@ -642,27 +653,55 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .kelime { --kelime-hot: color-mix(in srgb, #FF7676, var(--danger) calc(var(--ink-mix) * 4 / 3)); } /* açık temada --danger'a karışır (Aydınlık %80): kırmızı kalır, 4,5:1; koyu temada aynen */
 .kelime-chosen b { color: var(--kelime-hot); }
 .kelime-play { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
-.kelime-main { display: grid; gap: 10px; }
+.kelime-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* Tahta görünen alana sığar: üst çubuk (--topbar-h), telefonda alt çubuk (--dock-h) ve paylaşım şeridi (--share-h)
    çıkarılır; kalan pay oyun seçici, başlık satırı ve tahmin kutusu içindir. Tahmin kutusu kaydırmadan görünür. */
-.kelime-scroll { height: calc(100dvh - var(--topbar-h) - var(--share-h, 0px) - var(--dock-h, 0px) - 260px); min-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px 4px; background: var(--surface-2); border-radius: var(--radius-s); }
+.kelime-scroll { height: calc(100dvh - var(--topbar-h) - var(--share-h, 0px) - var(--dock-h, 0px) - 260px); min-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 5px 8px; background: #201d3d; border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-m); }
 .kelime-guess { width: min(100%, 420px); justify-self: center; }
-.kelime-slot { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 6px; padding: 6px 10px; border: 2px dashed color-mix(in srgb, var(--kelime-hot) 55%, transparent); border-radius: var(--radius-s); font-weight: 700; color: var(--kelime-hot); }
-.kelime-slot.found { border-style: solid; background: color-mix(in srgb, var(--kelime-hot) 14%, transparent); color: var(--text); }
-.kelime-slot .muted { font-weight: 400; }
-.kelime-track { position: relative; min-height: 300px; }
+/* İçerik: sıcak uçta yanardağ, soğuk uçta buzullar. Yükseklik ve işaretlerin konumu JS tarafından hesaplanır. */
+.kelime-slot {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 6px; margin-bottom: 6px;
+  color: #ffce97; overflow-wrap: anywhere; font-size: 17px;
+}
+.kelime-slot::before {
+  content: ""; flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 2px 0 #ab3754;
+  background: radial-gradient(circle, #ff5651 0 18%, #fff3d0 20% 39%, #ff514f 41% 53%, #fff0cf 55%);
+}
+.kelime-slot.found { color: #91ffdb; }
+.kelime-slot .muted { font-size: 12px; color: #e3ddf1; }
+.kelime-track { position: relative; min-height: 300px; isolation: isolate; }
+.kelime-track::before {
+  content: ""; position: absolute; inset: 0 -8px -6px; z-index: -1; pointer-events: none;
+  background: url(/art/social/ember.svg) center top / 100% min(49%, 265px) no-repeat,
+    url(/art/social/frost.svg) center bottom / 100% min(49%, 265px) no-repeat,
+    radial-gradient(circle at 22% 27%, #ffdd9780 1px, transparent 1.8px) 0 0 / 137px 82px,
+    radial-gradient(circle at 70% 71%, #fff8 1px, transparent 1.8px) 0 0 / 101px 73px,
+    #201d3d;
+}
 .kelime-track.placing { cursor: crosshair; }
-.kelime-thermo { position: absolute; left: 6px; top: 0; bottom: 0; width: 18px; border-radius: var(--radius-pill); background: linear-gradient(to bottom, #FF2D2D, #FF8A3D 25%, #C46BD6 50%, #5A8CFF 75%, #1F5BFF); } /* içerik: sıcak-soğuk çubuğu */
-.kelime-tick { position: absolute; left: 2px; width: 26px; height: 3px; margin-top: -1px; background: var(--text); border-radius: 1px; pointer-events: none; }
-.kelime-line { position: absolute; left: 28px; height: 2px; margin-top: -1px; background: var(--border-strong); transform-origin: 0 50%; pointer-events: none; }
+.kelime-thermo {
+  position: absolute; left: 6px; top: 0; bottom: 0; width: 18px; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #21093733, #fffb 25%, transparent 41% 77%, #080f3f6b),
+    linear-gradient(to bottom, #ff2d2d, #ff8a3d 25%, #c46bd6 50%, #5a8cff 75%, #1f5bff);
+  box-shadow: 0 0 0 2px #25152e, 0 0 0 4px #f9d28e, 0 4px 6px 4px #170f2b99;
+}
+.kelime-thermo::after {
+  content: ""; position: absolute; left: 24px; top: 0; bottom: 0; width: 10px; pointer-events: none;
+  background: repeating-linear-gradient(#fff7df 0 2px, transparent 2px 10%),
+    repeating-linear-gradient(#ffeecdcc 0 1px, transparent 1px 2%) left / 45% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px #211c32);
+}
+.kelime-tick { position: absolute; box-shadow: 0 0 0 1px #fff0c7, 0 0 0 2px #271837; left: 2px; width: 26px; height: 3px; margin-top: -1px; background: var(--text); border-radius: 1px; pointer-events: none; }
+.kelime-line { position: absolute; box-shadow: 0 1px 1px #1e1d37; left: 28px; height: 2px; margin-top: -1px; background: var(--border-strong); transform-origin: 0 50%; pointer-events: none; }
 .kelime-word { position: absolute; left: 44px; right: 0; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--who, var(--muted)) 22%, var(--surface-3)); border-left: 4px solid var(--who, var(--muted)); font-size: 14px; white-space: nowrap; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.kelime-track .kelime-word { box-shadow: 0 2px 0 #120f2d99, inset 0 1px #ffffff25; }
 .kelime-word b { overflow: hidden; text-overflow: ellipsis; }
 .kelime-word .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--who, var(--muted)), var(--text) max(var(--ink-mix), 45%)); } /* kendi renkli satırında her temada en az 4,5:1 (Gece 4,98, Aydınlık 4,65, Piksel 4,61) */
 .kelime-word .rank { margin-left: auto; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--muted), var(--text) max(var(--ink-mix), 60%)); } /* oyuncu renkli satırda her temada en az 4,5:1 (Gece 4,94, Aydınlık 7,79, Piksel 4,98) */
 .kelime-word.moving { box-shadow: 0 0 0 2px var(--accent); z-index: 2; }
 .kelime-word.selected { box-shadow: 0 0 0 2px var(--accent); }
 .kelime-word.grab { cursor: grab; touch-action: none; }
-.kelime-side { display: grid; gap: 10px; align-content: start; }
+.kelime-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 /* Anlatıcının sırası (yerleştirmesi gereken kelimeler): --accent-2 kenar */
 .kelime-turn { display: grid; gap: 8px; padding: 10px; background: var(--surface-2); border: var(--border-w) solid color-mix(in srgb, var(--accent-2) 45%, transparent); border-radius: var(--radius-s); min-height: 44px; }
 .kelime-turn:empty { display: none; }
@@ -672,10 +711,28 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .kelime-trash { padding: 14px 10px; border: 2px dashed var(--border-strong); border-radius: var(--radius-s); text-align: center; color: var(--muted); font-size: 13px; }
 .kelime-trash.over { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
 .kelime-trash.armed { border-color: var(--accent); color: var(--text); cursor: pointer; }
-.kelime-help { margin: 0; }
+.kelime-help { margin: 0; color: color-mix(in srgb, var(--muted) 80%, var(--text)); }
+.kelime-help::before { height: clamp(112px, 16cqi, 192px); margin-bottom: 12px; }
+@container (max-width: 755px) {
+  .kelime-lobby { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .kelime-lobby::before { grid-row: auto; grid-column: auto; min-height: 116px; }
+  .kelime-help::before { display: none; }
+  .kelime-play { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .kelime-side { order: -1; }
+  /* Yeni tahmin gelince giriş alanını ekranın dışına itme. */
+  .kelime-side:has(.kelime-turn:not(:empty)) { display: contents; }
+  .kelime-turn, .kelime-trash { order: -1; }
+}
+@container (max-width: 460px) {
+  .kelime-head:has(#kelime-stop:not([hidden])) #kelime-status { flex-basis: 100%; }
+  .kelime-head { gap: 4px; }
+  .kelime-head #kelime-end { margin-left: auto; }
+  .kelime-word { font-size: 13px; }
+  .kelime-slot { font-size: 15px; }
+}
 .kelime-countdown { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; align-content: center; gap: 8px; background: var(--overlay); color: var(--text); font-size: 96px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; text-align: center; padding: 16px; }
 .kelime-countdown small { font-size: 18px; font-weight: 500; opacity: .85; }
-.kelime-countdown b { font-size: clamp(36px, 9vw, 72px); color: var(--kelime-hot, var(--danger)); overflow-wrap: anywhere; }
+.kelime-countdown b { min-width: 0; font-size: clamp(32px, 8vw, 72px); color: var(--kelime-hot, var(--danger)); overflow-wrap: anywhere; }
 .kelime-pool-box summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13px; }
 .kelime-pool-box[open] summary { margin-bottom: 8px; }
 .attach.kelime-file { display: inline-flex; width: auto; height: auto; align-self: stretch; padding: 0 12px; border-color: var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; white-space: nowrap; }
@@ -1214,21 +1271,47 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 }
 
 /* ---------- Mantık tablosu ---------- */
-.mantik { display: grid; gap: 12px; }
+.mantik { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; container-type: inline-size; }
 #mantik-status { flex: 1; min-width: 0; }
 .mantik-play { display: grid; gap: 14px; width: 100%; min-width: 0; }
 .mantik-main { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; min-width: 0; }
-.mantik-clues-box { flex: 1 1 260px; min-width: 0; display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface); }
+.mantik-clues-box {
+  flex: 1 1 260px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr);
+  border: var(--border-w) solid var(--border-strong); border-radius: var(--radius-m);
+  container-type: inline-size; background: var(--surface-2); box-shadow: var(--shadow-1);
+}
+/* Çizimdeki evler dekor. Renkleri ve yerleri bulmacanın çözümüyle ilişkili değil. */
+.mantik-street {
+  display: grid; justify-items: start; align-content: center; gap: 6px;
+  min-height: clamp(66px, 22cqi, 100px); padding: 8px 4cqi;
+  background: linear-gradient(90deg, #202742 0%, #202742bc 22%, transparent 44%),
+    #202742 url(/art/social/street.svg) right center / auto 100% no-repeat;
+  color: #fff6df; border-radius: var(--radius-m) var(--radius-m) 0 0;
+}
+.mantik-street strong { font: 760 clamp(17px, 5cqi, 22px)/1.15 var(--font-display); }
+#mantik-used {
+  font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums;
+  padding: 2px 10px; color: #ffde94; background: #111629; border-radius: var(--radius-pill);
+}
 .mantik-sub { font-size: 14px; }
-.mantik-clues { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.mantik-clue { width: 100%; display: flex; align-items: baseline; justify-content: flex-start; gap: 8px; padding: 6px 8px; text-align: left; font-size: 15px; line-height: 1.4; background: transparent; border-color: transparent; border-radius: var(--radius-s); }
-.mantik-clue:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; }
+.mantik-clues { list-style: none; margin: 0; padding: 4px 8px; }
+.mantik-clues li + li { border-top: 1px solid var(--border); }
+.mantik-clue {
+  width: 100%; display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; padding: 10px 6px;
+  text-align: left; font-size: 15px; line-height: 1.4; background: transparent; border-color: transparent; border-radius: var(--radius-s);
+}
+.mantik-clue:hover:not(:disabled) { background: var(--surface-3); border-color: transparent; }
 .mantik-clue:active:not(:disabled) { transform: none; }
 .mantik-clue:disabled { opacity: 1; cursor: default; }
-.mantik-clue-no { flex: none; min-width: 20px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mantik-clue-no {
+  flex: none; min-width: 26px; text-align: center; color: var(--text);
+  background: var(--accent-soft); font: 750 13px/24px var(--font-mono); border-radius: calc(6px * var(--game-corner));
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
 .mantik-clues li.used .mantik-clue { color: var(--muted); }
+.mantik-clues li.used .mantik-clue-no { color: var(--muted); background: var(--surface); border-color: var(--border-strong); }
 .mantik-clues li.used .mantik-clue span:last-child { text-decoration: line-through; text-decoration-color: var(--muted); }
-.mantik-grid-box { flex: 0 1 auto; min-width: 0; max-width: 100%; display: grid; gap: 10px; }
+.mantik-grid-box { grid-template-columns: minmax(0, 1fr); flex: 0 1 auto; min-width: 0; max-width: 100%; display: grid; gap: 10px; }
 .mantik-grid-box[hidden] { display: none; }
 .mantik-scroll { overflow-x: auto; max-width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
 .mantik-table { border-collapse: collapse; font-size: 13px; }
@@ -1256,8 +1339,13 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .mantik-cell.mark-q { color: var(--accent); background: var(--accent-soft); }
 .mantik-col.hl, .mantik-row.hl { color: var(--text); background: var(--accent-soft); }
 .mantik-td.hl { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-.mantik-cell.auto { opacity: .6; }
-.mantik-sheet-box { display: grid; gap: 6px; }
+.mantik-cell.auto { opacity: .75; }
+.mantik-cell:focus-visible, .mantik-ini:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; z-index: 1; }
+.mantik-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-3) 48%, transparent); }
+.mantik-table .mantik-td { box-shadow: inset 0 1px #ffffff08; }
+.mantik-cat-col, .mantik-harf-rowcat, .mantik-cat-row { background: var(--accent-soft); }
+.mantik-harf-col, .mantik-col { background: var(--surface-2); }
+.mantik-sheet-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
 .mantik-sheet { border-collapse: collapse; font-size: 14px; }
 .mantik-sheet th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 0 8px 6px 0; white-space: nowrap; }
 .mantik-sheet th.mantik-sheet-name { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text); padding: 3px 12px 3px 0; }
@@ -1269,26 +1357,37 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .mantik-view button { border-color: transparent; background: transparent; color: var(--muted); }
 .mantik-view button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
 .mantik-grid-box.harf { flex: 1 1 300px; }
+@container (min-width: 900px) {
+  .mantik.zor .mantik-grid-box.harf { flex-basis: 610px; }
+}
 .mantik-harf-wrap { display: flex; flex-wrap: wrap; gap: 14px; }
 .mantik-harf { flex: 1 1 280px; max-width: 420px; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
 .mantik-harf th { font-weight: 600; color: var(--muted); padding: 4px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mantik-harf-corner { width: 76px; }
 .mantik-harf-rowcat { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text) !important; padding-right: 8px !important; }
-.mantik-harf-col { font-size: 12px; text-align: center; vertical-align: bottom; height: 84px; border-left: 1px solid var(--border); }
+.mantik-harf-col { font-size: 13px; text-align: center; vertical-align: bottom; height: 84px; border-left: 1px solid var(--border); }
+.mantik-harf .mantik-harf-col { color: var(--text); }
 .mantik-harf-col span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 80px; overflow: hidden; text-overflow: ellipsis; }
 .mantik-harf-rowcat { vertical-align: bottom; }
 .mantik-harf-col.start, .mantik-harf-td.start { border-left: 2px solid var(--border-strong); }
 .mantik-harf-row { text-align: right; padding-right: 8px !important; color: var(--text) !important; border-top: 1px solid var(--border); }
 .mantik-harf-td { padding: 2px; border: 1px solid var(--border); vertical-align: middle; }
 .mantik-harf-cell { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; max-width: 72px; margin: 0 auto; }
-.mantik-ini { height: auto; aspect-ratio: 1; min-width: 0; padding: 0; font-size: 13px; font-weight: 700; border-radius: var(--radius-s); border: var(--border-w) solid var(--border-strong); background: var(--surface-2); color: var(--text); display: grid; place-items: center; }
+.mantik-ini {
+  position: relative; height: auto; aspect-ratio: 1; min-width: 0; padding: 0; font-size: 13px;
+  font-weight: 700; border-radius: calc(6px * var(--game-corner)); border: var(--border-w) solid var(--border-strong);
+  background: linear-gradient(var(--surface-3), var(--surface-2)); color: var(--text); display: grid; place-items: center;
+  box-shadow: inset 0 -2px #0b14291f, inset 0 1px #ffffff0d;
+}
+.mantik-ini:hover:where(:not(:disabled)) { border-color: var(--accent); }
 .mantik-ini:active:not(:disabled) { transform: none; }
 .mantik-ini:disabled { opacity: 1; cursor: default; }
-.mantik-ini.ini-v { background: var(--live-soft); border-color: var(--live); color: var(--live); }
+.mantik-ini.ini-v { background: color-mix(in srgb, var(--live) 24%, var(--surface)); border-color: var(--live); color: var(--text); }
+.mantik-ini.ini-v::after { content: ""; position: absolute; top: 1px; right: 1px; width: 22%; aspect-ratio: 1; background: var(--live); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .mantik-ini.ini-x { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); text-decoration: line-through; }
-.mantik-ini.auto.ini-x { background: color-mix(in srgb, var(--danger) 6%, transparent); border-color: color-mix(in srgb, var(--danger) 20%, transparent); color: color-mix(in srgb, var(--danger) 45%, transparent); }
-.mantik-ini.ini-q { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.mantik-ini.auto.ini-v { opacity: .65; }
+.mantik-ini.auto.ini-x { background: color-mix(in srgb, var(--danger) 6%, transparent); border-color: color-mix(in srgb, var(--danger) 20%, transparent); color: color-mix(in srgb, var(--danger) 65%, var(--muted)); }
+.mantik-ini.ini-q { background: var(--accent-soft); border: 2px dashed var(--accent); color: var(--text); }
+.mantik-ini.auto.ini-v { opacity: .8; }
 .mantik-harf-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; }
 .mantik-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .mantik-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-right: auto; cursor: pointer; }
@@ -1305,16 +1404,16 @@ button.radio-tool:hover:where(:not(:disabled)) { background: var(--surface-2); b
 .mantik-sol tr:last-child td { border-bottom: none; }
 #mantik-rules-pop, #mantik-tools-pop { width: min(400px, calc(100vw - 32px)); }
 @media (max-width: 600px) {
-  .mantik-clue { font-size: 14px; padding: 5px 6px; }
+  .mantik-clue { font-size: 14px; padding: 7px 3px; gap: 8px; }
   .mantik-table { font-size: 12px; }
   .mantik-row { padding: 0 4px 0 2px !important; max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
   .mantik.zor .mantik-row { max-width: 58px; font-size: 11px; }
   .mantik-harf-corner { width: 54px; }
-  .mantik-harf-col { font-size: 10px; }
+  .mantik-harf-col { font-size: 11px; }
   .mantik-harf-row { font-size: 12px; padding-right: 4px !important; }
   .mantik-harf-td { padding: 1px; }
   .mantik-harf-cell { gap: 1px; }
-  .mantik-ini { font-size: 11px; border-radius: var(--radius-s); }
+  .mantik-ini { font-size: 11px; border-radius: calc(5px * var(--game-corner)); }
   .mantik-sheet { width: 100%; table-layout: fixed; font-size: 13px; }
   .mantik-sheet th:first-child { width: 64px; }
   .mantik-sheet th { font-size: 10px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; }
@@ -3014,7 +3113,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
    Ceviz çerçeveli koyu çuha istihbarat masası, 3D perspektifli 5×5 fiziksel kart tahtası, açılınca 180° 3D çevrilen
    ajan mühürleri ve casusbaşı için masaüstü 5×5 anahtar kartı standı. */
 .kodadi {
-  display: grid; gap: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; container: operation / inline-size;
   /* içerik: masa, kağıt ve ajan renkleri */
   --ka-felt: #172724;
   --ka-felt-mid: #101c1a;
@@ -3045,12 +3144,12 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .kodadi-clock.low { color: var(--danger); border-color: var(--danger); }
 .kodadi-spy-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--ka-brass) 22%, var(--surface-2)); color: var(--ka-brass); border: var(--border-w) solid color-mix(in srgb, var(--ka-brass) 55%, transparent); }
 .kodadi-spy-badge[hidden], .kodadi-clock[hidden] { display: none; }
-.kodadi-play { display: grid; }
+.kodadi-play { display: grid; grid-template-columns: minmax(0, 1fr); }
 .kodadi-play[hidden] { display: none; }
 
 /* Ceviz çerçeveli, tepe lambalı 3D istihbarat masası */
 .ka-table {
-  position: relative; isolation: isolate; display: grid; gap: 16px;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
   padding: 22px 24px 24px; margin: 10px 10px 16px; color: var(--ka-ink);
   border-radius: 26px;
   background:
@@ -3098,7 +3197,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-table-btn:hover:where(:not(:disabled)) { background: rgba(255, 255, 255, .18); border-color: var(--ka-brass); }
 
 /* Kurulum ekranı — dosya klasörleri */
-.ka-setup { display: grid; gap: 16px; }
+.ka-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ka-setup[hidden] { display: none; }
 .ka-setup-hero { text-align: center; display: grid; gap: 6px; justify-items: center; }
 .ka-setup-stamp {
@@ -3109,18 +3208,27 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-setup-title { margin: 0; font: 700 clamp(18px, 3vw, 23px)/1.2 var(--font-display); color: var(--ka-ink); }
 .ka-setup-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .ka-team-card {
-  position: relative; display: grid; gap: 12px; padding: 16px; border-radius: 16px; align-content: start;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 16px; align-content: start;
   background: linear-gradient(165deg, rgba(255, 255, 255, .08), rgba(0, 0, 0, .28));
   border: 1.5px solid rgba(255, 255, 255, .14);
   box-shadow: 0 12px 24px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 .ka-team-card.red { border-color: color-mix(in srgb, var(--ka-red) 62%, transparent); background: linear-gradient(165deg, rgba(212, 55, 65, .22), rgba(0, 0, 0, .32)); }
 .ka-team-card.blue { border-color: color-mix(in srgb, var(--ka-blue) 62%, transparent); background: linear-gradient(165deg, rgba(45, 112, 214, .22), rgba(0, 0, 0, .32)); }
-.ka-team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.ka-team-card.red, .ka-team-pill.red, .ka-card.role-red { --portrait: 0%; }
+.ka-team-card.blue, .ka-team-pill.blue, .ka-card.role-blue { --portrait: 100%; }
+/* Takım portreleri yalnız açık takım bilgisini gösterir. */
+.ka-team-head::before, .ka-team-pill::after, .ka-card.revealed:is(.role-red,.role-blue) .ka-back-emblem::before {
+  content: ""; display: block; flex: none; aspect-ratio: 1; width: clamp(52px, 9cqi, 86px);
+  background: url(/art/social/agents.svg) var(--portrait) center / 200% 100% no-repeat;
+  border: 2px solid #f8dfab; border-radius: var(--radius-s); box-shadow: 0 2px 4px #0006;
+}
+.ka-team-pill::after { width: 48px; border-width: 1px; }
+.ka-team-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .ka-team-head strong { font: 800 17px/1.1 var(--font-display); letter-spacing: .02em; }
 .ka-team-card.red .ka-team-head strong { color: #ff8088; }
 .ka-team-card.blue .ka-team-head strong { color: #82b8ff; }
-.ka-team-count { font-size: 12px; color: var(--ka-ink-dim); }
+.ka-team-count { margin-left: auto; font-size: 12px; color: var(--ka-ink-dim); }
 .ka-seat-block { display: grid; gap: 7px; }
 .ka-seat-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ka-brass); text-transform: uppercase; letter-spacing: .08em; }
 .ka-seat-label .ic { width: 14px; height: 14px; }
@@ -3128,13 +3236,14 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-seat-btn { background: rgba(255, 255, 255, .12); color: var(--ka-ink); border-color: rgba(255, 255, 255, .25); }
 .ka-seat-btn:hover:where(:not(:disabled)) { background: rgba(255, 255, 255, .22); border-color: var(--ka-brass); }
 .ka-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 4px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, .38); border: 1px solid rgba(255, 255, 255, .18); color: var(--ka-ink); font-size: 13px; }
+.ka-chip, .ka-member, .ka-chip-name { max-width: 100%; overflow-wrap: anywhere; }
 .ka-chip .avatar { width: 24px; height: 24px; font-size: 10px; flex: none; }
 .ka-chip.me { border-color: var(--ka-brass); font-weight: 700; }
 .ka-setup-actions {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px;
   background: rgba(0, 0, 0, .32); border: 1px solid rgba(255, 255, 255, .12);
 }
-.ka-setup-hint { flex: 1; min-width: 200px; font-size: 12.5px; color: var(--ka-ink-dim); }
+.ka-setup-hint { flex: 1; min-width: min(200px, 100%); font-size: 12.5px; color: var(--ka-ink-dim); }
 
 /* Üst Takım Skorları (HUD) */
 .ka-hud { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -3171,10 +3280,10 @@ html.yz-open, html.yz-open body { overflow: hidden; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 8px 18px rgba(0, 0, 0, .28);
 }
 .ka-banner[hidden] { display: none; }
-.ka-clue-form { display: grid; gap: 8px; width: 100%; }
+.ka-clue-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
 .ka-clue-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ka-clue-input {
-  flex: 1; min-width: 180px; font: 800 15px/1 var(--font-display); text-transform: uppercase; letter-spacing: .07em;
+  flex: 1; min-width: min(180px, 100%); font: 800 16px/1 var(--font-display); text-transform: uppercase; letter-spacing: .07em;
   background: var(--ka-paper-1); color: var(--ka-paper-ink); border-color: var(--ka-paper-edge);
 }
 .ka-clue-input::placeholder { color: rgba(34, 29, 22, .45); font-weight: 500; text-transform: none; letter-spacing: 0; }
@@ -3189,7 +3298,8 @@ html.yz-open, html.yz-open body { overflow: hidden; }
   background: var(--ka-paper-1); color: var(--ka-paper-ink);
   box-shadow: 0 3px 0 var(--ka-paper-edge), 0 8px 18px rgba(0, 0, 0, .35);
 }
-.ka-clue-word { font: 800 19px/1 var(--font-display); letter-spacing: .08em; }
+.ka-clue-live, .ka-clue-pill { min-width: 0; max-width: 100%; }
+.ka-clue-word { min-width: 0; overflow-wrap: anywhere; font: 800 19px/1 var(--font-display); letter-spacing: .08em; }
 .ka-clue-num { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 7px; border-radius: var(--radius-pill); font: 800 16px/1 var(--font-display); color: #fff; }
 .ka-banner.red .ka-clue-num { background: linear-gradient(155deg, #ee515c, var(--ka-red-deep)); }
 .ka-banner.blue .ka-clue-num { background: linear-gradient(155deg, #4b90f5, var(--ka-blue-deep)); }
@@ -3213,7 +3323,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-stage { display: flex; gap: 18px; align-items: center; justify-content: center; }
 .ka-stage[hidden] { display: none; }
 .ka-scene {
-  flex: 1; min-width: 0;
+  flex: 1; min-width: 0; container: files / inline-size;
   padding: 4px 2px 10px;
 }
 .ka-board {
@@ -3222,7 +3332,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 
 /* Fiziksel Kart */
 .ka-card {
-  position: relative; aspect-ratio: 1.52 / 1; min-height: 86px;
+  position: relative; width: 100%; min-width: 0; aspect-ratio: 1.52 / 1; min-height: 90px;
   perspective: 900px;
   user-select: none; outline: none;
   transition: transform 200ms var(--ease);
@@ -3232,9 +3342,6 @@ html.yz-open, html.yz-open body { overflow: hidden; }
   transform-style: preserve-3d;
   transition: transform 520ms cubic-bezier(.22, 1.12, .36, 1);
 }
-.ka-card.revealed {
-  transform: scale(.96);
-}
 .ka-card.revealed .ka-card-inner {
   transform: rotateY(180deg);
 }
@@ -3243,6 +3350,9 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-board.can-guess .ka-card:not(.revealed):focus-visible {
   transform: translateY(-4px);
   z-index: 6;
+}
+.ka-board.can-guess .ka-card:focus-visible, .ka-open-btn:focus-visible {
+  outline: 3px solid #60f5e7; outline-offset: 2px; border-radius: 10px;
 }
 .ka-card.key-hover {
   transform: translateY(-4px) scale(1.03);
@@ -3260,7 +3370,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 
 /* ÖN YÜZ: Kapalı kartlar HER ZAMAN parlak krem/fildişi dosya kartıdır (masadan yüksekte durur) */
 .ka-front {
-  display: grid; grid-template-rows: minmax(16px, auto) 1fr minmax(22px, auto);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 18px 1fr 22px;
   padding: 8px 7px 6px; gap: 3px;
   color: var(--ka-paper-ink);
   background: linear-gradient(160deg, var(--ka-paper-1) 0%, var(--ka-paper-2) 100%);
@@ -3290,14 +3400,14 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 
 /* Kelime plakası */
 .ka-plate {
-  display: grid; place-items: center; padding: 3px 5px; border-radius: 6px;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 3px; border-radius: 6px;
   background: rgba(255, 255, 255, .78);
   border: 1px solid rgba(110, 92, 64, .22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 .ka-word {
   text-align: center; font: 800 clamp(10px, 1.25vw, 14px)/1.12 var(--font-display);
-  letter-spacing: .045em; word-break: break-word; color: var(--ka-paper-ink);
+  letter-spacing: .02em; word-break: break-all; text-wrap: balance; color: var(--ka-paper-ink);
 }
 
 /* Casusbaşı ön yüzü: kart gövdesi PARLAK KREM KAĞIT kalır; yalnız üst şerit + renkli çerçeve + köşe rozeti gizli rolü söyler.
@@ -3406,8 +3516,23 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-card.role-assassin .ka-back-check { background: var(--ka-assassin-edge); color: #fff; }
 .ka-card.role-assassin .ka-back-emblem { color: var(--ka-assassin-edge); opacity: .75; }
 
+/* Kapalı kartın dosya çizgileri bütün sözcüklerde aynı. İşaret konunca yerini oyuncu adı alır. */
+.ka-marks:empty {
+  width: 38%; height: 10px; margin: 4px 0 0 3px; opacity: .55;
+  background: linear-gradient(#b19261 0 2px, transparent 2px 5px, #b19261 5px 7px) left top / 2px 7px no-repeat,
+    linear-gradient(#b19261, #b19261) left 5px top / 78% 2px no-repeat,
+    linear-gradient(#b19261, #b19261) left 5px top 5px / 52% 2px no-repeat;
+}
+.ka-card-foot:has(.ka-open-btn[hidden])::before {
+  content: ""; width: 29%; height: 11px; margin-right: 3px; opacity: .38;
+  background: repeating-linear-gradient(90deg, #775439 0 1px, transparent 1px 3px, #775439 3px 5px, transparent 5px 6px, #775439 6px 7px, transparent 7px 10px);
+}
+.ka-card.revealed:is(.role-red,.role-blue) .ka-back-emblem { opacity: 1; font-size: 0; }
+.ka-card.revealed:is(.role-red,.role-blue) .ka-back-emblem::before {
+  width: clamp(28px, 13cqi - 62px, 52px); border-width: 1px; border-radius: 50%;
+}
 .ka-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; min-height: 16px; }
-.ka-marks { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.ka-marks { display: flex; gap: 3px; min-width: 0; }
 .ka-mark {
   font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: var(--radius-pill);
   background: #23201b; color: #f6f0e2; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -3434,7 +3559,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 
 /* Casusbaşı Masaüstü Anahtar Kartı */
 .ka-keycard {
-  flex: none; width: 158px; display: grid; gap: 8px; padding: 12px; border-radius: 16px;
+  flex: none; width: 166px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: 16px;
   background: linear-gradient(165deg, #252831, #13151b);
   border: 2px solid #3a3e4d;
   box-shadow: 0 12px 26px rgba(0, 0, 0, .55), 0 5px 0 #0a0b0f, inset 0 1px 0 rgba(255, 255, 255, .14);
@@ -3444,9 +3569,9 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-keycard.starter-blue { border-color: color-mix(in srgb, var(--ka-blue) 75%, #3a3e4d); box-shadow: 0 12px 26px rgba(0, 0, 0, .55), 0 6px 0 #0a0b0f, 0 0 20px rgba(45, 112, 214, .28); }
 .ka-key-head { display: flex; align-items: center; justify-content: center; gap: 5px; font: 700 11px/1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ka-brass); }
 .ka-key-head .ic { width: 13px; height: 13px; }
-.ka-key-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; border-radius: 10px; background: #0c0d11; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .65); }
+.ka-key-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 6px; border-radius: 10px; background: #0c0d11; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .65); }
 .ka-key-cell {
-  aspect-ratio: 1; border-radius: 4px; display: grid; place-items: center;
+  min-width: 0; min-height: 0; width: 100%; aspect-ratio: 1; border-radius: 4px; display: grid; place-items: center;
   font-size: 10px; font-weight: 800; cursor: pointer;
   transition: transform 160ms var(--ease), opacity 160ms var(--ease);
 }
@@ -3472,20 +3597,57 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .ka-log-dot.neutral { background: var(--ka-neutral); }
 .ka-log-dot.assassin { background: var(--ka-assassin-edge); }
 
-@media (max-width: 980px) {
+@container operation (max-width: 810px) {
   .ka-stage { flex-direction: column; }
   .ka-scene { width: 100%; }
   .ka-keycard { width: min(240px, 100%); }
 }
-@media (max-width: 720px) {
+@container operation (max-width: 676px) {
   .ka-table { padding: 14px 10px 16px; margin: 4px 0 8px; border-radius: 18px; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .4), 0 0 0 5px var(--ka-wood), 0 12px 26px rgba(0, 0, 0, .45); }
   .ka-setup-teams, .ka-hud { grid-template-columns: 1fr; }
+  .ka-team-card { padding: 12px; }
+  .kodadi #kodadi-status { flex-basis: 100%; }
+  .ka-team-head { gap: 10px; }
+  .ka-team-count { font-size: 11px; }
+  .ka-team-pill { gap: 8px; padding: 9px; }
+  .ka-team-pill::after { width: 39px; }
+  .ka-clue-row button { flex: 1 0 auto; }
+  .ka-count-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ka-count-pick button { min-width: 0; padding-inline: 0; }
+}
+@container operation (max-width: 330px) {
+  .kodadi .memory-head { gap: 4px; }
+  .ka-setup-actions, .ka-banner { padding-inline: 10px; }
+  .ka-setup-actions button { width: 100%; }
+}
+@container files (max-width: 630px) {
   .ka-board { gap: 6px; }
-  .ka-card { aspect-ratio: auto; min-height: 76px; }
-  .ka-front { padding: 4px; box-shadow: 0 3px 0 var(--ka-paper-edge), 0 6px 12px rgba(0, 0, 0, .4); }
-  .ka-word, .ka-back-word { font-size: clamp(9.5px, 2.5vw, 12px); letter-spacing: .01em; }
-  .ka-open-btn { opacity: 1; padding: 2px 6px; font-size: 9.5px; }
-  .ka-back-seal { font-size: 7.5px; letter-spacing: .08em; padding: 2px 4px; }
+  .ka-card { aspect-ratio: auto; min-height: 93px; }
+  .ka-front { padding: 6px 2px 4px; gap: 1px; box-shadow: 0 3px 0 var(--ka-paper-edge), 0 6px 12px rgba(0, 0, 0, .4); }
+  .ka-word, .ka-back-word { font-size: clamp(10px, 3cqi, 13px); letter-spacing: 0; }
+  .ka-plate { padding: 2px 1px; }
+  .ka-card-top { align-items: center; gap: 1px; }
+  .ka-word { line-height: 1.08; }
+  .ka-role-dot { width: 15px; min-width: 0; height: 15px; padding: 0; }
+  .ka-card.hinted.role-assassin .ka-role-dot.assassin { padding: 0; font-size: 0; }
+  .ka-role-dot.assassin::before { content: "☠"; font-size: 12px; }
+  .ka-open-btn { opacity: 1; padding: 2px 4px; min-height: 23px; font-size: 10px; }
+  .ka-back { padding: 4px 2px; grid-template-columns: minmax(0, 1fr); }
+  .ka-back-seal { font-size: 8px; letter-spacing: 0; padding: 2px; overflow-wrap: anywhere; text-align: center; }
+  .ka-back-check { width: 16px; height: 16px; }
+  .ka-back-foot { padding: 2px; gap: 2px; }
+  .ka-mark { padding: 1px 3px; }
+}
+@container files (max-width: 460px) {
+  .ka-board { gap: 7px 4px; }
+  .ka-card { min-height: 98px; }
+  .ka-face { border-radius: 7px; }
+  .ka-back-top { justify-content: center; }
+  .ka-back-check, .ka-open-btn .ic { display: none; }
+  .ka-open-btn { width: 100%; }
+  .ka-card.revealed:is(.role-red,.role-blue) .ka-back-emblem::before { width: 32px; }
+  .ka-back-foot { flex-direction: column; align-items: center; }
+  .ka-back-by, .ka-back-word { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ka-card, .ka-card-inner, .ka-front::after { transition: none; }
