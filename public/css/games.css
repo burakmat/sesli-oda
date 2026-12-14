@@ -1777,29 +1777,49 @@ button.okuma-card {
 .yor [data-side="1"] { --yor-c: #9fb6ee; --yor-top1: #f3f6ff; --yor-top2: #93a8dc; --yor-rim: #6d82bb; --yor-s1: #46568a; --yor-s2: #6478b0; --yor-ink: #111b3d; }
 
 .yor-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.yor-bar h3 { margin: 0; padding: 0 6px; font-size: 16px; text-align: center; }
+.yor-bar h3 { margin: 0; padding: 0 6px; overflow-wrap: anywhere; max-width: 23ch; font-size: 16px; text-align: center; }
 .yor.mine .yor-bar h3 { color: var(--accent); }
-.yor-crew { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); transition: box-shadow .35s, border-color .35s; }
-.yor-crew[data-side="1"] { flex-direction: row-reverse; text-align: right; }
+.yor-crew { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-m); background: linear-gradient(var(--sweep, 90deg), color-mix(in srgb, var(--yor-c) 13%, transparent), transparent 90%), var(--surface-2); transition: box-shadow .35s, border-color .35s; }
+.yor-crew[data-side="1"] { --sweep: 270deg; flex-direction: row-reverse; text-align: right; }
 .yor-crew.active { border-color: var(--yor-c); box-shadow: 0 0 0 1px var(--yor-c), 0 0 22px -6px var(--yor-c); }
-.yor-crew-text { display: grid; gap: 2px; min-width: 0; }
+.yor-crew-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .yor-crew[data-side="1"] .yor-crew-text { justify-items: end; }
 .yor-crew-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
 .yor-crew-text small { color: var(--muted); font-size: 12px; }
-.yor-crew.danger .yor-crew-text small { color: #ff7a6b; font-weight: 700; }
-.yor-emblem { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 18px; line-height: 1; color: var(--yor-ink); background: radial-gradient(circle at 35% 30%, var(--yor-top1), var(--yor-top2)); box-shadow: 0 2px 0 var(--yor-s1); }
+.yor-crew.danger .yor-crew-text small { color: var(--danger); font-weight: 700; }
+.yor-emblem {
+  flex: none; width: 42px; height: 42px; color: transparent; border-radius: 50%;
+  background: url(/art/orbit/crests.svg) left center / 200% 100% no-repeat;
+  box-shadow: 0 2px 3px #05081633, 0 0 18px color-mix(in srgb, var(--yor-c) 22%, transparent);
+}
+.yor [data-side="1"] .yor-emblem { background-position-x: right; }
 .yor-crew.active .yor-emblem { animation: yor-beat 1.6s ease-in-out infinite; }
 .yor-meter { display: flex; gap: 3px; }
 .yor-meter i { width: 12px; height: 5px; border-radius: 3px; background: var(--border-strong); }
-.yor-meter i.on { background: #ffb340; }
+.yor-meter i.on { background: var(--yor-c); box-shadow: inset 0 0 0 1px #20163330; }
 .yor-crew.danger .yor-meter i.on { background: #ff5a48; }
 .yor-tools { display: flex; align-items: center; gap: 6px; }
 
 .yor-table { display: grid; grid-template-columns: 172px minmax(0, 1fr) 172px; gap: 10px; align-items: stretch; }
-.yor-stage { position: relative; overflow: hidden; height: clamp(400px, calc(100dvh - 400px), 780px); border: 1px solid #2b376a; border-radius: var(--radius-m);
-  background: radial-gradient(ellipse 70% 55% at 50% 58%, #1a2a66 0%, transparent 70%), radial-gradient(ellipse 40% 30% at 82% 12%, #4a1f5c80, transparent 70%), radial-gradient(ellipse 35% 30% at 10% 90%, #0e4a5c70, transparent 70%), #060a1b;
-  perspective: 1150px; perspective-origin: 50% 12%; }
-.yor-stars { position: absolute; inset: -220px; opacity: .8; pointer-events: none; animation: yor-drift 140s linear infinite;
+/* İçerik: köşelerdeki gezegenler ve gök haritası sabit kalır. Yalnız taş düzlemi ölçeklenir. */
+.yor-stage {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  height: clamp(440px, calc(100dvh - 380px), 780px);
+  border: 1px solid #404b78; border-radius: var(--radius-m);
+  background:
+    url(/art/orbit/dawn.svg) left top / 50% auto no-repeat,
+    url(/art/orbit/rings.svg) right bottom / 55% auto no-repeat,
+    url(/art/orbit/chart.svg) center / contain no-repeat,
+    radial-gradient(ellipse 76% 63% at 48% 44%, #1e2a65, transparent 74%),
+    radial-gradient(ellipse 50% 60% at 95% 92%, #202161, transparent 83%),
+    radial-gradient(ellipse 40% 39% at 7% 12%, #441938, transparent 92%), #080c24;
+  perspective: 1150px; perspective-origin: 50% 12%;
+}
+.yor-stage::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px #a2ceff24, inset 0 0 30px #050a2552;
+}
+.yor-stars { position: absolute; inset: -220px; opacity: .94; pointer-events: none; animation: yor-drift 140s linear infinite;
   background-image: radial-gradient(1.2px 1.2px at 24px 38px, #fff, transparent), radial-gradient(1px 1px at 96px 142px, #cfe0ff, transparent), radial-gradient(1.6px 1.6px at 170px 70px, #ffe9c2, transparent), radial-gradient(1px 1px at 140px 190px, #fff, transparent), radial-gradient(1px 1px at 60px 110px, #9db4ff, transparent);
   background-size: 220px 220px; }
 .yor-plane { --s: 1; --cx: 0px; --cy: 0px; position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d;
@@ -1808,15 +1828,28 @@ button.okuma-card {
 .yor-origin > * { position: absolute; left: 0; top: 0; }
 .yor-ghost, .yor-slot, .yor-top { width: 59px; height: 68px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .yor-ghost, .yor-slot { margin: -34px 0 0 -29.5px; }
-.yor-ghost { background: #8fa8ff26; pointer-events: none; }
+.yor-ghost { background: #647bb4; pointer-events: none; }
 .yor-ghost::before, .yor-slot::before, .yor-top::before { content: ''; position: absolute; inset: 2px; clip-path: inherit; }
-.yor-ghost::before { inset: 1.5px; background: #0a1030; }
+.yor-ghost::before { inset: 1.6px; background: radial-gradient(circle, #243463 0 6%, transparent 7%), linear-gradient(150deg, #17234b, #0b112d); }
 .yor-shadow { width: 62px; height: 62px; margin: -24px 0 0 -26px; border-radius: 46%; background: #000; opacity: calc(.38 + .06 * var(--h, 1)); filter: blur(6px); pointer-events: none; }
 
 .yor-piece { width: 0; height: 0; transform-style: preserve-3d; outline: none; transition: translate .25s ease; }
 .yor-piece[role="button"] { cursor: pointer; }
 .yor-top { position: absolute; left: -29.5px; top: -34px; display: grid; place-items: center; background: var(--yor-rim); color: var(--yor-ink); }
-.yor-top::before { inset: 3px; background: linear-gradient(155deg, var(--yor-top1) 8%, var(--yor-top2) 78%); }
+.yor-top::before, .yor-token::before {
+  content: ""; position: absolute; inset: 3px; clip-path: inherit;
+  background:
+    linear-gradient(138deg, #fff6 0 18%, transparent 18% 76%, #41143313 76%),
+    radial-gradient(ellipse farthest-side at 45% 12%, var(--yor-top1), var(--yor-top2));
+}
+.yor-piece:not(.movable, .selected, .cargo, .picked, :focus-visible) .yor-top, .yor-pile .yor-token {
+  background: conic-gradient(from 30deg, var(--yor-top1), var(--yor-rim) 23% 50%, var(--yor-top1) 70%, var(--yor-rim) 82%, var(--yor-top1));
+}
+.yor-token::before { inset: 2px; }
+.yor-piece[role="button"]:focus-visible .yor-top::before { inset: 5px; }
+.yor-piece :is(.yor-side.br,.yor-side.bl)::before {
+  content: ""; position: absolute; inset: 3px 0 auto; height: 2px; background: #fff4; box-shadow: 0 9px #170c3333;
+}
 .yor-glyph { position: relative; width: 31px; height: 31px; fill: color-mix(in srgb, currentColor 14%, transparent); stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 2px 0 #ffffff66); }
 .yor-height { position: absolute; bottom: 9px; font-size: 9px; line-height: 1; letter-spacing: .02em; }
 .yor-side { position: absolute; left: 0; top: 0; width: 34px; height: 18px; transform-origin: 0 0; background: var(--yor-s1); }
@@ -1850,11 +1883,24 @@ button.okuma-card {
 .yor-slot.climb i { background: #ffe680; box-shadow: 0 0 14px 4px #ffd84a; }
 .yor-slot.idle { cursor: default; background: #8fa8ff80; }
 .yor-slot.idle::before { background: #0a1030; }
-.yor-slot.idle i { background: #8fa8ff; box-shadow: 0 0 12px 3px #8fa8ff; }
+.yor-slot.idle i { background: #b8dcff; box-shadow: 0 0 12px 4px #8fa8ff; }
+.yor-slot.idle::after {
+  content: ""; position: absolute; inset: 14px 10px; clip-path: inherit;
+  background: repeating-conic-gradient(from 27deg, transparent 0 7deg, #7eb8ff 7deg 60deg);
+  mask: radial-gradient(closest-side, transparent 71%, black 74%);
+}
+.yor-slot[role="button"] i { border: 2px solid #fff; }
+.yor-slot[role="button"]:focus-visible { background: #fff; }
+.yor-slot[role="button"]:focus-visible::before { inset: 5px; }
+.yor-slot.climb i { border-radius: 3px; rotate: 45deg; }
 .yor-result { position: absolute; inset: auto 12px 16px; margin-inline: auto; width: fit-content; max-width: calc(100% - 24px); padding: 10px 20px; border: 1px solid #ffd16699; border-radius: 999px; background: #0b1230ee; color: #ffe9b0; font-weight: 700; text-align: center; animation: yor-pop .5s cubic-bezier(.2, 1.4, .4, 1); }
 .yor-result[hidden] { display: none; }
 
-.yor-hangar { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.yor-hangar {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; min-width: 0; padding: 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-m);
+  background: linear-gradient(color-mix(in srgb, var(--yor-c) 11%, transparent), transparent 48%), var(--surface-2);
+}
 .yor-hangar-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .yor-hangar-head .yor-emblem { width: 24px; height: 24px; font-size: 13px; }
 .yor-hangar-head strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
@@ -1862,10 +1908,13 @@ button.okuma-card {
 .yor-hangar .yor-berth { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; justify-content: stretch; gap: 8px; width: 100%; height: auto; min-height: 54px; padding: 3px 8px 6px; border: 1px solid transparent; border-radius: var(--radius-s); background: transparent; color: var(--text); font-weight: 400; text-align: left; }
 .yor-hangar .yor-berth.ready { border-color: var(--border-strong); background: var(--surface); }
 .yor-hangar button.yor-berth.ready:hover { border-color: var(--yor-c); }
+.yor-hangar button.yor-berth:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .yor-hangar .yor-berth[aria-pressed="true"] { border-color: var(--yor-c); background: var(--surface); box-shadow: 0 0 0 1px var(--yor-c), 0 0 16px -4px var(--yor-c); }
-.yor-berth.empty { opacity: .38; }
+.yor-berth.empty .yor-pile { filter: grayscale(.45); opacity: .5; }
+.yor-berth.empty .yor-berth-name { color: var(--muted); }
 .yor-berth-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
-.yor-berth-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.yor-berth-count { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+.yor-berth:not(.empty) .yor-berth-count { color: var(--text); }
 .yor-berth.ready .yor-berth-name { font-weight: 600; }
 .yor-pile { position: relative; width: 38px; height: 44px; }
 .yor-pile::before, .yor-pile::after, .yor-token { position: absolute; left: 0; top: 0; width: 38px; height: 44px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -1874,7 +1923,7 @@ button.okuma-card {
 .yor-pile[data-n="3"]::after { top: 8px; filter: brightness(.8); z-index: -1; }
 .yor-pile { isolation: isolate; }
 .yor-pile::before { z-index: -1; }
-.yor-token { display: grid; place-items: center; background: linear-gradient(155deg, var(--yor-top1) 8%, var(--yor-top2) 78%); color: var(--yor-ink); }
+.yor-token { display: grid; place-items: center; color: var(--yor-ink); }
 .yor-token .yor-glyph { width: 21px; height: 21px; }
 .yor-berth[aria-pressed="true"] .yor-pile { animation: yor-bob 1.2s ease-in-out infinite; }
 
@@ -1913,8 +1962,9 @@ button.okuma-card {
   .yor-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .yor-bar .yor-crew[data-side="0"] { grid-area: 1 / 1; }
   .yor-bar .yor-crew[data-side="1"] { grid-area: 1 / 2; }
-  .yor-bar h3 { grid-area: 2 / 1; padding: 0; text-align: left; font-size: 15px; }
-  .yor-tools { grid-area: 2 / 2; justify-self: end; }
+  .yor-bar h3 { grid-area: 2 / 1 / 3 / 3; max-width: calc(100% - 140px); padding: 0; text-align: left; font-size: 15px; }
+  .yor-tools { grid-area: 2 / 1 / 3 / 3; justify-self: end; max-width: 134px; }
+  .yor-tools #yorunge-resign { min-width: 0; padding-inline: 6px; white-space: normal; }
   .yor-crew { padding: 6px 8px; gap: 7px; }
   .yor-crew .yor-emblem { width: 28px; height: 28px; font-size: 15px; }
   .yor-meter i { width: 9px; }
@@ -1922,12 +1972,20 @@ button.okuma-card {
   .yor-hangar.rival { order: -1; }
   .yor-hangar:not(.rival) { order: 1; }
   .yor-hangar:not(.rival) .yor-hangar-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
-  .yor-stage { height: clamp(260px, 42dvh, 480px); }
+  .yor-stage { height: clamp(212px, calc(100dvh - 510px), 430px); }
   .yor-hangar { padding: 6px 8px; gap: 4px; }
   .yor-hangar-head { display: none; }
   .yor-hangar-list { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .yor-hangar .yor-berth { flex: 1 0 58px; grid-template-columns: auto; justify-items: center; gap: 1px; min-height: 0; padding: 3px 2px 5px; text-align: center; }
-  .yor-berth-name { max-width: 100%; font-size: 10px; }
+  .yor-berth-name { max-width: 100%; font-size: 11px; }
+  .yor-hangar:not(.rival) .yor-berth { position: relative; gap: 5px; padding-block: 4px; }
+  .yor-hangar:not(.rival) .yor-berth-count {
+    position: absolute; top: 1px; right: 1px; padding: 1px 3px; border-radius: 5px;
+    background: var(--surface); font-size: 11px; line-height: 1.2; box-shadow: 0 0 0 1px var(--border);
+  }
+  .yor-hangar:not(.rival) .yor-pile, .yor-hangar:not(.rival) .yor-pile::before,
+  .yor-hangar:not(.rival) .yor-pile::after, .yor-hangar:not(.rival) .yor-token { width: 30px; height: 34px; }
+  .yor-hangar:not(.rival) .yor-token .yor-glyph { width: 18px; height: 18px; }
   .yor-berth-count { font-size: 11px; }
   .yor-hangar.rival .yor-berth { flex: 1 1 0; min-width: 0; grid-template-columns: auto auto; justify-content: center; gap: 2px; padding-inline: 0; }
   .yor-hangar.rival .yor-berth-name { display: none; }
@@ -1937,6 +1995,22 @@ button.okuma-card {
   .yor-hangar.rival .yor-token .yor-glyph { width: 14px; height: 14px; }
   .yor-brief { gap: 10px; padding: 8px 10px; }
   .yor-diagram { width: 84px; height: 56px; }
+}
+@container (max-width: 380px) {
+  .yor-hangar.rival .yor-berth { grid-template-columns: minmax(0, 1fr); gap: 3px; padding-block: 0; }
+  .yor-hangar.rival .yor-berth-count { line-height: 1.15; }
+  .yor-crew .yor-emblem { width: 23px; height: 23px; }
+  .yor-crew { padding: 6px; gap: 5px; }
+  .yor-crew-text small { line-height: 1.2; font-size: 11px; }
+  .yor-bar h3 { font-size: 14px; }
+  .yor-stage { height: clamp(206px, calc(100dvh - 535px), 340px); }
+}
+@container (max-width: 315px) {
+  .yor-hangar { padding-inline: 3px; }
+  .yor-hangar .yor-berth-name { font-size: 10px; }
+  .yor-crew .yor-emblem { width: 19px; height: 19px; }
+  .yor-meter i { width: 7px; }
+  .yor-hangar:not(.rival) .yor-pile { margin-left: -6px; }
 }
 .yorunge-guide { border-top: 1px solid var(--border); padding-top: 10px; }
 .yorunge-guide summary { cursor: pointer; font-weight: 600; }

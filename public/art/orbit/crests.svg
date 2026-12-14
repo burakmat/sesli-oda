@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80">
+  <defs>
+    <linearGradient id="amber" x1=".24" y1=".1" x2=".7" y2=".95">
+      <stop stop-color="#fff6ba"/><stop offset=".46" stop-color="#ffd35d"/><stop offset="1" stop-color="#ff8035"/>
+    </linearGradient>
+    <linearGradient id="frost" x1=".25" y1=".05" x2=".72" y2=".97">
+      <stop stop-color="#fcffff"/><stop offset=".62" stop-color="#9bdafe"/><stop offset="1" stop-color="#7b8aff"/>
+    </linearGradient>
+    <radialGradient id="solar">
+      <stop stop-color="#ac4b2e"/><stop offset=".78" stop-color="#301d39"/><stop offset="1" stop-color="#160f23"/>
+    </radialGradient>
+    <radialGradient id="lunar">
+      <stop stop-color="#3962ba"/><stop offset=".85" stop-color="#1b1e48"/><stop offset="1" stop-color="#10102b"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(40 40)">
+    <circle r="38" fill="url(#solar)" stroke="url(#amber)" stroke-width="3"/>
+    <path fill="url(#amber)" d="M0-34L6-16 22-22 16-6 34 0 16 6 22 22 6 16 0 34-6 16-22 22-16 6-34 0-16-6-22-22-6-16Z"/>
+    <circle r="15" fill="url(#amber)" stroke="#6e322a" stroke-width="3"/>
+    <path d="M-10-4Q-6-12 3-10" fill="none" stroke="#fffbd5" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(120 40)">
+    <circle r="38" fill="url(#lunar)" stroke="url(#frost)" stroke-width="3"/>
+    <path d="M-1-26A26 26 0 1 0 26 7A23 23 0 0 1-1-26Z" fill="url(#frost)"/>
+    <path d="M11-23L14-15 22-12 14-9 11-1 8-9 0-12 8-15Z" fill="#faffff"/>
+    <path d="M-21-2A21 21 0 0 0 1 20" stroke="#bfffff" stroke-width="2" fill="none" opacity=".8"/>
+    <circle cx="23" r="2" fill="#b9ddff"/>
+  </g>
+</svg>
