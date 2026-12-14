@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 284 182">
+  <defs>
+    <linearGradient id="gold" x1=".15" x2=".8" y2=".92">
+      <stop stop-color="#fffdd7"/><stop offset=".48" stop-color="#ffe65c"/><stop offset="1" stop-color="#ff8039"/>
+    </linearGradient>
+    <linearGradient id="box" x2=".3" y2="1">
+      <stop stop-color="#b7aaff"/><stop offset="1" stop-color="#675de2"/>
+    </linearGradient>
+    <path id="spark" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z"/>
+    <g id="page">
+      <path d="M142 148Q98 116 34 133L41 147Q90 136 142 163" fill="#9293ed"/>
+      <path d="M142 145Q107 113 36 120L38 134Q105 126 142 156Z" fill="#ded9ff"/>
+      <path d="M142 146Q101 104 39 111L36 126Q102 117 142 151Z" fill="white"/>
+      <path d="M54 118Q77 116 99 122" fill="none" stroke="#b5b2ff" stroke-linecap="round" stroke-width="3"/>
+    </g>
+  </defs>
+  <ellipse cx="142" cy="161" rx="113" ry="13" fill="#101343" opacity=".4"/>
+  <path d="M26 129L142 155 258 129 261 150 153 169H131L23 150Z" fill="url(#box)" stroke="#212452" stroke-width="4"/>
+  <use xlink:href="#page"/><use xlink:href="#page" transform="translate(284) scale(-1 1)"/>
+  <g transform="rotate(-12 142 70)">
+    <path d="M133 117L151 117V125Q142 137 133 125" fill="#98cdff"/>
+    <path d="M123 95H161V114Q161 120 154 120H130Q123 120 123 114Z" fill="url(#box)" stroke="#37275b" stroke-width="4"/>
+    <path d="M124 105H160M125 114H157" stroke="#d5d8ff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M124 98C124 84 102 80 102 55C102 5 182 5 182 55C182 80 160 84 160 98Z" fill="url(#gold)" stroke="#ffedab" stroke-width="4"/>
+    <path d="M113 51Q114 34 136 29" stroke="#fff" fill="none" stroke-width="7" stroke-linecap="round"/>
+    <path d="M137 99Q136 61 124 61Q117 62 122 69Q132 80 158 70Q166 67 161 61Q149 56 147 99" fill="none" stroke="#be5536" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g fill="#ffe991">
+    <use xlink:href="#spark" x="209" y="32"/><use xlink:href="#spark" x="63" y="83"/>
+    <path d="M66 27L71 37 82 38 74 46 76 57 66 51 56 57 58 46 50 38 61 37Z"/>
+  </g>
+  <path d="M91 26L81 14M183 18L189 7M84 65L73 67M194 61L207 64" stroke="#ffd76b" stroke-width="5" stroke-linecap="round"/>
+  <g transform="translate(231 80) rotate(20)">
+    <rect x="-20" y="-17" width="39" height="39" rx="9" fill="#973a71"/>
+    <rect x="-20" y="-21" width="39" height="39" rx="9" fill="#fa8490" stroke="#ffc0aa" stroke-width="3"/>
+    <path d="M-10-12h.1M10-12h.1M0-2h.1M-10 8h.1M10 8h.1" stroke="white" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M25 55L42 69M26 70L41 54" stroke="#71efce" stroke-width="8" stroke-linecap="round"/>
+</svg>

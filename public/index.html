@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=iskambil1"></script>
+  <script src="/i18n.js?v=atolye1"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0E0F13">
@@ -13,7 +13,7 @@
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/shell.css?v=180">
-  <link rel="stylesheet" href="/css/games.css?v=sosyal1">
+  <link rel="stylesheet" href="/css/games.css?v=atolye1">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -714,15 +714,17 @@
 
           <div id="game-tier">
           <div id="tier-home">
-            <form id="tierlist-new" class="add">
-              <input id="tierlist-title" maxlength="60" placeholder="Yeni tier list adı (ör. En iyi filmler)" autocomplete="off">
-              <button type="submit" class="primary"><svg class="ic"><use href="#i-plus"></use></svg>Oluştur</button>
-            </form>
+            <div class="tier-creator">
+              <p id="tierlist-empty" class="small">Henüz tier list yok. Bir isim yazıp oluştur, kartları ekle; başkaları kendine alıp kendi sıralamasını yapabilir.</p>
+              <form id="tierlist-new" class="add">
+                <input id="tierlist-title" maxlength="60" placeholder="Liste adı" aria-label="Yeni tier list adı (ör. En iyi filmler)" autocomplete="off">
+                <button type="submit" class="primary"><svg class="ic"><use href="#i-plus"></use></svg>Oluştur</button>
+              </form>
+            </div>
             <h2 id="tierlist-mine-head">Benim listelerim</h2>
             <ol id="tierlist-mine" class="queue"></ol>
             <h2 id="tierlist-others-head">Diğerleri · kendine alıp kendi sıralamanı yap</h2>
             <ol id="tierlist-others" class="queue"></ol>
-            <p id="tierlist-empty" class="muted small empty">Henüz tier list yok. Bir isim yazıp oluştur, kartları ekle; başkaları kendine alıp kendi sıralamasını yapabilir.</p>
           </div>
 
           <div id="tier-edit" hidden>
@@ -730,7 +732,7 @@
               <button id="tier-back" class="ghost sm"><svg class="ic"><use href="#i-back"></use></svg>Listeler</button>
               <label id="tier-cover-pick" class="tier-cover-pick" title="Kapak resmini değiştir">
                 <span id="tier-cover" class="tier-cover"></span>
-                <input id="tier-cover-file" type="file" accept="image/*" hidden>
+                <input id="tier-cover-file" type="file" accept="image/*" aria-label="Kapak resmini değiştir">
               </label>
               <input id="tier-title" class="tier-title" maxlength="60" aria-label="Liste adı" autocomplete="off">
               <button id="tier-copy" class="sm primary">Kendine al</button>
@@ -745,12 +747,14 @@
             <form id="card-form" class="card-form">
               <label class="attach card-pick" title="Resim seç (birden fazla seçersen her biri ayrı kart olur)">
                 <svg class="ic"><use href="#i-image"></use></svg><span id="card-pick-label">Resim</span>
-                <input id="card-file" type="file" accept="image/*" multiple hidden>
+                <input id="card-file" type="file" accept="image/*" multiple>
               </label>
-              <input id="card-text" maxlength="60" placeholder="Kart adı (resim isteğe bağlı)" autocomplete="off">
+              <input id="card-text" maxlength="60" placeholder="Kart adı (resim isteğe bağlı)" aria-label="Kart adı (resim isteğe bağlı)" autocomplete="off">
               <button type="submit" class="primary">Kart ekle</button>
             </form>
-            <p id="tier-help" class="muted small">Kartları sürükleyip bir satıra bırak. Telefonda karta dokun, sonra satıra dokun. Satırın renkli kutusuna tıklayıp adını değiştirebilirsin.</p>
+            <p id="tier-help" class="muted small">Kartları sürükleyip bir satıra bırak. Telefonda karta dokun, sonra satıra dokun. Satırın renkli kutusuna tıklayıp adını değiştirebilirsin.
+              <span id="tier-keys">Klavyede Enter ile kartı seç, ↑ ve ↓ ile satırı bul, Enter ile bırak. Esc ile vazgeçebilirsin.</span>
+            </p>
           </div>
           </div>
 
@@ -1370,7 +1374,7 @@
             <div id="yapboz-lobby">
               <div class="memory-head">
                 <span class="muted small yz-head-note">Odanın yapbozları kaydedilir; istediğini aç, birlikte çözün.</span>
-                <button id="yapboz-new-btn" type="button" class="sm primary">Yeni yapboz</button>
+                <button id="yapboz-new-btn" aria-expanded="false" aria-controls="yapboz-new" type="button" class="sm primary">Yeni yapboz</button>
                 <button type="button" class="sayi-info-btn" popovertarget="yapboz-rules-pop" title="Nasıl oynanır" aria-label="Nasıl oynanır">i</button>
               </div>
               <div id="yapboz-rules-pop" class="pop sayi-pop" popover>
@@ -1385,7 +1389,7 @@
                   <input id="yapboz-file" type="file" accept="image/*" hidden>
                   <button id="yapboz-upload-label" type="button" class="sm ghost">Resim yükle</button>
                   <img id="yapboz-upload-prev" class="yz-upload-prev" alt="" hidden>
-                  <input id="yapboz-name" class="yz-name" maxlength="40" placeholder="Yapboz adı (isteğe bağlı)">
+                  <input id="yapboz-name" class="yz-name" maxlength="40" placeholder="Yapboz adı (isteğe bağlı)" aria-label="Yapboz adı (isteğe bağlı)">
                 </div>
                 <div class="yz-new-row">
                   <div id="yapboz-levels" class="yz-levels" role="group" aria-label="Zorluk">
@@ -1418,8 +1422,8 @@
                   <p id="yapboz-credit" class="yz-credit" hidden></p>
                 </div>
               </div>
-              <button id="yapboz-preview" type="button" class="yz-btn yz-corner" title="Resmi göster" aria-label="Resmi göster" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg></button>
               <div class="yz-toolbar" role="toolbar" aria-label="Yapboz araçları">
+                <button id="yapboz-preview" type="button" class="yz-btn" title="Resmi göster" aria-label="Resmi göster" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg></button>
                 <button id="yapboz-single" type="button" class="yz-btn yz-mode" title="Grup taşınıyor (Shift: tek parça)" aria-label="Grup taşınıyor (Shift: tek parça)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="yz-ic-group"><path d="M3 5h6.5v2.2a1.6 1.6 0 1 1 0 3V12H3zM12.5 5H19v7h-6.5V9.8a1.6 1.6 0 1 0 0-3zM3 13.5h6.5v2.3a1.6 1.6 0 1 0 0 3V20H3zM12.5 13.5H19V20h-6.5"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="yz-ic-one" style="display:none"><path d="M6 7h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H6v-4a2 2 0 1 0 0-4z"/></svg></button>
                 <button id="yapboz-fit" type="button" class="yz-btn" title="Sığdır" aria-label="Sığdır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
                 <button id="yapboz-zoom-in" type="button" class="yz-btn" title="Yakınlaştır" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg></button>
@@ -1568,7 +1572,7 @@
             <ol id="oner-steps" class="oner-steps"></ol>
             <form id="oner-form" class="oner-form" novalidate>
               <div id="oner-step" class="oner-step"></div>
-              <p id="oner-error" class="error small" hidden></p>
+              <p id="oner-error" role="alert" class="error small" hidden></p>
               <div class="oner-nav">
                 <button type="button" id="oner-prev" class="ghost">Geri</button>
                 <button type="button" id="oner-clear" class="ghost sm danger">Taslağı temizle</button>
@@ -1610,7 +1614,7 @@
 
           <!-- Tavus kuşu: yakında (Space'e art arda basarak koşulan yarış) -->
           <div id="game-peacock" class="peacock" hidden>
-            <div class="peacock-soon">🦚</div>
+            <div class="peacock-soon" aria-hidden="true"></div>
             <p><b>Tavus kuşu</b> yakında burada.</p>
             <p class="muted small">Space'e art arda basarak koşacağın, kimin parmağının daha hızlı olduğunu gösteren bir yarış.</p>
           </div>
@@ -1882,7 +1886,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=sosyal1"></script>
+  <script src="/app.js?v=atolye1"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1903,7 +1907,7 @@
   <script src="/kodadi.js?v=sosyal1"></script>
   <script src="/yapboz-core.js?v=5"></script>
   <script src="/art/yapboz/index.js?v=4"></script>
-  <script src="/yapboz.js?v=6"></script>
+  <script src="/yapboz.js?v=atolye1"></script>
   <script src="/besharf-words.js?v=1"></script>
   <script src="/besharf.js?v=zeka1"></script>
   <script src="/kart-fx.js?v=iskambil1"></script>
