@@ -1662,7 +1662,7 @@ const TIER_COLORS = ['#ff7f7f', '#ffbf7f', '#ffdf7f', '#bfff7f', '#7fbfff', '#a7
 const CARD_IMAGE_SIDE = 320;
 let tierLists = [];
 let openListId = null;
-let selectedCard = null;  // telefonda: dokunulan kart, sonra dokunulan satıra gider
+let selectedCard = null;  // dokunarak veya klavyeyle seçilen kart
 let drag = null;          // sürüklenen kart
 let tierRenderPending = false;
 
@@ -1792,6 +1792,7 @@ function tierCard(card) {
   const el = document.createElement('div');
   el.className = 'tier-card' + (card.image ? ' has-img' : '') + (selectedCard === card.id ? ' selected' : '');
   el.dataset.card = card.id;
+  el.style.setProperty('--tile', TIER_COLORS[card.id % TIER_COLORS.length]);
   el.title = `${card.text || 'Resim'} · ${card.by} ekledi`;
   if (card.image) {
     const img = document.createElement('img');
@@ -1807,6 +1808,21 @@ function tierCard(card) {
     el.append(text);
   }
   if (!isMine(openList())) return el; // başkasının listesi: sadece izlenir
+  // Kartı seçmek ve silmek iki ayrı eylem. İşaretçiyle seçim, sürüklemenin sonunda yapılır.
+  const pick = document.createElement('button');
+  pick.type = 'button';
+  pick.className = 'tier-select';
+  if (card.text) pick.translate = false;
+  pick.setAttribute('aria-describedby', 'tier-keys');
+  pick.setAttribute('aria-label', card.text || 'Resim');
+  pick.setAttribute('aria-pressed', String(selectedCard === card.id));
+  pick.onclick = (e) => {
+    if (e.detail !== 0) return;
+    selectedCard = selectedCard === card.id ? null : card.id;
+    renderTierLists();
+    if (selectedCard) $('tier-edit').querySelector('.tier-place')?.focus();
+  };
+  el.append(pick);
   const del = document.createElement('button');
   del.className = 'tier-card-del';
   del.title = 'Kartı sil';
@@ -1823,6 +1839,19 @@ function tierCard(card) {
 
 function fillDrop(zone, ids, cards) {
   zone.replaceChildren();
+  if (selectedCard && isMine(openList())) {
+    const place = document.createElement('button');
+    place.type = 'button';
+    place.className = 'tier-place';
+    place.dataset.card = selectedCard;
+    const name = zone.closest('.tier-row')?.querySelector('.tier-name');
+    if (name) {
+      place.translate = false;
+      place.setAttribute('aria-label', name.value);
+    } else place.setAttribute('aria-labelledby', 'tier-pool-head');
+    place.onclick = () => placeTierCard(zone);
+    zone.append(place);
+  }
   for (const id of ids) if (cards.has(id)) zone.append(tierCard(cards.get(id)));
 }
 
@@ -1847,6 +1876,10 @@ function renderTierBoard(list) {
     : `Sahibi: ${list.by}. Sadece izleyebilirsin; kendi sıralamanı yapmak için "Kendine al"a bas.`;
   const cards = new Map(list.cards.map((c) => [c.id, c]));
   const board = $('tier-board');
+  const focused = document.activeElement;
+  const focusCard = focused.classList.contains('tier-select') ? focused.parentElement.dataset.card
+    : focused.classList.contains('tier-place') ? focused.dataset.card : null;
+  if (!cards.has(selectedCard)) selectedCard = null;
   board.replaceChildren();
   list.tiers.forEach((tier, i) => {
     const row = document.createElement('div');
@@ -1860,7 +1893,7 @@ function renderTierBoard(list) {
         <button data-act="remove" class="icon sm ghost" title="Satırı sil (kartlar aşağıya döner)">${icon('x')}</button>
       </div>`;
     const label = row.querySelector('.tier-label');
-    label.style.background = TIER_COLORS[i % TIER_COLORS.length];
+    row.style.setProperty('--tier-color', TIER_COLORS[i % TIER_COLORS.length]);
     const name = row.querySelector('.tier-name');
     name.value = tier.name;
     name.readOnly = !mine;
@@ -1907,6 +1940,7 @@ function renderTierBoard(list) {
   fillDrop($('tier-pool'), list.pool, cards);
   $('tier-pool').classList.toggle('empty-pool', !list.pool.length);
   $('tier-add-row').disabled = list.tiers.length >= 12;
+  if (focusCard) $('tier-edit').querySelector(`[data-card="${focusCard}"] .tier-select`)?.focus({ preventScroll: !!selectedCard });
 }
 
 // ---------- Sürükle-bırak ----------
@@ -1982,15 +2016,33 @@ function endCardDrag(e) {
   }
 }
 
+function placeTierCard(zone) {
+  if (!selectedCard || !isMine(openList())) return;
+  const cardId = selectedCard;
+  selectedCard = null;
+  moveCard(cardId, zone);
+}
+
+$('tier-edit').addEventListener('keydown', (e) => {
+  if (!selectedCard || !e.target.matches('.tier-place, .tier-select')) return;
+  if (e.key === 'Escape') {
+    selectedCard = null;
+    renderTierLists();
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    const places = [...$('tier-edit').querySelectorAll('.tier-place')];
+    const current = e.target.closest('.tier-drop').querySelector('.tier-place');
+    const next = places.indexOf(current) + (e.key === 'ArrowUp' ? -1 : 1);
+    places[(next + places.length) % places.length]?.focus();
+  }
+});
+
 // Seçili kart varken bir satıra (ya da aşağıdaki alana) dokunmak kartı oraya taşır.
 $('tier-edit').addEventListener('click', (e) => {
   if (!selectedCard || !isMine(openList()) || e.target.closest('.tier-card, button, input')) return;
   let zone = e.target.closest('.tier-drop, .tier-row');
   if (zone?.classList.contains('tier-row')) zone = zone.querySelector('.tier-drop');
-  if (!zone) return;
-  const cardId = selectedCard;
-  selectedCard = null;
-  moveCard(cardId, zone);
+  if (zone) placeTierCard(zone);
 });
 
 socket.on('tierlists', setTierLists);
@@ -2175,6 +2227,7 @@ function timingRow(name, main, sub, cls) {
   li.append(makeAvatar(name));
   const text = document.createElement('span');
   text.className = 'timing-name';
+  text.translate = false; // Mavi gibi oyuncu adları dil değişince de aynı kalsın.
   text.textContent = name;
   const val = document.createElement('span');
   val.className = `timing-val ${cls || ''}`;
@@ -2211,6 +2264,7 @@ function renderTiming() {
     b.className = 'sm' + (t === timing.target ? ' active' : '');
     b.textContent = t === 'random' ? 'Rastgele' : `${t} sn`;
     b.disabled = Boolean(timingRun);
+    b.setAttribute('aria-pressed', String(t === timing.target));
     b.onclick = () => socket.emit('timing:target', t);
     chips.append(b);
   }
@@ -2242,6 +2296,9 @@ function renderTiming() {
     $('timing-btn').textContent = timingRun ? 'Durdur' : 'Başlat';
     $('timing-btn').classList.toggle('stop', Boolean(timingRun));
   }
+
+  // Sonuç ve süre aşımı mesajları da sabit kadrana sığsın.
+  display.classList.toggle('long', display.textContent.length > 5);
 
   // En iyiler: bu hedefte herkesin en yakın denemesi
   const best = new Map();
@@ -2313,7 +2370,10 @@ function renderRaceBoard() {
   $('race-board').hidden = !race;
   if (!race) return;
   const n = race.targets.length;
-  $('race-title').textContent = race.done ? 'Yarış bitti' : `Yarış · ${n} tur · ${race.by} başlattı`;
+  // Şablonu önce çevir, oyuncunun adını sonra yerleştir.
+  const title = $('race-title');
+  title.translate = false;
+  title.textContent = race.done ? I18N.t('Yarış bitti') : I18N.t(`Yarış · ${n} tur · {1} başlattı`).replace('{1}', () => race.by);
   $('race-end').hidden = race.done || !race.players.includes(myName);
   $('race-close').hidden = !race.done;
 
@@ -2336,6 +2396,8 @@ function renderRaceBoard() {
     list.append(row);
   });
 }
+
+addEventListener('langchange', renderRaceBoard);
 
 // Yarış sürerken ekranı geri sayıma ve tur başlangıcına göre günceller. "???" göründüğü an
 // kendi sayacım başlar; böylece süre, ekranda başladığını gördüğüm andan ölçülür.
@@ -2522,6 +2584,7 @@ function kelimeChip(w, rank) {
   const chip = document.createElement('div');
   chip.className = 'kelime-word';
   chip.dataset.id = w.id;
+  chip.title = `${w.text} · ${w.by}`;
   chip.style.setProperty('--who', kelimeColor(w.by));
   if (w.id === kelimeSelected) chip.classList.add('selected');
   const text = document.createElement('b');
@@ -2577,9 +2640,11 @@ function renderKelime() {
   slot.replaceChildren();
   const shownFound = play ? null : last?.found;
   slot.className = 'kelime-slot' + (shownFound ? ' found' : '');
-  if (!play && last) slot.append(`🎯 ${last.target}`, kelimeSmall(last.found ? `· ${last.found} buldu` : '· bulunamadı'));
-  else if (game.target) slot.append(`🎯 ${game.target}`, kelimeSmall('· sadece sen görüyorsun'));
-  else slot.append('🎯 ???');
+  const word = document.createElement('strong');
+  word.textContent = !play && last ? last.target : game.target || '???';
+  slot.append(word);
+  if (!play && last) slot.append(kelimeSmall(last.found ? `· ${last.found} buldu` : '· bulunamadı'));
+  else if (game.target) slot.append(kelimeSmall('· sadece sen görüyorsun'));
 
   renderKelimeTurn();
   $('kelime-guess').hidden = !play || narrator || !me;
@@ -2634,7 +2699,7 @@ function renderKelimeLobby() {
     chip.style.setProperty('--who', p.color);
     const total = game.totals.find((t) => t.name === p.name);
     const role = p.name === game.narrator ? 'anlatıcı' : game.narrated.includes(p.name) ? 'anlattı' : 'bilen';
-    chip.append(document.createElement('i'), p.name, kelimeSmall([role, total && `${total.points} puan`].filter(Boolean).join(' · ')));
+    chip.append(document.createElement('i'), Object.assign(document.createElement('span'), { textContent: p.name, translate: false }), kelimeSmall([role, total && `${total.points} puan`].filter(Boolean).join(' · ')));
     list.append(chip);
   }
 
@@ -2671,6 +2736,7 @@ function renderKelimeTurn() {
     if (narrator) chip.classList.add('grab');
     const secs = document.createElement('span');
     secs.className = 'secs kelime-secs';
+    secs.setAttribute('aria-live', 'off'); // Yeni kelimeyi duyur, sayacı her güncellemede okutma.
     secs.dataset.until = w.until;
     row.append(chip, secs);
     box.append(row);
@@ -2695,7 +2761,7 @@ function kelimeTick() {
     cd.replaceChildren();
     if (toStart > KELIME.countdown) {
       const say = (t) => Object.assign(document.createElement('small'), { textContent: t });
-      if (game.target) cd.append(say('Kelimen'), Object.assign(document.createElement('b'), { textContent: game.target }));
+      if (game.target) cd.append(say('Kelimen'), Object.assign(document.createElement('b'), { textContent: game.target, translate: false }));
       else cd.append(say(`${game.narrator} kelimesine bakıyor…`));
     } else cd.append(String(Math.ceil(toStart / 1000)));
   }
@@ -3154,12 +3220,15 @@ function sayiDigitsEl(text, marks, tags, gi) {
   const wrap = document.createElement('span');
   wrap.className = 'sayi-num';
   [...text].forEach((d, pos) => {
-    const s = document.createElement('span');
+    const s = document.createElement(tags ? 'button' : 'span');
     s.textContent = d;
     const tag = tags?.[`${gi}:${pos}`];
     s.className = [marks?.[d] && `mark-${marks[d]}`, tag && `tag-${tag}`].filter(Boolean).join(' ');
     if (tags) {
+      s.type = 'button';
       s.classList.add('tappable');
+      s.setAttribute('aria-pressed', String(Boolean(tag)));
+      if (tag) s.setAttribute('aria-label', d + (tag === 's' ? ' ✗' : ' ◯'));
       s.onclick = () => sayiEdit((notes) => {
         const key = `${gi}:${pos}`;
         const next = SAYI_TAGS[(SAYI_TAGS.indexOf(notes.tags[key] || '') + 1) % SAYI_TAGS.length];
@@ -3173,6 +3242,8 @@ function sayiDigitsEl(text, marks, tags, gi) {
 }
 
 function sayiListRows(list, guesses, marks, tags) {
+  // Basamağı işaretleyince aynı düğmede kal; bir sonraki basamağa Tab ile geçilebilsin.
+  const focus = list.contains(document.activeElement) ? [...list.querySelectorAll('.tappable')].indexOf(document.activeElement) : -1;
   list.replaceChildren(...guesses.map((g, i) => {
     const li = document.createElement('li');
     li.className = 'sayi-row' + (g.plus === sayi.digits ? ' found' : '');
@@ -3182,6 +3253,7 @@ function sayiListRows(list, guesses, marks, tags) {
     li.append(left, Object.assign(document.createElement('strong'), { className: 'sayi-info', textContent: sayiInfo(g) }));
     return li;
   }));
+  if (focus >= 0) list.querySelectorAll('.tappable')[focus]?.focus({ preventScroll: true });
   if (!guesses.length) list.append(Object.assign(document.createElement('li'), { className: 'muted small sayi-empty', textContent: 'Henüz tahmin yok.' }));
 }
 
@@ -3250,6 +3322,7 @@ $('sayi-guess').onsubmit = (e) => {
 document.addEventListener('keydown', (e) => {
   if ($('games').hidden || $('game-sayi').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  if (e.key === 'Enter' && e.target.closest?.('button, a, summary, [role="button"]')) return;
   const input = !$('sayi-secret').hidden ? $('sayi-secret-input') : !$('sayi-guess').hidden && !$('sayi-play').hidden ? $('sayi-guess-input') : null;
   if (!input || !(/^\d$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter')) return;
   e.preventDefault();
@@ -4485,16 +4558,19 @@ function onerField(f) {
   if (f.type === 'choice') {
     const chips = document.createElement('div');
     chips.className = 'oner-chips';
+    label.id = id;
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-labelledby', id);
     for (const opt of f.options) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = opt;
       b.dataset.value = opt;
-      b.className = onerDraft[f.key] === opt ? 'active' : '';
+      b.setAttribute('aria-pressed', String(onerDraft[f.key] === opt));
       b.onclick = () => {
         onerDraft[f.key] = onerDraft[f.key] === opt ? '' : opt; // seçiliye tekrar basınca kalkar
         saveOnerDraft();
-        for (const x of chips.children) x.classList.toggle('active', onerDraft[f.key] === x.dataset.value);
+        for (const x of chips.children) x.setAttribute('aria-pressed', String(onerDraft[f.key] === x.dataset.value));
       };
       chips.append(b);
     }
@@ -4504,6 +4580,7 @@ function onerField(f) {
   const input = document.createElement(f.type === 'textarea' ? 'textarea' : 'input');
   input.id = id;
   input.maxLength = f.max;
+  input.required = !!f.required;
   input.placeholder = f.placeholder || '';
   input.value = onerDraft[f.key] || '';
   input.autocomplete = 'off';
@@ -4515,6 +4592,7 @@ function onerField(f) {
   };
   input.oninput = () => {
     onerDraft[f.key] = input.value;
+    input.removeAttribute('aria-invalid');
     wrap.classList.remove('invalid');
     count();
     saveOnerDraft();
@@ -4534,6 +4612,7 @@ function renderOnerSteps() {
     b.type = 'button';
     b.innerHTML = `<b>${i + 1}</b><span></span>`;
     b.querySelector('span').textContent = step.title;
+    if (i === onerStep) b.setAttribute('aria-current', 'step');
     // İleri atlarken araya giren adımların zorunlu alanları da dolu olmalı.
     b.onclick = () => {
       if (i > onerStep && !onerValid(onerStep, i)) return;
@@ -4600,7 +4679,11 @@ function onerValid(from, to = from + 1) {
     const missing = onerFields(ONER_STEPS[i]).filter((f) => f.required && !onerDraft[f.key]?.trim());
     if (!missing.length) continue;
     if (i !== onerStep) onerGo(i);
-    for (const f of missing) document.querySelector(`.oner-field[data-key="${f.key}"]`)?.classList.add('invalid');
+    for (const f of missing) {
+      const field = document.querySelector(`.oner-field[data-key="${f.key}"]`);
+      field?.classList.add('invalid');
+      field?.querySelector('input, textarea')?.setAttribute('aria-invalid', 'true');
+    }
     $('oner-error').textContent = `Şunları doldurman gerekiyor: ${missing.map((f) => f.label).join(', ')}`;
     $('oner-error').hidden = false;
     document.querySelector('.oner-field.invalid input, .oner-field.invalid textarea')?.focus();
@@ -4613,7 +4696,8 @@ function onerGo(i) {
   onerStep = i;
   saveOnerDraft();
   renderOner();
-  $('oner-steps').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('oner-steps').scrollIntoView({ block: 'nearest', behavior: reduced ? 'instant' : 'smooth' });
 }
 
 $('oner-prev').onclick = () => onerGo(Math.max(0, onerStep - 1));
@@ -8578,7 +8662,11 @@ function gameEntry(tab, cls) {
   b.type = 'button';
   b.className = cls + (lobbyOpen(tab) ? ' lobby-open' : '');
   b.title = lobbyOpen(tab) ? `${tab.name}: lobi açık` : tab.name;
-  b.onclick = () => tab.btn.click();
+  b.onclick = () => {
+    tab.btn.click();
+    // Aşağıdaki kartlardan girildiğinde oyunun başlığı ve ilk kontrolleri de görünsün.
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   return b;
 }
 
@@ -8614,7 +8702,7 @@ function renderGameSwitch() {
   for (const t of tabs) if (t !== current && lobbyOpen(t) && !others.includes(t)) others.unshift(t);
   $('game-recent').replaceChildren(...(current ? others.slice(0, 3) : []).map((t) => {
     const b = gameEntry(t, 'game-chip');
-    b.append(gameIcon(t.key, 'game-chip-icon'), t.name);
+    b.append(gameIcon(t.key, 'game-chip-icon'), Object.assign(document.createElement('span'), { className: 'game-chip-name', textContent: t.name }));
     return b;
   }));
   recentFade();

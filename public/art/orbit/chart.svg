@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520">
+  <defs>
+    <radialGradient id="nebula">
+      <stop stop-color="#314880" stop-opacity=".62"/>
+      <stop offset=".64" stop-color="#2d3780" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#3d51a1" stop-opacity="0"/>
+    </radialGradient>
+    <path id="cross" d="M0-7Q0-1 6 0Q0 1 0 7Q0 1-6 0Q0-1 0-7Z"/>
+    <g id="marker">
+      <path d="M-12-208H12L0-202Z"/>
+      <path d="M-3-184H3V-175H-3Z" fill="#aacbff" opacity=".56"/>
+      <circle cy="-106" r="3"/>
+    </g>
+  </defs>
+  <g transform="translate(320 260)">
+    <ellipse rx="319" ry="245" fill="url(#nebula)"/>
+    <g fill="none" stroke="#95c3ff">
+      <g transform="rotate(-24)">
+        <ellipse rx="302" ry="136" opacity=".24" stroke-dasharray="84 18 5 12 130 22"/>
+        <ellipse rx="311" ry="144" opacity=".18" stroke-width="2" stroke-dasharray="1.5 7"/>
+        <circle cx="-250" cy="76" r="5" opacity=".72"/>
+        <circle cx="234" cy="-86" r="4" opacity=".65"/>
+      </g>
+      <g transform="scale(1 .79)">
+        <circle r="202" stroke-width="1.5" opacity=".19" stroke-dasharray="107 51.65"/>
+        <circle r="180" opacity=".23" stroke-width="7" stroke-dasharray="1 8.42"/>
+        <circle r="168" opacity=".18"/>
+        <circle r="106" stroke-width="1.5" opacity=".28" stroke-dasharray="30 53.25"/>
+        <path d="M-234 0H234M0-228V228" stroke-dasharray="1.5 8" opacity=".29"/>
+        <g fill="#87b0ff" stroke="none" opacity=".65">
+          <use href="#marker"/><use href="#marker" transform="rotate(90)"/>
+          <use href="#marker" transform="rotate(180)"/><use href="#marker" transform="rotate(270)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g fill="#aecfff">
+    <use href="#cross" x="500" y="50"/><use href="#cross" x="132" y="459"/>
+    <use href="#cross" x="327" y="44"/><use href="#cross" x="93" y="274"/>
+    <path d="M121 363L78 434 30 410 56 373ZM462 24L501 49 564 53 600 92 557 139 564 53" stroke="#86beff" fill="none" opacity=".3"/>
+    <circle cx="121" cy="363" r="2.5"/><circle cx="78" cy="434" r="3"/><circle cx="30" cy="410" r="1.9"/>
+    <circle cx="56" cy="373" r="2"/><circle cx="462" cy="24" r="2.5"/><circle cx="564" cy="53" r="3"/>
+    <circle cx="600" cy="92" r="2.6"/><circle cx="557" cy="139" r="2"/>
+  </g>
+</svg>

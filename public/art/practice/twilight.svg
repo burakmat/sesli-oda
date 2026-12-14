@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 290" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#101a39"/><stop offset=".33" stop-color="#29396a"/><stop offset=".56" stop-color="#936693"/>
+      <stop offset=".76" stop-color="#fc9874"/><stop offset="1" stop-color="#ffc076"/>
+    </linearGradient>
+    <linearGradient id="mountain" x2=".2" y2="1">
+      <stop stop-color="#65466f"/><stop offset="1" stop-color="#30315a"/>
+    </linearGradient>
+    <linearGradient id="mist" x2=".15" y2="1"><stop stop-color="#183a54"/><stop offset="1" stop-color="#135e65"/></linearGradient>
+    <linearGradient id="tail"><stop stop-color="#ffe5b5" stop-opacity="0"/><stop offset="1" stop-color="#ffe5b5"/></linearGradient>
+    <path id="fir" d="M0 0l-4 16 2-1-6 11 4-1-7 12 5-2-10 17 13-4v9h6v-9l13 4-10-17 5 2-7-12 4 1-6-11 2 1Z"/>
+    <g id="grove">
+      <use href="#fir" transform="translate(-3 0) scale(1.25)"/><use href="#fir" x="12" y="9"/>
+      <use href="#fir" transform="translate(27 26) scale(.8)"/><use href="#fir" x="41" y="17"/>
+      <use href="#fir" transform="translate(52 23) scale(.82)"/><use href="#fir" transform="translate(66 25) scale(.7)"/>
+      <use href="#fir" transform="translate(75 34) scale(.62)"/><use href="#fir" x="87" y="13"/>
+      <use href="#fir" transform="translate(102 22) scale(.75)"/><use href="#fir" transform="translate(115 30) scale(.6)"/>
+      <use href="#fir" transform="translate(126 33) scale(.43)"/>
+    </g>
+    <path id="star" d="M0-6 1.2-1.5 5 0 1.2 1.5 0 6-1.2 1.5-5 0-1.2-1.5Z" fill="#ffedbb"/>
+    <pattern id="stars" width="220" height="104" patternUnits="userSpaceOnUse">
+      <g fill="#c5e8ff">
+        <circle cx="17" cy="18" r="1.3"/><circle cx="75" cy="55" r="1"/><circle cx="162" cy="68" r="1.4"/>
+        <circle cx="51" cy="82" r="1.2"/><circle cx="114" cy="20" r=".9"/><circle cx="103" cy="96" r="1"/>
+        <circle cx="185" cy="87" r=".8"/><circle cx="150" cy="13" r="1.1"/><circle cx="10" cy="66" r=".7"/>
+        <circle cx="201" cy="41" r="1"/><circle cx="42" cy="54" r=".7"/><circle cx="127" cy="57" r=".9"/>
+      </g>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h620v290H0Z"/>
+  <path fill="url(#stars)" d="M0 0h620v160H0Z"/>
+  <path d="m181 22-76 47 12-5Z" fill="#d9edff" opacity=".6"/>
+  <path d="m464 83 110-49-97 46Z" fill="url(#tail)" transform="rotate(180 519 58.5)"/>
+  <use href="#star" x="107" y="68"/><use href="#star" x="465" y="83"/>
+  <use href="#star" x="64" y="28"/><use href="#star" x="131" y="121"/>
+  <use href="#star" x="528" y="28"/><use href="#star" x="577" y="108"/>
+  <g fill="#ffc9ad" opacity=".5">
+    <path d="m0 121 37 3 12-4 75 15H73l-25-5-48-1ZM78 153h33l34-13 65 5-48 5-21 7H90Z"/>
+    <path d="m620 135-53 6-19-4-69 18 82-8 59-1ZM620 114l-49 11 49-4Z"/>
+  </g>
+  <path d="m0 164 39-35 61 52 36-17 30 7 46 37h196l41-37 31 5 68-49 16 13 16-6 40 39v117H0Z" fill="url(#mountain)"/>
+  <path d="m39 129 61 52-38-17-6-12-11 3-17-7-28 16ZM548 127l-8 21-23 7-37 21Zm16 13 16-6 23 22-24-8-21 7Z" fill="#ffa286"/>
+  <path d="m0 173 42 10 23 17 55-11 45 12 45 19h182l80-11 58-23 38 6 52-21v119H0Z" fill="url(#mist)"/>
+  <g fill="#102941">
+    <use href="#grove" transform="translate(0 171) scale(1.3)"/><use href="#grove" transform="translate(620 166) scale(-1.45 1.5)"/>
+    <path d="m0 230 66 9 80 9 35 20h256l56-19 89-7 38-19v67H0Z"/>
+  </g>
+  <g fill="#0a192c">
+    <use href="#grove" transform="translate(0 195) scale(1.65 1.8)"/><use href="#grove" transform="translate(620 204) scale(-1.6 1.58)"/>
+    <path d="m0 269 189 24h249l182-24v21H0Z"/>
+  </g>
+</svg>

@@ -16,7 +16,7 @@
         <div class="yor-crew" data-side="1"></div>
         <div class="yor-tools">
           <button type="button" class="sayi-info-btn" popovertarget="yorunge-rules-pop" title="Nasıl oynanır" aria-label="Nasıl oynanır">i</button>
-          <button type="button" class="sm ghost" id="yorunge-resign">Çekil</button>
+          <button type="button" class="sm ghost" id="yorunge-resign">Maçtan çekil</button>
         </div>
       </header>
       <div class="yor-table">
@@ -95,9 +95,40 @@
     node.setAttribute('aria-label', label);
     node.title = label;
     node.onclick = action;
-    node.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action(); } };
+    node.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (e.repeat) return;
+      action();
+      if (node.classList.contains('yor-piece')) focusChoice(node.dataset.cell);
+    };
     return node;
   }
+
+  // Seçimde DOM yenilenir. Klavyeyle oynarken odağı hedefe, vazgeçince kaynağa taşı.
+  const optionsSelector = '.yor-slot[role=button], .yor-piece.cargo';
+  function focusChoice(key) {
+    const board = $('yorunge-board');
+    const target = selected && (board.querySelector('.yor-slot[role=button]') || board.querySelector('.yor-piece.cargo'));
+    const source = $('yorunge-stock').querySelector(`button[data-kind="${key}"]`) ||
+      board.querySelector(`.yor-piece[role=button][data-cell="${key}"]`);
+    (target || source)?.focus();
+  }
+  $('yorunge-match').addEventListener('keydown', e => {
+    if (!selected || !e.target.closest('.yor-stage, #yorunge-stock') || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      const key = selected;
+      choose(key);
+      focusChoice(key);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const choices = [...$('yorunge-board').querySelectorAll(optionsSelector)];
+      if (!choices.length) return;
+      e.preventDefault();
+      const next = choices.indexOf(e.target) + (e.key === 'ArrowUp' ? -1 : 1);
+      choices[(next + choices.length) % choices.length].focus();
+    }
+  });
 
   function localLobby() {
     if (!local) return false;
@@ -215,7 +246,9 @@
     node.replaceChildren();
     node.dataset.side = side;
     const head = el('div', 'yor-hangar-head');
-    head.append(el('span', 'yor-emblem', EMBLEM[side]), el('strong', '', own ? 'Hangarın' : game.players[side]));
+    const title = el('strong', '', own ? 'Hangarın' : game.players[side]);
+    if (!own && !local) title.translate = false;
+    head.append(el('span', 'yor-emblem', EMBLEM[side]), title);
     node.append(head);
     const list = el('div', 'yor-hangar-list');
     for (const [kind, [label, rule]] of Object.entries(ships)) {
@@ -230,7 +263,13 @@
       if (own) {
         row.type = 'button';
         row.setAttribute('aria-pressed', String(selected === kind));
-        row.onclick = () => { info = kind; if (canPlace) choose(kind); else { selected = null; cargo = ''; render(); } };
+        row.dataset.kind = kind;
+        row.onclick = e => {
+          info = kind;
+          if (canPlace) choose(kind);
+          else { selected = null; cargo = ''; render(); }
+          if (e.detail === 0) focusChoice(kind);
+        };
       }
       list.append(row);
     }
@@ -260,10 +299,19 @@
       const meter = el('span', 'yor-meter');
       meter.title = siege[s] == null ? 'Komuta gemisi henüz hangarda' : `Komuta gemisinin ${siege[s]}/6 yanı dolu`;
       for (let i = 0; i < 6; i++) meter.append(el('i', i < (siege[s] || 0) ? 'on' : ''));
-      text.append(el('strong', '', game.players[s]), el('small', '', siege[s] == null ? 'Komuta hangarda' : `Kuşatma ${siege[s]}/6`), meter);
+      const name = el('strong', '', game.players[s]);
+      if (!local) name.translate = false;
+      text.append(name, el('small', '', siege[s] == null ? 'Komuta hangarda' : `Kuşatma ${siege[s]}/6`), meter);
       crew.replaceChildren(el('span', 'yor-emblem', EMBLEM[s]), text);
     }
-    $('yorunge-status').textContent = game.done ? 'Maç bitti' : mine ? (local ? `Sıra ${game.players[side]} tarafında` : 'Hamle sırası sende') : `Hamle bekleniyor · ${game.players[game.turn]}`;
+    const status = $('yorunge-status');
+    if (game.done) status.textContent = 'Maç bitti';
+    else if (mine) status.textContent = local ? `Sıra ${game.players[side]} tarafında` : 'Hamle sırası sende';
+    else {
+      const waiting = el('span', '', game.players[game.turn]);
+      if (!local) waiting.translate = false;
+      status.replaceChildren('Hamle bekleniyor', ' · ', waiting);
+    }
     $('yorunge-match').classList.toggle('mine', mine);
     $('yorunge-resign').hidden = side < 0 || game.done;
     const result = $('yorunge-result');
@@ -313,6 +361,7 @@
           piece.classList.toggle('selected', selected === cell);
           piece.classList.toggle('cargo', loadable);
           piece.classList.toggle('picked', cargo === cell);
+          if (movable || loadable) piece.setAttribute('aria-pressed', String(selected === cell || cargo === cell));
           piece.classList.toggle('last', game.last?.to === cell);
           piece.classList.toggle('locked', mine && game.locked === cell && s.side === side);
           const contents = stack.map(x => `${game.players[x.side]} · ${ships[x.kind][0]}`).join(' / ');
@@ -342,6 +391,7 @@
       const slot = el('div', 'yor-slot' + (level ? ' climb' : ''));
       slot.style.transform = at(cell, level, 2);
       slot.append(el('i'));
+      slot.setAttribute('aria-description', cell);
       pressable(slot, level ? 'Üstüne çık' : 'Hamle hedefi', () => send(move));
       origin.append(slot);
     }

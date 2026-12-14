@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 144">
+  <defs>
+    <linearGradient id="warm" x2=".31" y2="1">
+      <stop stop-color="#ffb340"/><stop offset=".55" stop-color="#ff6653"/><stop offset="1" stop-color="#ca3961"/>
+    </linearGradient>
+    <linearGradient id="cold" x2="0" y2="1">
+      <stop stop-color="#77fcff"/><stop offset=".53" stop-color="#249ce6"/><stop offset="1" stop-color="#4352b9"/>
+    </linearGradient>
+    <radialGradient id="haze"><stop stop-color="#5b548e"/><stop offset="1" stop-color="#5b548e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="160" cy="75" rx="160" ry="75" fill="url(#haze)"/>
+  <g fill="#ffde7f">
+    <path d="m70 12 2 9 10 2-10 2-2 10-2-10-9-2 9-2zm191 72 2 8 8 2-8 2-2 9-2-9-9-2 9-2zM155 7l1 6 6 1-6 1-1 6-1-6-6-1 6-1z"/>
+    <circle cx="44" cy="64" r="3"/><circle cx="272" cy="52" r="2"/><circle cx="136" cy="122" r="2.5"/>
+  </g>
+  <g fill="#a4fcf4"><path d="m234 15 2 6 7 2-7 2-2 8-2-8-7-2 7-2zm-171 78 1 5 6 1-6 1-1 6-1-6-6-1 6-1z"/>
+    <circle cx="106" cy="9" r="2"/><circle cx="292" cy="81" r="1.8"/><circle cx="197" cy="134" r="2"/></g>
+  <g transform="rotate(-10 131 67)" stroke-linejoin="round">
+    <path d="M88 95Q75 93 75 77V45q0-18 18-18h62q20 0 20 18v32q0 18-20 18h-41l-24 17 4-17Z" fill="#161837" stroke="#161837" stroke-width="9"/>
+    <path d="M88 91Q75 89 75 73V41q0-18 18-18h62q20 0 20 18v32q0 18-20 18h-41l-24 17 4-17Z" fill="url(#warm)" stroke="#ffc768" stroke-width="3"/>
+    <path d="M82 46q0-16 13-16h15" fill="none" stroke="#fffacc" stroke-width="4" stroke-linecap="round"/>
+    <path d="M130 82q-36-6-15-38-2 10 6 11-4-13 12-24-2 10 8 22l3-10q16 32-14 39" fill="#ffe792"/>
+    <path d="M128 82q-14-6-1-18l5-8q0 9 5 12 5 10-9 14" fill="#fffef1"/>
+  </g>
+  <g transform="rotate(9 205 82)" stroke-linejoin="round">
+    <path d="M158 106q-13-2-13-18V58q0-16 16-16h66q19 0 19 16v30q0 18-17 18h-1l5 18-29-18Z" fill="#161837" stroke="#161837" stroke-width="9"/>
+    <path d="M158 102q-13-2-13-18V54q0-16 16-16h66q19 0 19 16v30q0 18-17 18h-1l5 18-29-18Z" fill="url(#cold)" stroke="#93fcff" stroke-width="3"/>
+    <g fill="none" stroke-linecap="round" stroke="#ecfffb" stroke-width="4">
+      <path d="M153 55q0-10 12-10h5M195 48v44m-6-41 6 5 6-5m-12 38 6-5 6 5"/>
+      <path transform="rotate(60 195 70)" d="M195 48v44m-6-41 6 5 6-5m-12 38 6-5 6 5"/>
+      <path transform="rotate(-60 195 70)" d="M195 48v44m-6-41 6 5 6-5m-12 38 6-5 6 5"/>
+    </g>
+  </g>
+</svg>

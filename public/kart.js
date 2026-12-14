@@ -112,6 +112,7 @@ function kartFelt(g, center, seatFor) {
   if (g.pause) mid.append(kartPause(g));
   // Deste: yeni kartlar buradan uçar
   const shoe = kartEl('div', 'kart-shoe');
+  shoe.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < 4; i++) shoe.append(KartFx.card(null, 'shoe-card'));
   felt.append(shoe, areas.top, areas.left, mid, areas.right, areas.me);
   return felt;
@@ -410,7 +411,9 @@ function drawKemal(g) {
   const clickable = (from) => (el, c, i) => {
     if (!seated) return;
     el.classList.add('can');
-    if (sel?.from === from && sel.i === i) el.classList.add('picked');
+    const picked = sel?.from === from && sel.i === i;
+    el.classList.toggle('picked', Boolean(picked));
+    el.setAttribute('aria-pressed', String(Boolean(picked)));
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
     el.onclick = () => pick(from, i);
@@ -479,11 +482,15 @@ function renderKart(key) {
   if (holding) $(`${key}-status`).textContent = 'Kartlar dağıtılıyor…';
   KartFx.begin();
   const parts = KART_DRAW[key](g);
-  // Sabit yükseklik: masa ve düğme çubuğu hep aynı boyda; kayıt ve sonuç masanın içinde açılır kutu olarak durur
+  // Sonuç ve günlük, kartların yerini değiştirmeden masa üstünde durur.
   const felt = parts[0];
   felt.append(kartLog(g));
   if (g.done) felt.append(kartResult(key, g));
+  // Kemal'de seçim ve işaret bildirimleri tüm masayı yeniler. Klavyeyle seçilen yuvayı kaybetme.
+  const focus = key === 'kemal' && box.contains(document.activeElement) && document.activeElement.matches('.kc.can:focus-visible')
+    ? [...box.querySelectorAll('.kc.can')].indexOf(document.activeElement) : -1;
   box.replaceChildren(...parts);
+  if (focus >= 0) box.querySelectorAll('.kc.can')[focus]?.focus({ preventScroll: true });
   kartDrawn[key] = g.id;
   if (fresh) box.hidden = false; // ölçüm için görünür olmalı
   // Dağıtım hızı sunucudaki bekleme ile aynı: en çok 130 ms arayla, toplam en çok 4,2 sn

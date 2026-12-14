@@ -60,11 +60,11 @@ const BLOK = {
 };
 
 const OKUMA_EXERCISES = [
-  { key: 'yatay', title: 'Göz açısı (yatay)', icon: '↔️', desc: 'Noktanın sağında ve solunda bir an beliren rakamları gör. Doğru bildikçe rakamlar açılır.' },
-  { key: 'kademeli', title: 'Kademeli blok görme', icon: '👀', desc: 'Sağda ve solda iki sayı bloğu: başını oynatmadan önce soldakini, sonra sağdakini bir bakışta gör.' },
-  { key: 'dikey', title: 'Göz açısı (dikey)', icon: '↕️', desc: 'Noktanın üstünde ve altında bir an beliren rakamları gör; rakamlar dört yöne açılır.' },
-  { key: 'takisto', title: 'Takistoskop', icon: '⚡', desc: 'Bir anlık gördüğün kelimeyi yaz. Seviye arttıkça süre kısalır.' },
-  { key: 'tablo', title: 'Sayı tablosu', icon: '🎯', desc: "1'den başlayıp sırayla bütün sayılara bas. Gözün ortada kalsın, kenarları görmeye çalış." },
+  { key: 'yatay', title: 'Göz açısı (yatay)', desc: 'Noktanın sağında ve solunda bir an beliren rakamları gör. Doğru bildikçe rakamlar açılır.' },
+  { key: 'kademeli', title: 'Kademeli blok görme', desc: 'Sağda ve solda iki sayı bloğu: başını oynatmadan önce soldakini, sonra sağdakini bir bakışta gör.' },
+  { key: 'dikey', title: 'Göz açısı (dikey)', desc: 'Noktanın üstünde ve altında bir an beliren rakamları gör; rakamlar dört yöne açılır.' },
+  { key: 'takisto', title: 'Takistoskop', desc: 'Bir anlık gördüğün kelimeyi yaz. Seviye arttıkça süre kısalır.' },
+  { key: 'tablo', title: 'Sayı tablosu', desc: "1'den başlayıp sırayla bütün sayılara bas. Gözün ortada kalsın, kenarları görmeye çalış." },
 ];
 
 // Seviye -> gösterim süresi (ms)
@@ -94,10 +94,21 @@ let okumaEx = null;     // açık alıştırma anahtarı
 let okumaStop = () => {}; // açık alıştırmanın zamanlayıcılarını durdurur
 
 function okumaOpen(key) {
+  const prev = okumaEx;
   okumaStop();
   okumaStop = () => {};
   okumaEx = key;
   renderOkuma();
+  // Alıştırmayı açan tuşa veya geri düğmesine klavyeyle de ulaşılabilsin.
+  if (key) $('okuma-ex').querySelector('.okuma-head button')?.focus();
+  else $('okuma-menu').querySelector(`[data-ex="${prev}"]`)?.focus();
+}
+
+function okumaIcon(key) {
+  const art = okEl('span', 'okuma-card-icon');
+  art.dataset.ex = key;
+  art.setAttribute('aria-hidden', 'true');
+  return art;
 }
 
 function renderOkuma() {
@@ -110,7 +121,8 @@ function renderOkuma() {
     okumaStop();
     menu.replaceChildren(...OKUMA_EXERCISES.map((e) => {
       const b = okBtn('', 'okuma-card', () => okumaOpen(e.key));
-      b.append(okEl('span', 'okuma-card-icon', e.icon), okEl('strong', '', e.title), okEl('small', '', e.desc));
+      b.dataset.ex = e.key;
+      b.append(okumaIcon(e.key), okEl('strong', '', e.title), okEl('small', '', e.desc));
       const best = okumaBestText(e.key);
       if (best) b.append(okEl('span', 'okuma-card-best', best));
       return b;
@@ -121,7 +133,7 @@ function renderOkuma() {
   const head = okEl('div', 'okuma-head');
   const back = okBtn('Alıştırmalar', 'sm ghost', () => okumaOpen(null));
   back.insertAdjacentHTML('afterbegin', icon('back'));
-  head.append(back, okEl('strong', 'okuma-title', `${def.icon} ${def.title}`));
+  head.append(back, okumaIcon(def.key), okEl('strong', 'okuma-title', def.title));
   const body = okEl('div', 'okuma-body');
   ex.replaceChildren(head, okEl('p', 'muted small okuma-desc', def.desc), body);
   if (BLOK[okumaEx]) blokView(body, okumaEx);
@@ -156,6 +168,7 @@ function blokView(body, key) {
   const stage = okEl('div', `blok-stage ${key}`);
   const form = okEl('form', 'okuma-answer');
   const input = Object.assign(okEl('input'), { inputMode: 'numeric', autocomplete: 'off', placeholder: key === 'kademeli' ? 'Önce sol, sonra sağ' : 'Gördüğün rakamlar', enterKeyHint: 'send' });
+  input.setAttribute('aria-label', input.placeholder);
   const send = okBtn('Gönder', 'primary');
   send.type = 'submit';
   form.append(input, send);
@@ -284,6 +297,7 @@ function takistoView(body) {
   stage.append(word);
   const form = okEl('form', 'okuma-answer');
   const input = Object.assign(okEl('input'), { placeholder: 'Gördüğünü yaz, Enter', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+  input.setAttribute('aria-label', input.placeholder);
   form.append(input, okBtn('Gönder', 'primary'));
   form.querySelector('button').type = 'submit';
   const info = okEl('p', 'muted small okuma-info');
@@ -418,10 +432,13 @@ function tabloView(body) {
     grid.classList.toggle('idle', !live);
     grid.replaceChildren(...nums.map((v) => {
       const b = okBtn(String(v), 'tablo-cell');
+      b.disabled = !live;
+      if (live) b.setAttribute('aria-pressed', 'false');
       b.onclick = () => {
         if (!st.running) return;
         if (v === st.next) {
           b.classList.add('done');
+          b.setAttribute('aria-pressed', 'true');
           st.next++;
           if (st.next > total) finish();
         } else {
@@ -441,6 +458,7 @@ function tabloView(body) {
     startBtn.hidden = true;
     drawOpts();
     drawGrid(true);
+    grid.firstElementChild.focus({ preventScroll: true });
     st.timers.push(setInterval(() => {
       info.textContent = `Sıradaki: ${st.next} · ${fmt(performance.now() - st.start)} sn`;
     }, 100));

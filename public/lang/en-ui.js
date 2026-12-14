@@ -545,6 +545,7 @@ I18N.add({
   "Kart adı (resim isteğe bağlı)": "Card name (image optional)",
   "Kart ekle": "Add card",
   "Kartları sürükleyip bir satıra bırak. Telefonda karta dokun, sonra satıra dokun. Satırın renkli kutusuna tıklayıp adını değiştirebilirsin.": "Drag cards onto a row. On a phone, tap a card, then tap a row. Click a row's colored box to rename it.",
+  "Klavyede Enter ile kartı seç, ↑ ve ↓ ile satırı bul, Enter ile bırak. Esc ile vazgeçebilirsin.": "Press Enter to pick up a card, ↑ and ↓ to choose a row, then Enter to place it. Press Esc to cancel.",
   "Açık olan tier list silindi.": "The open tier list was deleted.",
   "Senin kopyan · {0} oluşturmuştu": "Your copy · created by {0}",
   "Senin listen": "Your list",

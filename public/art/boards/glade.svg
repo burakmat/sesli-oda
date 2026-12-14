@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 536" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0d2532"/><stop offset=".3" stop-color="#246266"/><stop offset=".55" stop-color="#81c59a"/><stop offset=".7" stop-color="#12454c"/>
+    </linearGradient>
+    <linearGradient id="floor" x2="0" y2="1">
+      <stop stop-color="#184842"/><stop offset=".36" stop-color="#0b242e"/><stop offset="1" stop-color="#071921"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffd572" stop-opacity=".6"/><stop offset="1" stop-color="#ffad31" stop-opacity="0"/></radialGradient>
+    <path id="pine" d="M0 0l-6 21 3-1-8 15 6-2-10 17 7-2-11 17 9-2-15 21 22-6v13h6V79l23 6-14-22 7 2-12-19 8 3L5 32l6 2-8-15 3 2Z"/>
+    <g id="ridge">
+      <use href="#pine" transform="translate(-8 87) scale(2)"/><use href="#pine" x="40" y="160"/>
+      <use href="#pine" transform="translate(62 116) scale(1.5)"/><use href="#pine" x="89" y="178"/>
+      <use href="#pine" transform="translate(119 139) scale(1.8)"/><use href="#pine" x="147" y="201"/>
+      <use href="#pine" transform="translate(182 166) scale(1.4)"/><use href="#pine" x="206" y="214"/>
+      <path d="M0 220l210 59v57H0Z"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 0Q3-21 29-18Q22 1 0 0" fill="#2c8566"/>
+      <path d="M0 0l29-18Q22 1 0 0" fill="#155b52"/>
+    </g>
+    <g id="sprig">
+      <path d="M0 0Q22-31 63-30" fill="none" stroke="#236a52" stroke-width="3"/>
+      <use href="#leaf" transform="translate(8 -10) rotate(-47)"/><use href="#leaf" transform="translate(9 -11) rotate(54)"/>
+      <use href="#leaf" transform="translate(29 -24) rotate(-23) scale(.8)"/><use href="#leaf" transform="translate(32 -24) rotate(60) scale(.8)"/>
+      <use href="#leaf" transform="translate(51 -29) rotate(22) scale(.8)"/>
+    </g>
+    <g id="tree" fill="#0c2a34">
+      <path d="M0 0h43l-3 51 48-14 36-37h30l-46 44 72-13 28-31h21l-39 42-80 20-61 27-7 68-16 36 13 97 37 52H0Z"/>
+      <path d="M12 246l-4-49 16-45 7-58-3 59-14 46ZM45 66l68-20-48 19-23 15Z" fill="#124048"/>
+      <use href="#sprig" transform="translate(24 154) rotate(-7)"/><use href="#sprig" transform="translate(190 23) scale(-1.2 1.2) rotate(54)"/>
+      <use href="#sprig" transform="translate(73 69) rotate(92) scale(.75)"/><use href="#sprig" transform="translate(15 51) rotate(25) scale(1.4)"/>
+      <use href="#sprig" transform="translate(168 17) rotate(0) scale(-1 1)"/>
+    </g>
+    <g id="light">
+      <circle r="32" fill="url(#glow)"/>
+      <path d="M-10-9 0-17 10-9 6-7 5 7 8 10H-8L-5 7-6-7Z" fill="#2b3034"/>
+      <path d="M-5-7H5L4 6H-4Z" fill="#ffac47"/><path d="M-2 4V-4L1-6 2 4Z" fill="#fffab2"/>
+      <path d="M-8-9H8M0 10v5" stroke="#ffd171" stroke-width="2"/>
+    </g>
+    <g id="spark">
+      <circle r="10" fill="url(#glow)"/><path d="M0-5 1-1 4 0 1 1 0 5-1 1-4 0-1-1Z" fill="#fff7b4"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h680v536H0Z"/>
+  <path d="M42 310 158 0h100L66 310Zm155 0L352 0h32L215 310Zm238 0L593 0h48L451 310Z" fill="#cfffa8" opacity=".06"/>
+  <use href="#ridge" fill="#285e5c" opacity=".65"/><use href="#ridge" fill="#285e5c" opacity=".6" transform="translate(680 -28) scale(-1 1)"/>
+  <g fill="#17454b">
+    <use href="#ridge" transform="translate(-34 -3) scale(1.1 1.24)"/><use href="#ridge" transform="translate(716 44) scale(-1.2 1.1)"/>
+  </g>
+  <use href="#tree"/><use href="#tree" transform="translate(680 0) scale(-1 1.2)"/>
+  <path d="M56 59v84m568-65v85m-92-123v58" fill="none" stroke="#0e2b33" stroke-width="2"/>
+  <use href="#light" x="56" y="155"/><use href="#light" x="624" y="176"/><use href="#light" transform="translate(532 106) scale(.75)"/>
+  <path d="M0 239l46 30 68 15 54 30 70 1 100 31 175-62 68-4 35-25 64-12v293H0Z" fill="url(#floor)"/>
+  <path d="M0 277l32 4 62 44 55-3 56 37H0Zm680-12-39 11-32 41-51-4-41 33 163 11Z" fill="#0b252d"/>
+  <use href="#sprig" transform="translate(-13 308) scale(1.5) rotate(-10)"/><use href="#sprig" transform="translate(29 306) rotate(18)"/>
+  <use href="#sprig" transform="translate(687 314) scale(-1.5 1.5) rotate(-19)"/><use href="#sprig" transform="translate(655 308) scale(-1 1) rotate(12)"/>
+  <g fill="#ffdf89">
+    <circle cx="78" cy="235" r="2"/><circle cx="55" cy="186" r="1.5"/><circle cx="159" cy="131" r="1.8"/>
+    <circle cx="142" cy="240" r="1.2"/><circle cx="89" cy="296" r="1.5"/><circle cx="117" cy="101" r="1.3"/>
+    <circle cx="646" cy="168" r="2"/><circle cx="607" cy="254" r="1.6"/><circle cx="524" cy="184" r="1.4"/>
+    <circle cx="609" cy="322" r="2"/><circle cx="578" cy="89" r="1.4"/><circle cx="540" cy="241" r="2"/>
+  </g>
+  <use href="#spark" x="128" y="192"/><use href="#spark" x="159" y="80"/><use href="#spark" x="57" y="258"/>
+  <use href="#spark" x="158" y="303"/><use href="#spark" x="612" y="230"/><use href="#spark" x="552" y="297"/>
+  <use href="#spark" x="626" y="115"/><use href="#spark" x="510" y="160"/>
+</svg>

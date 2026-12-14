@@ -77,27 +77,37 @@
   }
 
   // ---------- Yeni yapboz ----------
-  function renderNew() {
-    const grid = $('yapboz-presets');
-    grid.replaceChildren();
+  function buildPresets(grid) {
     for (const a of ART) {
       const b = el('button', 'yz-preset');
       b.type = 'button';
-      b.classList.toggle('active', pick === a.key);
+      b.dataset.art = a.key;
       const img = el('img');
       img.src = `/art/yapboz/${a.thumb}`;
       img.alt = '';
       img.loading = 'lazy';
       b.append(img, el('span', 'small', a.name));
       b.title = a.name;
-      b.onclick = () => { pick = a.key; upload = null; renderNew(); };
+      b.onclick = () => {
+        if (upload?.url) URL.revokeObjectURL(upload.url);
+        pick = a.key;
+        upload = null;
+        renderNew();
+      };
       grid.append(b);
     }
+  }
+
+  function renderNew() {
+    // Seçim değişince odağı ve yüklenmiş resimleri koru.
+    const grid = $('yapboz-presets');
+    if (!grid.childElementCount) buildPresets(grid);
+    for (const b of grid.children) b.setAttribute('aria-pressed', String(pick === b.dataset.art));
     const up = $('yapboz-upload-prev');
     up.hidden = !upload;
     if (upload) up.src = upload.url;
     $('yapboz-upload-label').textContent = upload ? 'Başka resim seç' : 'Resim yükle';
-    for (const b of document.querySelectorAll('#yapboz-levels button')) b.classList.toggle('active', b.dataset.level === level);
+    for (const b of document.querySelectorAll('#yapboz-levels button')) b.setAttribute('aria-pressed', String(b.dataset.level === level));
     $('yapboz-create').disabled = !pick && !upload;
   }
 
@@ -143,6 +153,7 @@
     btn.disabled = false;
     if (!res || res.error) return toast(res?.error || 'Yapboz açılamadı.');
     $('yapboz-new').hidden = true;
+    $('yapboz-new-btn').setAttribute('aria-expanded', 'false');
     $('yapboz-name').value = '';
     if (upload?.url) URL.revokeObjectURL(upload.url);
     upload = null;
@@ -155,6 +166,8 @@
   let canvas = null;
   let ctx = null;
   let image = null;      // yüklenmiş resim
+  let fitted = true;
+  let fitScale = 1;
   let pieces = [];       // i -> { cv, ox, oy, path }  (ox, oy: parça canvas'ının parça kutusuna göre konumu)
   let order = [];        // çizim sırası (parça numaraları; sondaki en üstte)
   let zTop = new Map();  // grup -> son dokunma sırası
@@ -314,13 +327,30 @@
 
   // ---------- Çizim ----------
   function fit() {
+    fitted = true;
+    frameView();
+  }
+
+  function frameView() {
     if (!canvas || !cur) return;
+    // Sığdırırken parçalar araç çubuğunun ve geniş ekranda açık olan resmin altında kalmasın.
     const b = Y.bounds(cur.w, cur.h);
-    const cw = canvas.clientWidth;
-    const ch = canvas.clientHeight;
-    view.scale = Math.min(cw / (b.x1 - b.x0), ch / (b.y1 - b.y0));
-    view.x = b.x0 - (cw / view.scale - (b.x1 - b.x0)) / 2;
-    view.y = b.y0 - (ch / view.scale - (b.y1 - b.y0)) / 2;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const preview = $('yapboz-preview-box');
+    const toolbar = $('yapboz-play').querySelector('.yz-toolbar').getBoundingClientRect();
+    const who = $('yapboz-who').getBoundingClientRect();
+    const side = toolbar.height > toolbar.width;
+    const left = side ? who.right : w > 720 && !preview.hidden ? preview.getBoundingClientRect().right : 0;
+    const right = side ? toolbar.left : w;
+    const top = side ? 0 : Math.min(h * 0.27, w > 960 ? $('yapboz-back').getBoundingClientRect().bottom : who.bottom);
+    const bottom = side ? h : Math.max(h * 0.72, toolbar.top);
+    fitScale = Math.min((right - left) / (b.x1 - b.x0), (bottom - top) / (b.y1 - b.y0)) * 0.96;
+    if (!fitted) return;
+    view.scale = fitScale;
+    view.x = (b.x0 + b.x1) / 2 - (right + left) / (2 * fitScale);
+    view.y = (b.y0 + b.y1) / 2 - (bottom + top) / (2 * fitScale);
     dirty = true;
   }
 
@@ -354,14 +384,19 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(view.scale * dpr, 0, 0, view.scale * dpr, -view.x * view.scale * dpr, -view.y * view.scale * dpr);
     // çerçeve (zemine göre açık ya da koyu), istenirse içinde silik resim
-    ctx.fillStyle = dark ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.035)';
+    ctx.fillStyle = dark ? '#122031' : '#f5ebd8';
     ctx.fillRect(0, 0, cur.w, cur.h);
     if (ghost && image) {
       ctx.globalAlpha = 0.22;
       ctx.drawImage(image, 0, 0, cur.w, cur.h);
       ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.14)';
+    // İki çizginin arası yakınlaştırmadan bağımsız, parça koordinatları değişmez.
+    const inset = 4 / view.scale;
+    ctx.strokeStyle = dark ? '#0c182a' : '#c5af92';
+    ctx.lineWidth = inset * 1.5;
+    ctx.strokeRect(-inset, -inset, cur.w + 2 * inset, cur.h + 2 * inset);
+    ctx.strokeStyle = dark ? '#81a3a9' : '#9d8467';
     ctx.lineWidth = 1.5 / view.scale;
     ctx.strokeRect(0, 0, cur.w, cur.h);
     if (pieces.length) {
@@ -536,6 +571,7 @@
       return redraw();
     }
     if (pan) {
+      fitted = false;
       view.x -= (e.clientX - pan.x) / view.scale;
       view.y -= (e.clientY - pan.y) / view.scale;
       pan = { x: e.clientX, y: e.clientY };
@@ -581,13 +617,13 @@
   }
 
   function zoomAt(pt, k) {
+    fitted = false;
     const r = canvas.getBoundingClientRect();
     const sx = pt.x - r.left;
     const sy = pt.y - r.top;
     const wx = sx / view.scale + view.x;
     const wy = sy / view.scale + view.y;
-    const b = Y.bounds(cur.w, cur.h);
-    const min = Math.min(canvas.clientWidth / (b.x1 - b.x0), canvas.clientHeight / (b.y1 - b.y0)) * 0.6;
+    const min = fitScale * 0.6;
     // En fazla, resmin bir pikseli ekranda ~1,6 cihaz pikseline gelene kadar yakınlaşılır (daha ötesi bulanıklaşır).
     const max = Math.max(1, (1.6 * res) / (window.devicePixelRatio || 1));
     view.scale = Math.max(min, Math.min(max, view.scale * k));
@@ -611,7 +647,20 @@
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
-    new ResizeObserver(() => redraw()).observe(canvas);
+    let width = canvas.clientWidth;
+    let height = canvas.clientHeight;
+    new ResizeObserver(() => {
+      if (!cur || !canvas.clientWidth || !canvas.clientHeight) return;
+      // Yön değişince sığdırılmış görünümü yenile, yakınlaştırmada aynı noktayı ortada tut.
+      frameView();
+      if (!fitted && !pointers.size) {
+        view.x += (width - canvas.clientWidth) / (2 * view.scale);
+        view.y += (height - canvas.clientHeight) / (2 * view.scale);
+      }
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      redraw();
+    }).observe(canvas);
   }
 
   // ---------- Açma, kapama ----------
@@ -717,6 +766,7 @@
     $('yapboz-preview-box').hidden = !showPreview;
     $('yapboz-preview').setAttribute('aria-pressed', String(showPreview));
     $('yapboz-ghost').setAttribute('aria-pressed', String(ghost));
+    $('yapboz-contrast').setAttribute('aria-pressed', String(dark));
     const sb = $('yapboz-single');
     sb.setAttribute('aria-pressed', String(single));
     sb.title = single ? 'Tek parça taşınıyor (Shift: grup)' : 'Grup taşınıyor (Shift: tek parça)';
@@ -844,6 +894,7 @@
   $('yapboz-new-btn').onclick = () => {
     const box = $('yapboz-new');
     box.hidden = !box.hidden;
+    $('yapboz-new-btn').setAttribute('aria-expanded', String(!box.hidden));
     if (!box.hidden) renderNew();
   };
   $('yapboz-file').onchange = onFile;
@@ -858,6 +909,7 @@
     showPreview = !showPreview;
     localStorage.setItem('yz-card', showPreview ? '1' : '0');
     applyLook();
+    if (canvas.clientWidth > 720) { frameView(); redraw(); }
   };
   $('yapboz-contrast').onclick = () => {
     dark = !dark;

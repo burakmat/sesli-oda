@@ -83,9 +83,9 @@ function kodadiChip(name) {
   const chip = document.createElement('span');
   chip.className = 'ka-chip' + (name === myName ? ' me' : '');
   chip.append(makeAvatar(name), Object.assign(document.createElement('span'), {
-    className: 'ka-chip-name',
-    textContent: kodadiShown(name) + (name === myName ? ' (sen)' : ''),
+    className: 'ka-chip-name', translate: false, textContent: kodadiShown(name),
   }));
+  if (name === myName) chip.append(' (sen)');
   return chip;
 }
 
@@ -219,6 +219,7 @@ function renderKodadiHud(game) {
       if (info.spymaster) {
         const sp = document.createElement('span');
         sp.className = 'ka-member spy' + (info.spymaster === myName ? ' me' : '');
+        sp.translate = false;
         sp.innerHTML = `${icon('key')}<span></span>`;
         sp.querySelector('span').textContent = kodadiShown(info.spymaster);
         roster.append(sp);
@@ -230,7 +231,7 @@ function renderKodadiHud(game) {
       for (const op of info.operatives) {
         roster.append(Object.assign(document.createElement('span'), {
           className: 'ka-member' + (op === myName ? ' me' : ''),
-          textContent: kodadiShown(op),
+          textContent: kodadiShown(op), translate: false,
         }));
       }
       if (!game.done && !mySeat) {
@@ -285,6 +286,7 @@ function renderKodadiBanner(game) {
         value: prevVal,
       });
 
+      input.setAttribute('aria-label', input.placeholder);
       const nums = document.createElement('div');
       nums.className = 'ka-count-pick';
       nums.setAttribute('role', 'group');
@@ -292,8 +294,12 @@ function renderKodadiBanner(game) {
       for (const n of KODADI_COUNTS) {
         const b = lobbyButton(kodadiCountLabel(n), 'sm ka-count-btn' + (n === kodadiCount ? ' active' : ''), () => {
           kodadiCount = n;
-          for (const ch of nums.children) ch.classList.toggle('active', ch === b);
+          for (const ch of nums.children) {
+            ch.classList.toggle('active', ch === b);
+            ch.setAttribute('aria-pressed', String(ch === b));
+          }
         });
+        b.setAttribute('aria-pressed', String(n === kodadiCount));
         nums.append(b);
       }
 
@@ -348,7 +354,7 @@ function renderKodadiBanner(game) {
   const pill = document.createElement('div');
   pill.className = 'ka-clue-pill';
   pill.append(
-    Object.assign(document.createElement('span'), { className: 'ka-clue-word', textContent: game.clue?.word || '' }),
+    Object.assign(document.createElement('span'), { className: 'ka-clue-word', translate: false, textContent: game.clue?.word || '' }),
     Object.assign(document.createElement('span'), { className: 'ka-clue-num', textContent: kodadiCountLabel(game.clue?.count ?? 0) }),
   );
   const sub = document.createElement('span');
@@ -410,6 +416,7 @@ function kodadiEnsureCards(board, game) {
     const wordEl = document.createElement('span');
     wordEl.className = 'ka-word';
     wordEl.textContent = c.word;
+    wordEl.translate = false;
     plate.append(wordEl);
 
     const foot = document.createElement('div');
@@ -446,8 +453,10 @@ function kodadiEnsureCards(board, game) {
     const backWord = document.createElement('span');
     backWord.className = 'ka-back-word';
     backWord.textContent = c.word;
+    backWord.translate = false;
     const backBy = document.createElement('span');
     backBy.className = 'ka-back-by';
+    backBy.translate = false;
     backFoot.append(backWord, backBy);
     back.append(backTop, backEmblem, backFoot);
 
@@ -462,6 +471,7 @@ function kodadiEnsureCards(board, game) {
       socket.emit('kodadi:mark', { index: idx });
     };
     card.onkeydown = (e) => {
+      if (e.target !== card) return; // İçteki Aç düğmesi kendi klavye eylemini alır.
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         card.click();
@@ -499,18 +509,21 @@ function renderKodadiBoard(game) {
     if (canGuess && !c.revealed) {
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
+      card.setAttribute('aria-pressed', String(markedByMe));
       card.setAttribute('aria-label', `${c.word} — işaretle`);
     } else {
       card.removeAttribute('tabindex');
       card.removeAttribute('role');
+      card.removeAttribute('aria-pressed');
       card.removeAttribute('aria-label');
     }
 
     const front = card.querySelector('.ka-front');
+    front.setAttribute('aria-hidden', String(c.revealed));
     const marksWrap = front.querySelector('.ka-marks');
     marksWrap.replaceChildren(...c.marks.map((m) => Object.assign(document.createElement('span'), {
       className: 'ka-mark' + (m === myName ? ' me' : ''),
-      textContent: kodadiShown(m),
+      textContent: kodadiShown(m), translate: false, title: kodadiShown(m),
     })));
 
     const dot = front.querySelector('.ka-role-dot');
@@ -519,6 +532,7 @@ function renderKodadiBoard(game) {
       dot.className = `ka-role-dot ${c.role}`;
       dot.textContent = kodadiRoleBadge(c.role);
       dot.title = kodadiRoleName(c.role);
+      dot.setAttribute('aria-label', dot.title);
     } else {
       dot.hidden = true;
     }
@@ -526,8 +540,10 @@ function renderKodadiBoard(game) {
     const openBtn = front.querySelector('.ka-open-btn');
     openBtn.hidden = !(canGuess && !c.revealed);
     openBtn.title = `"${c.word}" kartını aç`;
+    openBtn.setAttribute('aria-label', openBtn.title);
 
     const back = card.querySelector('.ka-back');
+    back.setAttribute('aria-hidden', String(!c.revealed));
     const seal = back.querySelector('.ka-back-seal');
     const chk = back.querySelector('.ka-back-check');
     const byEl = back.querySelector('.ka-back-by');
@@ -548,7 +564,10 @@ function renderKodadiKeycard(game, isSpy) {
   const stand = $('kodadi-keycard');
   const show = (isSpy || game.done) && game.phase !== 'setup';
   stand.hidden = !show;
-  if (!show) return;
+  if (!show) {
+    stand.replaceChildren();
+    return;
+  }
 
   stand.className = `ka-keycard starter-${game.starter}`;
   const title = document.createElement('div');

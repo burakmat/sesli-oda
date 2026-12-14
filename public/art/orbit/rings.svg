@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 278">
+  <defs>
+    <radialGradient id="haze">
+      <stop offset=".44" stop-color="#548cff" stop-opacity=".51"/><stop offset="1" stop-color="#4c4aec" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sea" cx=".67" cy=".72" r=".79">
+      <stop stop-color="#101530"/><stop offset=".51" stop-color="#1d2161"/><stop offset=".75" stop-color="#344bae"/>
+      <stop offset=".95" stop-color="#4dc1ff"/><stop offset="1" stop-color="#b8fbff"/>
+    </radialGradient>
+    <linearGradient id="ice" x2="1" y2="0">
+      <stop stop-color="#4772d4"/><stop offset=".13" stop-color="#98dbff"/><stop offset=".4" stop-color="#5e82de"/>
+      <stop offset=".69" stop-color="#7260bc"/><stop offset="1" stop-color="#3261ab"/>
+    </linearGradient>
+    <clipPath id="planet"><circle r="93"/></clipPath>
+    <g id="belt" fill="none" stroke="url(#ice)">
+      <ellipse rx="159" ry="30" opacity=".28" stroke-width="18"/>
+      <ellipse rx="152" ry="28" opacity=".68" stroke-width="6"/>
+      <ellipse rx="176" ry="35" stroke-width="3"/>
+      <ellipse rx="191" ry="39" stroke-width="1.5" opacity=".58"/>
+    </g>
+    <clipPath id="front"><path d="M-210 0H210V55H-210Z"/></clipPath>
+  </defs>
+  <circle cx="357" cy="212" r="210" fill="url(#haze)"/>
+  <path d="M143 291Q167 92 456 61" fill="none" stroke="#6aa5d6" stroke-width="1.2" opacity=".36" stroke-dasharray="5 9"/>
+  <g transform="translate(357 212) rotate(-22)">
+    <use href="#belt"/>
+    <circle r="93" fill="url(#sea)"/>
+    <g clip-path="url(#planet)">
+      <path d="M-89-60Q-31-30 28-36L60-31Q-10-17-95-46M-103-27Q-1 6 68-16Q-18 15-103-15M-103 1Q-24 32 92 5L80 18Q-25 44-103 16" fill="#70d1ff" opacity=".15"/>
+      <path d="M-76-58Q-12-21 94-55M-107-23Q-33 12 114-21" fill="none" stroke="#ccf6ff" stroke-width="2" opacity=".24"/>
+      <ellipse rx="154" ry="43" fill="none" stroke="#081431" stroke-width="10" opacity=".47"/>
+    </g>
+    <path d="M-86 36A93 93 0 0 1 12-92" fill="none" stroke="#92f1ff" stroke-width="3"/>
+    <g clip-path="url(#front)"><use href="#belt"/></g>
+    <path d="M-159 0Q-157 23-78 26" fill="none" stroke="#b6eaff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g fill="#98e3ff">
+    <path d="M239 120Q240 134 249 135Q240 136 239 150Q238 136 229 135Q238 134 239 120"/>
+    <circle cx="186" cy="180" r="3"/><circle cx="180" cy="223" r="1.5"/><circle cx="402" cy="52" r="2"/>
+    <circle cx="303" cy="86" r="1.4"/><circle cx="234" cy="161" r="1.7"/>
+  </g>
+  <path d="M101 274L213 174 187 201Z" fill="#8fb5ff" opacity=".38"/>
+</svg>

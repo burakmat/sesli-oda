@@ -179,6 +179,8 @@ function renderXox() {
     hole.setAttribute('aria-label', label);
     hole.onclick = () => xoxClick(i);
     hole.onkeydown = (e) => {
+      // Seçili taşın içindeki ok düğmesinde Enter ve boşluğu tarayıcı işler.
+      if (e.target !== hole) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         xoxClick(i);
@@ -225,8 +227,10 @@ $('xox-close').onclick = () => socket.emit('xox:close');
 $('xox-again').onclick = () => socket.emit('xox:again');
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && xoxPick != null && !$('game-xox').hidden) {
+    const cell = xoxPick;
     xoxPick = null;
     renderXox();
+    $('xox-board').children[cell]?.focus({ preventScroll: true });
   }
 });
 

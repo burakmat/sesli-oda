@@ -67,9 +67,9 @@ function renderDaktiloScores() {
     li.className = 'dk-row' + (name === myName ? ' me' : '') + (game.winners?.includes(name) ? ' won' : '') + (game.gone.includes(name) ? ' gone' : '');
     const bar = Object.assign(document.createElement('span'), { className: 'dk-bar' });
     bar.style.width = `${(s.correct / most) * 100}%`;
-    li.append(makeAvatar(name), Object.assign(document.createElement('span'), { className: 'dk-name', textContent: name + (game.winners?.includes(name) ? ' 🏆' : '') }),
+    li.append(makeAvatar(name), Object.assign(document.createElement('span'), { className: 'dk-name', translate: false, textContent: name + (game.winners?.includes(name) ? ' 🏆' : '') }),
       Object.assign(document.createElement('span'), { className: 'dk-track' }),
-      Object.assign(document.createElement('strong'), { className: 'dk-wpm', textContent: `${live(s)}` }),
+      Object.assign(document.createElement('strong'), { className: 'dk-wpm', textContent: `${live(s)} kelime/dk` }),
       Object.assign(document.createElement('span'), { className: 'muted small dk-sub', textContent: `${s.correct} doğru${s.wrong ? ` · ${s.wrong} yanlış` : ''}` }));
     li.querySelector('.dk-track').append(bar);
     return li;
@@ -94,7 +94,7 @@ function renderDaktiloBoard() {
     const li = document.createElement('li');
     if (r.name === myName) li.className = 'me';
     li.append(rankCell(i), makeAvatar(r.name),
-      Object.assign(document.createElement('span'), { className: 'timing-name', textContent: r.name }),
+      Object.assign(document.createElement('span'), { className: 'timing-name', translate: false, textContent: r.name }),
       Object.assign(document.createElement('span'), { className: 'timing-val', textContent: `${r.wpm} kelime/dk` }),
       Object.assign(document.createElement('span'), { className: 'muted small', textContent: r.wrong ? `${r.wrong} yanlış` : 'hatasız' }));
     return li;

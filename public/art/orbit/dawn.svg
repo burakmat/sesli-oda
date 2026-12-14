@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 384 292">
+  <defs>
+    <radialGradient id="light">
+      <stop offset=".42" stop-color="#e55a60" stop-opacity=".55"/><stop offset=".68" stop-color="#ff664c" stop-opacity=".13"/><stop offset="1" stop-color="#ef61bc" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="atmosphere" cx=".27" cy=".16" r=".91">
+      <stop stop-color="#100f2f"/><stop offset=".48" stop-color="#281642"/><stop offset=".68" stop-color="#572258"/>
+      <stop offset=".83" stop-color="#ad3e58"/><stop offset=".94" stop-color="#ff884e"/><stop offset="1" stop-color="#ffdc93"/>
+    </radialGradient>
+    <radialGradient id="shadow" cx=".23" cy=".21" r=".8">
+      <stop stop-color="#090e27"/><stop offset=".72" stop-color="#100e30" stop-opacity=".65"/><stop offset="1" stop-color="#20143c" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="ball"><circle cx="54" cy="35" r="115"/></clipPath>
+    <path id="spark" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z" fill="#ffe9c4"/>
+  </defs>
+  <circle cx="91" cy="77" r="210" fill="url(#light)"/>
+  <g fill="none" stroke="#fc9a75" stroke-width="1.4">
+    <circle cx="54" cy="35" r="123" opacity=".24"/>
+    <circle cx="54" cy="35" r="177" opacity=".23" stroke-dasharray="4 9"/>
+    <path d="M-3 240Q254 176 311-14" opacity=".32"/>
+  </g>
+  <circle cx="54" cy="35" r="115" fill="url(#atmosphere)"/>
+  <g clip-path="url(#ball)">
+    <g transform="rotate(-28 54 35)">
+      <path d="M-66-37Q32 50 177-38V-22Q50 74-66-18ZM-72 2Q48 96 173-2V44Q130 85 69 80T-67 37Z" fill="#ff7146" opacity=".42"/>
+      <path d="M-68 8Q16 58 93 45Q29 74-68 24ZM-71 48Q39 146 186 51V60Q49 166-71 69Z" fill="#36184b" opacity=".68"/>
+      <path d="M-65 90Q48 183 175 74M-43 58Q45 124 161 63M-39-9Q57 38 143-7" fill="none" stroke="#ffb46c" stroke-width="4" opacity=".61"/>
+      <ellipse cx="88" cy="58" rx="25" ry="9" fill="#d15a51"/><ellipse cx="87" cy="58" rx="19" ry="5" fill="#69234b"/>
+    </g>
+    <circle cx="54" cy="35" r="115" fill="url(#shadow)"/>
+  </g>
+  <path d="M166 59A115 115 0 0 1 11 142" fill="none" stroke="#ffe2a0" stroke-width="3"/>
+  <path d="M141 116A116 116 0 0 1 72 150" fill="none" stroke="#fff3d0" stroke-width="6"/>
+  <g transform="translate(207 123)">
+    <circle r="13" fill="#fca06b"/><circle cx="-2" cy="-2" r="12" fill="#692c52"/><circle cx="-4" cy="-3" r="10" fill="#241b40"/>
+  </g>
+  <use xlink:href="#spark" x="204" y="49"/><use xlink:href="#spark" x="50" y="202"/>
+  <g fill="#ffcea8"><circle cx="254" cy="72" r="2"/><circle cx="155" cy="189" r="1.6"/><circle cx="88" cy="210" r="3"/><circle cx="243" cy="37" r="1.6"/><circle cx="295" cy="54" r="1.2"/></g>
+</svg>

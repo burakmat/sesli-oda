@@ -303,6 +303,8 @@ function renderHedef() {
   $('hedef-target').textContent = game.target;
   const L = hedefLocal;
   const tiles = $('hedef-tiles');
+  // Klavyeyle seçilen kutu yeniden çizilince odak aynı sayıda ya da yeni sonuçta kalsın.
+  const focus = tiles.querySelector(':focus-visible')?.dataset.tile;
   const ids = playing ? L.vals.map((_, k) => k).filter((k) => !L.used[k]) : game.nums.map((_, k) => k);
   const ans = playing ? hedefAnswer() : null;
   tiles.replaceChildren(...ids.map((k) => {
@@ -312,12 +314,19 @@ function renderHedef() {
     b.className = 'hedef-tile' + (k >= game.nums.length ? ' made' : v >= 25 ? ' big' : '') + (L.sel === k ? ' sel' : '')
       + (ans?.id === k ? ' best' : '') + (playing && v === game.target ? ' hit' : '');
     b.textContent = v;
+    b.dataset.tile = k;
+    b.setAttribute('aria-pressed', String(L.sel === k));
     b.disabled = !can;
     b.onclick = () => hedefTile(k);
     return b;
   }));
+  if (focus != null) {
+    const next = tiles.querySelector(`[data-tile="${focus}"]`) || tiles.querySelector('.sel');
+    next?.focus({ preventScroll: true });
+  }
   for (const b of document.querySelectorAll('#hedef-ops [data-op]')) {
     b.classList.toggle('active', L.op === b.dataset.op);
+    b.setAttribute('aria-pressed', String(L.op === b.dataset.op));
     b.disabled = !can;
   }
   $('hedef-ops').hidden = !playing;

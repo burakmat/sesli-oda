@@ -164,6 +164,8 @@ function renderMantikSheet(marks, editable) {
       const mine = tickOf(c, p);
       sel.className = mine == null ? 'empty' : '';
       sel.disabled = !editable;
+      sel.dataset.note = `sheet-${p}-${c}`;
+      sel.setAttribute('aria-label', `${game.cats[0].values[p]} · ${game.cats[c].title}`);
       sel.append(new Option('?', ''));
       game.cats[c].values.forEach((label, v) => {
         const owner = [0, 1, 2, 3].find((q) => q !== p && tickOf(c, q) === v);
@@ -259,6 +261,15 @@ function mantikCell(tag, cls, text) {
   return el;
 }
 
+// Dört işaretin anlamı, hücrede renk veya baş harf tek başına görünse de okunabilsin.
+const MANTIK_LABELS = {
+  tr: { '': 'boş', q: 'belki', v: 'evet', x: 'hayır' },
+  en: { '': 'blank', q: 'maybe', v: 'yes', x: 'no' },
+};
+function mantikLabel(title, mark) {
+  return `${title} · ${MANTIK_LABELS[I18N.lang][mark]}`;
+}
+
 // Izgara: <table>; her alt tablo 4×4, aralarında kalın çizgi.
 function renderMantikGrid(marks, editable, own = marks) {
   const game = mantik;
@@ -307,6 +318,8 @@ function renderMantikGrid(marks, editable, own = marks) {
           b.type = 'button';
           b.dataset.col = String((c - 1) * 4 + cv);
           b.title = `${game.cats[r].values[rv]} – ${game.cats[c].values[cv]}`;
+          b.dataset.note = 'cell-' + mantikKey(r, c, rv, cv);
+          b.setAttribute('aria-label', mantikLabel(b.title, mark));
           b.disabled = !editable;
           if (editable) b.onclick = () => mantikToggle(r, c, rv, cv);
           td.append(b);
@@ -320,7 +333,7 @@ function renderMantikGrid(marks, editable, own = marks) {
   // Üstüne gelinen hücrenin satır ve sütun başlığı (ve o satır/sütun) vurgulanır.
   const heads = [...head2.children];
   const clear = () => table.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
-  table.addEventListener('pointerover', (e) => {
+  const highlight = (e) => {
     clear();
     const cell = e.target.closest('.mantik-cell');
     if (!cell) return;
@@ -330,7 +343,10 @@ function renderMantikGrid(marks, editable, own = marks) {
     tr.querySelectorAll('.mantik-td').forEach((td) => td.classList.add('hl'));
     heads[col]?.classList.add('hl');
     table.querySelectorAll(`.mantik-cell[data-col="${col}"]`).forEach((b) => b.parentElement.classList.add('hl'));
-  });
+  };
+  table.addEventListener('pointerover', highlight);
+  table.addEventListener('focusin', highlight);
+  table.addEventListener('focusout', clear);
   table.addEventListener('pointerleave', clear);
   $('mantik-grid').replaceChildren(table);
   mantikFit();
@@ -484,6 +500,8 @@ function renderMantikHarf(shown, own, editable) {
           const btn = mantikCell('button', `mantik-ini${m ? ` ini-${m}` : ''}${auto ? ' auto' : ''}`, ini[p]);
           btn.type = 'button';
           btn.title = `${game.cats[0].values[p]} · ${game.cats[row].values[r]} · ${game.cats[b].values[c]}`;
+          btn.dataset.note = 'ini-' + key;
+          btn.setAttribute('aria-label', mantikLabel(btn.title, m));
           btn.disabled = !editable;
           if (editable) btn.onclick = () => mantikHarfToggle(b, r, c, p);
           cell.append(btn);
@@ -526,6 +544,8 @@ function renderMantikSolution() {
 
 function renderMantik() {
   const game = mantik;
+  // Not yazarken tablo yeniden kuruluyor. Odağı aynı hücrede tut.
+  const focus = $('mantik-play').querySelector('[data-note]:focus')?.dataset.note;
   renderLobby('mantik');
   window.renderMantikRecords?.(); // public/boards.js
   const playing = mantikPlaying();
@@ -548,7 +568,9 @@ function renderMantik() {
     const f = game.finished[p];
     const li = document.createElement('li');
     li.className = (f ? 'found' : '') + (p === myName ? ' me' : '');
-    li.append(mantikCell('strong', null, p === myName ? 'Sen' : p));
+    const label = mantikCell('strong', null, p === myName ? 'Sen' : p);
+    label.translate = p === myName;
+    li.append(label);
     if (f) li.append(` · ✓ ${fmtTime(f.ms / 1000)} · `, mantikCell('b', null, `${f.points} puan`));
     else li.append(game.done ? ' · çözemedi' : ' · çözüyor');
     if (game.gone?.includes(p)) li.append(' (ayrıldı)');
@@ -557,11 +579,15 @@ function renderMantik() {
 
   const notes = playing ? mantikNotes() : { marks: {}, used: [] };
   const list = $('mantik-clues');
+  $('mantik-used').textContent = `${notes.used.length} / ${game.clues.length}`;
+  $('mantik-used').hidden = !playing;
   list.replaceChildren(...game.clues.map((text, i) => {
     const li = mantikCell('li', notes.used.includes(i) ? 'used' : '');
     const b = mantikCell('button', 'mantik-clue');
     b.type = 'button';
-    b.append(mantikCell('span', 'mantik-clue-no', `${i + 1}.`), mantikCell('span', null, text));
+    b.dataset.note = 'clue-' + i;
+    b.setAttribute('aria-pressed', String(notes.used.includes(i)));
+    b.append(mantikCell('span', 'mantik-clue-no', i + 1), mantikCell('span', null, text));
     b.disabled = !playing;
     if (playing) b.onclick = () => mantikEdit((n) => { n.used = n.used.includes(i) ? n.used.filter((x) => x !== i) : [...n.used, i]; });
     li.append(b);
@@ -573,7 +599,10 @@ function renderMantik() {
   if (playing && !game.done) {
     const view = mantikView();
     const shown = mantikShown(notes.marks);
-    for (const b of document.querySelectorAll('#mantik-view [data-view]')) b.classList.toggle('active', b.dataset.view === view);
+    for (const b of document.querySelectorAll('#mantik-view [data-view]')) {
+      b.classList.toggle('active', b.dataset.view === view);
+      b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    }
     $('mantik-grid-box').classList.toggle('harf', view === 'harf');
     if (view === 'harf') {
       renderMantikHarf(mantikHarfShown(notes.initials), notes.initials, solving);
@@ -590,6 +619,7 @@ function renderMantik() {
     $('mantik-wrong').textContent = wrong ? `Yanlış kontrol: ${wrong} (−${wrong * 150})` : '';
   }
   renderMantikSolution();
+  if (focus) $('mantik-play').querySelector(`[data-note="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
 $('mantik-auto').onchange = (e) => {
