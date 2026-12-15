@@ -1,7 +1,6 @@
 // Uploaded video files: the browser sends the file in chunks over HTTP (Cloudflare accepts at most 100 MB per
 // request), the server writes them into VIDEO_DIR, and the room player plays them like X videos (<video> element).
-// Files are kept until the disk budget (VIDEO_TOTAL_GB) needs room: then the oldest ones no room plays or has queued
-// are removed first. VIDEO_TTL_HOURS (default 0: off) also removes unused files after that many hours.
+// Completed uploads stay until explicitly deleted. Reject new uploads when the quota is full.
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -15,7 +14,6 @@ const TOTAL_BYTES = (Number(process.env.VIDEO_TOTAL_GB) || 10) * 1024 ** 3;
 const MAX_BYTES = Math.min((Number(process.env.VIDEO_MAX_MB) || 4096) * 1024 * 1024, TOTAL_BYTES);
 // The disk is shared with other services: an upload is refused if it would leave less than this free.
 const DISK_RESERVE = (Number(process.env.VIDEO_DISK_RESERVE_GB) || 1) * 1024 ** 3;
-const TTL = (Number(process.env.VIDEO_TTL_HOURS) || 0) * 3600 * 1000; // 0: no time limit
 const CHUNK = 8 * 1024 * 1024;
 const STALE_UPLOAD = 10 * 60 * 1000; // an upload with no chunk for this long is dropped
 const THUMB_MAX_BYTES = 200 * 1024;
@@ -50,13 +48,15 @@ const files = new Map(); // id -> { id, title, size, type, createdAt, thumb, roo
 let onChange = () => {}; // (room) => void: a room's uploaded-video list changed
 let onTranscoded = () => {}; // (id) => void: a video's sources, thumbnail or subtitles changed (background work)
 const uploads = new Map(); // id -> { id, token, owner, size, type, title, received: Set, fd, touched }
-const checking = new Map(); // id -> size: complete uploads being inspected (still on disk as .part)
+// Keep bytes reserved across asynchronous file creation, inspection and metadata writes.
+const reservations = new Map(); // id -> size
+let unindexedBytes = 0;
 let enabled = false;
 
 const filePath = (id, ext) => path.join(DIR, `${id}.${ext}`);
 const usedBytes = () =>
   [...files.values()].reduce((sum, f) => sum + f.size + (f.variants || []).reduce((n, v) => n + (v.size || 0), 0), 0) + [...uploads.values()].reduce((sum, u) => sum + u.size, 0) +
-  [...checking.values()].reduce((sum, n) => sum + n, 0);
+  [...reservations.values()].reduce((sum, n) => sum + n, unindexedBytes);
 const chunkCount = (size) => Math.ceil(size / CHUNK);
 
 async function removeFile(id) {
@@ -408,7 +408,8 @@ async function init() {
   enabled = true;
   for (const name of await fsp.readdir(DIR)) {
     const [id, ext] = name.split('.');
-    if (/part$/.test(ext || '') || !ID_RE.test(id)) {
+    if (!ID_RE.test(id)) continue;
+    if (/part$/.test(ext || '')) {
       await fsp.rm(path.join(DIR, name), { force: true });
       continue;
     }
@@ -433,40 +434,43 @@ async function init() {
       } else delete meta.subs;
       files.set(id, { ...meta, id });
     } catch {
-      await removeFile(id);
+      console.warn('Video bilgisi okunamadı, dosyalar korundu', id);
     }
   }
-  // Leftover .vid/.jpg without metadata
+  // Missing/corrupt metadata must not destroy a completed upload on restart.
+  unindexedBytes = 0;
   for (const name of await fsp.readdir(DIR)) {
     const id = name.split('.')[0];
-    if (!files.has(id)) await fsp.rm(path.join(DIR, name), { force: true });
+    if (!files.has(id)) unindexedBytes += (await fsp.stat(path.join(DIR, name))).size;
   }
   console.log(`Video klasörü: ${DIR} (${files.size} dosya)`);
   for (const id of files.keys()) ensureWork(id);
 }
 
-// inUse: ids that a room still plays or has queued; they are kept past their time.
-async function sweep(inUse) {
+// Only abandoned partial uploads expire.
+async function sweep() {
   const now = Date.now();
-  if (TTL) for (const f of [...files.values()]) if (now - f.createdAt > TTL && !inUse.has(f.id)) await removeFile(f.id);
   for (const u of [...uploads.values()]) if (now - u.touched > STALE_UPLOAD) await abort(u.id);
 }
 
-async function begin({ owner, name, size, type }, inUse) {
+async function begin({ owner, name, size, type }) {
   if (!enabled) return { error: 'Sunucuda video yükleme açık değil.' };
   if (!TYPES[type]) return { error: 'Bu dosya türü desteklenmiyor (mp4, mov, webm, mkv).' };
   if (!Number.isInteger(size) || size <= 0) return { error: 'Dosya okunamadı.' };
   if (size > MAX_BYTES) return { error: `Dosya çok büyük; en fazla ${Math.round(MAX_BYTES / 1024 ** 3 * 10) / 10} GB.` };
   if ([...uploads.values()].some((u) => u.owner === owner)) return { error: 'Önceki yüklemen hâlâ sürüyor.' };
-  // Make room: remove the oldest files nobody is watching.
-  const oldest = [...files.values()].filter((f) => !inUse.has(f.id)).sort((a, b) => a.createdAt - b.createdAt);
-  while (usedBytes() + size > TOTAL_BYTES && oldest.length) await removeFile(oldest.shift().id);
-  if (usedBytes() + size > TOTAL_BYTES) return { error: 'Sunucuda yer kalmadı; biraz sonra tekrar dene.' };
-  try {
-    const st = await fsp.statfs(DIR);
-    if (st.bavail * st.bsize - size < DISK_RESERVE) return { error: 'Sunucuda yer kalmadı; biraz sonra tekrar dene.' };
-  } catch {}
+  if (usedBytes() + size > TOTAL_BYTES) return { error: 'Video kotasında bu dosya için yeterli yer yok. Mevcut videolar korundu.' };
   const id = crypto.randomUUID();
+  reservations.set(id, size);
+  try {
+    if ((await freeBytes()) - size < DISK_RESERVE) return { error: 'Sunucuda yer kalmadı; biraz sonra tekrar dene.' };
+    return await openUpload(id, owner, name, size, type);
+  } finally {
+    reservations.delete(id);
+  }
+}
+
+async function openUpload(id, owner, name, size, type) {
   const token = crypto.randomBytes(24).toString('hex');
   const title = String(name || '').replace(/\.[^.]{1,5}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Video';
   let fd;
@@ -520,12 +524,22 @@ function chunkHandler(req, res) {
 }
 
 // thumb: small JPEG (Buffer) the browser drew from a frame; optional. room/by/byKey: where and by whom it was
-// uploaded (the room keeps a list of its uploads until they expire).
+// uploaded (the room keeps a list of its uploads).
 async function finish({ id, token, owner, thumb, room, by, byKey }) {
   const up = uploads.get(id);
   if (!up || up.token !== token || up.owner !== owner) return { error: 'Yükleme bulunamadı.' };
   if (up.received.size !== chunkCount(up.size)) return { error: 'Dosyanın bir kısmı eksik geldi, tekrar dene.' };
   uploads.delete(id);
+  reservations.set(id, up.size);
+  try {
+    return await saveUpload(up, thumb, room, by, byKey);
+  } finally {
+    reservations.delete(id);
+  }
+}
+
+async function saveUpload(up, thumb, room, by, byKey) {
+  const { id, owner } = up;
   const head = Buffer.alloc(16);
   try {
     await up.fd.read(head, 0, 16, 0);
@@ -540,9 +554,7 @@ async function finish({ id, token, owner, thumb, room, by, byKey }) {
     return { error: 'Bu dosya bir video gibi görünmüyor.' };
   }
   if (SCAN) {
-    checking.set(id, up.size);
     const reason = await videoscan.check(filePath(id, 'part'), kind);
-    checking.delete(id);
     if (reason) {
       console.warn('video reddedildi', id, `owner=${owner}`, `room=${room}`, `by=${by}`, `size=${up.size}`, reason);
       await fsp.rm(filePath(id, 'part'), { force: true });
@@ -561,6 +573,7 @@ async function finish({ id, token, owner, thumb, room, by, byKey }) {
     await fsp.rm(filePath(id, 'part'), { force: true });
     return { error: 'Dosya kaydedilemedi.' };
   }
+  reservations.delete(id);
   files.set(id, meta);
   if (room) onChange(room);
   ensureWork(id);
@@ -631,11 +644,11 @@ function list(room) {
       by: f.by || null,
       size: f.size,
       createdAt: f.createdAt,
-      expiresAt: TTL ? f.createdAt + TTL : null,
+      expiresAt: null, // compatibility with earlier clients
     }));
 }
 
-// The uploader or an admin may delete an upload early; inUse files cannot be deleted.
+// The uploader or an admin may delete an upload; inUse files cannot be deleted.
 async function remove(id, { key, admin }, inUse) {
   const meta = files.get(id);
   if (!meta) return { error: 'Video bulunamadı.' };
