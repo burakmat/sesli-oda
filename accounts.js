@@ -262,7 +262,8 @@ function setup(app, { imageTypes, onProfile, online, onRevoke = () => {} }) {
     res.json(me(a, a.key));
   });
 
-  // Üyeler: sadece yönetici görür. En yeni hesap en üstte.
+  // Üyeler: sadece yönetici görür. Şu an odada olanlar en üstte, sonra son görülmesi en yeni olan;
+  // hiç görülmemişler en altta, kendi aralarında en yeni hesap önce.
   app.get('/admin/members', (req, res) => {
     const a = accountByToken(bearer(req));
     if (!a) return fail(res, 401, 'Oturum kapanmış.');
@@ -278,7 +279,7 @@ function setup(app, { imageTypes, onProfile, online, onRevoke = () => {} }) {
       devices: devices.get(key) || 0,
       online: here.has(m.name),
     }));
-    members.sort((x, y) => y.createdAt - x.createdAt);
+    members.sort((x, y) => (y.online - x.online) || ((y.lastSeen || 0) - (x.lastSeen || 0)) || (y.createdAt - x.createdAt));
     res.json({ members });
   });
 
