@@ -522,12 +522,15 @@ test('serbest: akış — gizli kod yalnız açık ifşayla görünür olur, kap
           islem = 'masayaKoy'; sonuc = S.masayaKoy(st, ad, k, x, z, acik);
           if (!sonuc.error) {
             if (acik) ifsa = 'herkes';
-            else { sayac.kapaliKoy++; for (const a of adlar) assert.ok(!gordu[a].has(sonuc.id), `${a}: kapalı oynanan kart eski görünür kimliği taşıyor ${sonuc.id}`); }
+            else {
+              sayac.kapaliKoy++;
+              assert.equal(st.items.at(-1).id, sonuc.id, 'kapalı oynanan kart son sırada olmalı');
+              for (const a of adlar) assert.equal(S.view(st, a).bilesenler.filter((x) => x.tur !== 'el').at(-1).id, sonuc.id); for (const a of adlar) assert.ok(!gordu[a].has(sonuc.id), `${a}: kapalı oynanan kart eski görünür kimliği taşıyor ${sonuc.id}`); }
           }
           break;
         }
         case 7: { islem = 'ayrildi'; const eldeVar = st.items.some((b) => b.sahip === ad); sonuc = S.ayrildi(st, ad, r); if (eldeVar) sayac.ayrildiEldeKart++; break; }
-        case 8: islem = 'sil'; sonuc = S.sil(st, ad, hepsi()); ifsa = 'herkes'; break;
+        case 8: islem = 'sil'; sonuc = S.sil(st, ad, hepsi()); ifsa = null; break;
         case 9: islem = 'tasi'; sonuc = S.tasi(st, ad, hepsi(), xy()[0], xy()[1]); break;
         default: islem = 'zar'; sonuc = S.ekle(st, ad, { tur: 'zar' }, r); break;
       }
@@ -542,4 +545,29 @@ test('serbest: akış — gizli kod yalnız açık ifşayla görünür olur, kap
     }
   }
   assert.ok(sayac.birlesme > 0 && sayac.ayrildiEldeKart > 0 && sayac.kapaliKoy > 0 && sayac.desteCevir > 0, JSON.stringify(sayac));
+});
+
+test('serbest: I2 konum — kapalı oynanan kart dizide eski yerinde değil, sonda görünür (probe senaryosu)', () => {
+  const st = S.create();
+  const d = yeniDeste(st, 50, 50);
+  S.cevir(st, 'Ali', d);
+  const ids = [];
+  for (let i = 0; i < 4; i++) ids.push(S.cek(st, 'Ali', d, { x: i * 10, z: 0 }).id); // b2..b5 açık kartlar
+  const [b1, b2, b3, b4] = ids;
+  const veli0 = S.view(st, 'Veli').bilesenler.map((b) => b.id);
+  assert.deepEqual(veli0, [d, b1, b2, b3, b4]);
+  S.elineAl(st, 'Ali', b3);
+  const diger = S.cek(st, 'Ali', d, 'el').id;
+  const y1 = S.masayaKoy(st, 'Ali', diger, 70, 0, false).id; // başka kart kapalı oyna
+  const y2 = S.masayaKoy(st, 'Ali', b3, 20, 0, false).id; // b3'ün eski yeri
+  for (const ad of ['Veli', 'Can']) {
+    const sira = S.view(st, ad).bilesenler.map((b) => b.id);
+    assert.deepEqual(sira, [d, b1, b2, b4, y1, y2]); // y2, b3'ün yerinde değil; sonda
+  }
+});
+test('serbest: decode şişirilmiş seq\'i kullanmaz', () => {
+  const st = S.decode({ seq: 9007199254740991, items: [{ id: 'b3', tur: 'pul', renk: 1, x: 0, z: 0 }] });
+  assert.equal(st.seq, 4);
+  assert.equal(S.ekle(st, 'Ali', { tur: 'zar' }).id, 'b4');
+  assert.equal(S.decode({ seq: 5, items: [] }).seq, 5);
 });

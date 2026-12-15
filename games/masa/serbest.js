@@ -67,7 +67,7 @@ function ekle(st, ad, spec, rnd = Math.random) {
 function bilesenGorunum(b, ad) {
   if (b.tur === 'kart') {
     // Başkasının elindeki kartlar tek tek yayınlanmaz (kimlik/sıra izi bırakmasın); view() 'el' özetini ekler.
-    if (b.sahip) return { id: b.id, tur: 'kart', sahip: b.sahip, kod: b.kod };
+    if (b.sahip) return { id: b.id, tur: 'kart', sahip: b.sahip, kod: b.sahip === ad ? b.kod : null };
     return { id: b.id, tur: 'kart', x: b.x, z: b.z, aci: b.aci, acik: b.acik, kod: b.acik ? b.kod : null };
   }
   if (b.tur === 'deste') {
@@ -198,6 +198,9 @@ function masayaKoy(st, ad, id, x, z, acik) {
   b.acik = acik === true;
   b.sahip = null;
   b.id = 'b' + st.seq++; // yeni kimlik: elden çıkan kart, önceki görünür kimliğiyle eşleştirilemesin
+  // Yeni konum: dizideki eski yeri de iz bırakmasın; yeni oynanan her kart gibi sona gider.
+  st.items.splice(st.items.indexOf(b), 1);
+  st.items.push(b);
   return { id: b.id };
 }
 
@@ -288,7 +291,7 @@ function decode(data) {
       st.items.push(b);
     }
     const seq = Array.isArray(data) ? 1 : data.seq;
-    st.seq = Math.max(1, Number.isSafeInteger(seq) ? seq : 1, enBuyuk + 1);
+    st.seq = Math.max(1, Number.isInteger(seq) && seq >= 1 && seq <= 1e9 ? seq : 1, enBuyuk + 1);
   } catch {
     return create();
   }
