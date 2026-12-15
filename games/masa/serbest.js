@@ -66,7 +66,8 @@ function ekle(st, ad, spec, rnd = Math.random) {
 // Bir bileşenin `ad` kişisi için görünümü; gizli bilgi burada elenir.
 function bilesenGorunum(b, ad) {
   if (b.tur === 'kart') {
-    if (b.sahip) return { id: b.id, tur: 'kart', sahip: b.sahip, kod: b.sahip === ad ? b.kod : null };
+    // Başkasının elindeki kartlar tek tek yayınlanmaz (kimlik/sıra izi bırakmasın); view() 'el' özetini ekler.
+    if (b.sahip) return { id: b.id, tur: 'kart', sahip: b.sahip, kod: b.kod };
     return { id: b.id, tur: 'kart', x: b.x, z: b.z, aci: b.aci, acik: b.acik, kod: b.acik ? b.kod : null };
   }
   if (b.tur === 'deste') {
@@ -75,7 +76,16 @@ function bilesenGorunum(b, ad) {
   return { ...b };
 }
 
-const view = (st, ad) => ({ kilit: !!st.kilit, bilesenler: st.items.map((b) => bilesenGorunum(b, ad)) });
+function view(st, ad) {
+  const bilesenler = [];
+  const eller = new Map(); // başkalarının eli: sahip -> kart sayısı
+  for (const b of st.items) {
+    if (b.tur === 'kart' && b.sahip && b.sahip !== ad) eller.set(b.sahip, (eller.get(b.sahip) || 0) + 1);
+    else bilesenler.push(bilesenGorunum(b, ad));
+  }
+  for (const [sahip, adet] of eller) bilesenler.push({ id: 'el:' + sahip, tur: 'el', sahip, adet });
+  return { kilit: !!st.kilit, bilesenler };
+}
 
 
 const bul = (st, id) => st.items.find((b) => b.id === id);
@@ -109,7 +119,8 @@ function birak(st, ad, id, x, z) {
     const m = Math.hypot(d.x - b.x, d.z - b.z);
     if (m <= YAPISMA && m < en) { hedef = d; en = m; }
   }
-  if (!hedef) return {};
+  // Yüzü farklı olan birleşmez: kapalı kart açık destenin üstünde görünür olurdu.
+  if (!hedef || hedef.acik !== b.acik) return {};
   if (b.tur === 'kart') hedef.kartlar.push(b.kod);
   else hedef.kartlar.push(...b.kartlar);
   st.items.splice(st.items.indexOf(b), 1);
@@ -186,7 +197,8 @@ function masayaKoy(st, ad, id, x, z, acik) {
   [b.x, b.z] = yer;
   b.acik = acik === true;
   b.sahip = null;
-  return {};
+  b.id = 'b' + st.seq++; // yeni kimlik: elden çıkan kart, önceki görünür kimliğiyle eşleştirilemesin
+  return { id: b.id };
 }
 
 function zarAt(st, ad, id, rnd = Math.random) {
@@ -211,11 +223,11 @@ function temizle(st) {
 }
 
 // Ayrılanın eli masanın ortasında yeni, kapalı bir desteye toplanır.
-function ayrildi(st, ad) {
+function ayrildi(st, ad, rnd = Math.random) {
   const el = st.items.filter((b) => b.tur === 'kart' && b.sahip === ad);
   if (!el.length) return {};
   st.items = st.items.filter((b) => !el.includes(b));
-  st.items.push({ id: 'b' + st.seq++, tur: 'deste', kartlar: el.map((k) => k.kod), x: 0, z: 0, aci: 0, acik: false });
+  st.items.push({ id: 'b' + st.seq++, tur: 'deste', kartlar: shuffle(el.map((k) => k.kod), rnd), x: 0, z: 0, aci: 0, acik: false });
   return {};
 }
 
@@ -229,7 +241,7 @@ const aciTemiz = (a) => (typeof a === 'number' && Number.isFinite(a) ? a : 0);
 
 // Tek bileşeni doğrular; bozuksa null.
 function bilesenTemiz(b) {
-  if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !/^b\d+$/.test(b.id)) return null;
+  if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !/^b\d{1,9}$/.test(b.id)) return null;
   const yer = kirp(b.x, b.z);
   if (!yer) return null;
   const [x, z] = yer;
