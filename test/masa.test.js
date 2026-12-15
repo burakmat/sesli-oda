@@ -61,8 +61,7 @@ test('masa:ac iki kişiye aynı listeyi, kapalı kartları kod: null ile verir',
   const { ali, veli, a, v } = await ikili();
   assert.deepEqual(a.durum.bilesenler, []);
   assert.deepEqual(a.tutulan, {});
-  const d = ack(veli, 'masa:ac'); // yeniden açmak zararsız
-  await d;
+  assert.deepEqual((await ack(veli, 'masa:ac')).durum, v.durum); // yeniden açmak zararsız
   const e = await ack(ali, 'masa:islem', { tur: 'cek', id: (await ack(ali, 'masa:ekle', { tur: 'deste' })).id, hedef: { x: 10, z: 10 } });
   assert.ok(e.id);
   const A = (await ack(ali, 'masa:ac')).durum;
@@ -70,7 +69,6 @@ test('masa:ac iki kişiye aynı listeyi, kapalı kartları kod: null ile verir',
   assert.deepEqual(A.bilesenler, V.bilesenler);
   assert.equal(bul(A, e.id).kod, null);
   assert.equal(bul(A, e.id).acik, false);
-  assert.ok(v.durum);
 });
 
 test('ekle deste: öteki kişi masa:durum alır, adet 52', async () => {
@@ -139,13 +137,69 @@ test('cek el: çeken kodu görür, öteki null; eli tek bileşen olarak görür'
 });
 
 test('tutarken soketi kapanınca kilit düşer', async () => {
-  const { ali, veli, id } = await ikili();
+  const { ali, veli } = await ikili();
   const z = await ack(ali, 'masa:ekle', { tur: 'zar' });
   await ack(ali, 'masa:tut', { id: z.id });
   const du = next(veli, 'masa:tutuldu');
   await new Promise((r) => { ali.once('disconnect', r); ali.close(); });
   assert.deepEqual(await du, { id: z.id, by: null });
+});
 
+test('eski soketin yerine aynı clientId ile yenisi girince kilit hemen düşer', async () => {
+  const id = await oda();
+  const eski = await client(srv.url, 'Ali');
+  sockets.push(eski);
+  assert.equal((await ack(eski, 'join', { token: eski.token, clientId: 'ali-sabit', room: id })).error, undefined);
+  const veli = await girdi(id, 'Veli');
+  await ack(eski, 'masa:ac');
+  await ack(veli, 'masa:ac');
+  const z = await ack(eski, 'masa:ekle', { tur: 'zar' });
+  await ack(eski, 'masa:tut', { id: z.id });
+  const du = next(veli, 'masa:tutuldu');
+  const yeni = await client(srv.url, 'Ali');
+  sockets.push(yeni);
+  const r = await ack(yeni, 'join', { token: yeni.token, clientId: 'ali-sabit', room: id });
+  assert.equal(r.error, undefined, JSON.stringify(r));
+  assert.deepEqual(await du, { id: z.id, by: null });
+  await ack(yeni, 'masa:ac');
+  assert.deepEqual(await ack(yeni, 'masa:tut', { id: z.id }), {});
+});
+
+test('kilitli masada tutan üyenin bırakması KILITLI hatası alır, parça yerinde kalır', async () => {
+  const id = await oda('Msahip');
+  const uye = await girdi(id, 'Uye');
+  const sahip = await girdi(id, 'Msahip');
+  await ack(uye, 'masa:ac');
+  await ack(sahip, 'masa:ac');
+  const z = await ack(uye, 'masa:ekle', { tur: 'pul', renk: 3, x: 10, z: 10 });
+  assert.deepEqual(await ack(uye, 'masa:tut', { id: z.id }), {});
+  const du = until(sahip, 'masa:tutuldu', (d) => d.by === null);
+  assert.deepEqual(await ack(sahip, 'masa:yonet', { tur: 'kilit', acik: true }), {});
+  assert.deepEqual(await du, { id: z.id, by: null }); // üyenin tutuşu kilitlenirken düştü
+  assert.deepEqual(await ack(uye, 'masa:birak', { id: z.id, x: -40, z: -40 }), { error: KILIT_HATA });
+  uye.emit('masa:tasi', { id: z.id, x: -40, z: -40 });
+  const b = bul((await ack(sahip, 'masa:ac')).durum, z.id);
+  assert.deepEqual([b.x, b.z], [10, 10]);
+});
+
+test('oda değiştiren kişi eski masanın masa:durum\'unu almaz (gerçek sunucu)', async () => {
+  const A = await oda();
+  const B = await oda();
+  const ali = await girdi(A, 'Ali');
+  const veli = await girdi(A, 'Veli');
+  await ack(ali, 'masa:ac');
+  await ack(veli, 'masa:ac');
+  // Aynı hesap başka odaya girince eski soket odadan çıkarılır (yeni soket B'ye girer).
+  const yeni = await client(srv.url, 'Ali');
+  sockets.push(yeni);
+  const kicked = next(ali, 'kicked');
+  assert.equal((await ack(yeni, 'join', { token: yeni.token, clientId: 'ali-b', room: B })).error, undefined);
+  await kicked;
+  const a1 = sessiz(ali, 'masa:durum', 500);
+  const a2 = sessiz(yeni, 'masa:durum', 500);
+  assert.ok((await ack(veli, 'masa:ekle', { tur: 'zar' })).id);
+  await a1;
+  await a2;
 });
 
 test('left(): odadan çıkan soket kanaldan ve kilitlerden düşer, masa:durum almaz', async () => {

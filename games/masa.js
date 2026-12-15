@@ -136,6 +136,8 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     });
 
     socket.on('masa:kapat', () => close(socket));
+    // Eski soketin yerine yenisi girerken leaveRoom çalışmaz; temizlik ona bağlı olmasın.
+    socket.on('disconnect', () => close(socket));
 
     socket.on('masa:tut', (msg, ack) => {
       const c = openCtx();
@@ -156,6 +158,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!c || !obj(msg)) return;
       const h = typeof msg.id === 'string' ? heldOf(c.code).get(msg.id) : null;
       if (!h || h.sid !== socket.id) return;
+      if (kilitli(c.code)) return;
       if (Date.now() - lastMove < MOVE_GAP) return;
       const st = tableOf(c.code);
       if (S.tasi(st, c.ad, msg.id, msg.x, msg.z).error) return;
@@ -169,6 +172,14 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!c) return fail(ack, 'Masa açık değil.');
       if (hizli()) return fail(ack, HIZLI);
       const id = obj(msg) ? msg.id : null;
+      if (kilitli(c.code)) {
+        // Masa kilitlendi: tutuş düşer, parça sunucudaki yerinde kalır; tutan kendi görünümüyle düzelir.
+        if (heldOf(c.code).get(id)?.sid === socket.id) {
+          release(c.code, id);
+          socket.emit('masa:durum', viewOf(c.code, c.ad));
+        }
+        return fail(ack, KILITLI);
+      }
       const h = typeof id === 'string' ? heldOf(c.code).get(id) : null;
       if (!h) return fail(ack, masadaBul(c.code, id) ? 'Bu parçayı tutmuyorsun.' : YOK);
       if (h.sid !== socket.id) return fail(ack, TUTULU);
@@ -242,8 +253,16 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!obj(msg) || !['kilit', 'temizle'].includes(msg.tur)) return fail(ack, YOK);
       if (!canManage(c.code, socket)) return fail(ack, 'Bunu yalnız oda sahibi yapabilir.');
       const st = tableOf(c.code);
-      if (msg.tur === 'kilit') st.kilit = msg.acik === true;
-      else {
+      if (msg.tur === 'kilit') {
+        st.kilit = msg.acik === true;
+        // Kilit açılırken yönetici olmayanların tuttukları düşer.
+        if (st.kilit) {
+          for (const [id, h] of [...heldOf(c.code)]) {
+            const s = io.sockets.sockets.get(h.sid);
+            if (!s || !canManage(c.code, s)) release(c.code, id);
+          }
+        }
+      } else {
         for (const r of S.temizle(st).resimler) forgetImage(r);
       }
       changed(c.code);
