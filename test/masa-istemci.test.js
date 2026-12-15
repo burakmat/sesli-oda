@@ -154,3 +154,15 @@ test('uv: arka yüz, kartlar ve 55 hücre ayrık, [0,1] içinde', async () => {
   assert.ok(hepsi.every(gecerli));
   assert.equal(new Set(hepsi.map((u) => u.join(','))).size, 55);
 });
+
+test('resimler: yol koruması ve başvuru sayacı', async () => {
+  const { resimGecerli, sayac } = await yukle('bilesen/resimler');
+  const u = '123e4567-e89b-12d3-a456-426614174000';
+  assert.equal(resimGecerli('card-img/' + u), true);
+  for (const k of ['//evil.com/x', 'http://x/y', '/card-img/' + u, 'card-img/kisa', 'card-img/' + u + '/../x', '', null, undefined, 5]) assert.equal(resimGecerli(k), false, String(k));
+  const s = sayac();
+  assert.equal(s.al('a'), 1); assert.equal(s.al('a'), 2);
+  assert.equal(s.birak('a'), false); assert.equal(s.say('a'), 1);
+  assert.equal(s.birak('a'), true); assert.equal(s.say('a'), 0);
+  assert.equal(s.birak('a'), false); // fazladan bırakma sıfırı yeniden bildirmez
+});

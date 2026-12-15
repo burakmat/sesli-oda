@@ -4,6 +4,7 @@ import * as THREE from '/vendor/three.module.min.js';
 import { fark } from './fark.mjs';
 import { HAZIR, MASA, sinirla } from './kamera.mjs';
 import { atlas, uv } from './bilesen/yuzler.mjs';
+import { resimGecerli, sayac } from './bilesen/resimler.mjs';
 
 const KART_W = 6.3, KART_H = 8.8;
 const PUL_R = 2.2, PUL_Y = 0.8;
@@ -90,7 +91,7 @@ function zarAtlasi(renkler) {
     const x = (f % 3) * 256, y = Math.floor(f / 3) * 256;
     g.fillStyle = '#f2efe6';
     g.fillRect(x, y, 256, 256);
-    g.fillStyle = deger === 1 ? '#c23a3a' : renkler.surface;
+    g.fillStyle = deger === 1 ? '#c23a3a' : '#1d2027'; // sabit koyu mürekkep: tema ne olursa olsun okunur
     for (const [px, py] of noktalar[deger]) {
       g.beginPath();
       g.arc(x + px * 256, y + py * 256, deger === 1 ? 36 : 26, 0, Math.PI * 2);
@@ -140,7 +141,10 @@ const KART_FS = `
     #include <colorspace_fragment>
   }`;
 
-export async function kur(canvas, { kalite } = {}) {
+// Not: antialias WebGL bağlamı oluşturulurken sabitlenir; sonradan kalite() ile değişmez (yalnız piksel oranı,
+// gölge ve ortografik kamera değişir).
+// resimUrl (yalnız geliştirme aracı için): resim -> adres; verilmezse yalnız 'card-img/<uuid>' yüklenir.
+export async function kur(canvas, { kalite, resimUrl } = {}) {
   let renderer;
   try {
     const gecerli = KALITELER[kalite] ? kalite : null;
@@ -164,8 +168,11 @@ export async function kur(canvas, { kalite } = {}) {
   const renkler = tema();
   const scene = new THREE.Scene();
   const taban = renkOku(renkler.surface, '#16181E');
-  const kumas = taban.clone().lerp(new THREE.Color(0x0f4d4a), 0.7).multiplyScalar(0.85);
-  scene.background = taban.clone().multiplyScalar(0.55);
+  // Açık temada (--surface beyaz) da koyu kalsın: parlaklık üst sınırlanır, sonra yeşil-mavi karışır.
+  const lum = 0.2126 * taban.r + 0.7152 * taban.g + 0.0722 * taban.b;
+  const koyu = lum > 0.08 ? taban.clone().multiplyScalar(0.08 / lum) : taban.clone();
+  const kumas = koyu.clone().lerp(new THREE.Color(0x0f4d4a), 0.7).multiplyScalar(0.85);
+  scene.background = koyu.clone().multiplyScalar(0.55);
   scene.add(new THREE.AmbientLight(0xffffff, 1.6));
   const gunes = new THREE.DirectionalLight(0xffffff, 1.4);
   gunes.position.set(-30, 80, 40);
@@ -174,7 +181,7 @@ export async function kur(canvas, { kalite } = {}) {
   // ---- Paylaşılan geometri/malzeme ----
   const kaynaklar = []; // yokEt için
   const tut = (o) => { kaynaklar.push(o); return o; };
-  const atlasDoku = tut(new THREE.CanvasTexture(atlas(renkler)));
+  const atlasDoku = tut(new THREE.CanvasTexture(atlas({ ...renkler, surface: '#' + koyu.getHexString() })));
   atlasDoku.colorSpace = THREE.SRGBColorSpace;
   atlasDoku.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
@@ -280,13 +287,17 @@ export async function kur(canvas, { kalite } = {}) {
     return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (aci || 0) * DEG).multiply(q);
   }
 
-  const dokular = new Map(); // resim -> { doku, en }
+  const dokular = new Map(); // resim -> { doku, oran, hazir, bekleyen }
+  const dokuSayac = sayac(); // resim -> bu resmi kullanan tahta sayısı
   function resimDokusu(resim, bitince) {
     let d = dokular.get(resim);
     if (!d) {
+      const url = resimUrl ? resimUrl(resim) : (resimGecerli(resim) ? '/' + resim : null);
       d = { doku: null, oran: 1, hazir: false, bekleyen: [] };
       dokular.set(resim, d);
-      new THREE.TextureLoader().load('/' + resim, (t) => {
+      if (!url) d.hazir = true;
+      else new THREE.TextureLoader().load(url, (t) => {
+        if (yokEdildi || dokular.get(resim) !== d) { t.dispose(); return; } // geç geldi: kimse kullanmıyor
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = 4;
         d.doku = t;
@@ -306,8 +317,10 @@ export async function kur(canvas, { kalite } = {}) {
     mesh.renderOrder = 0;
     scene.add(mesh);
     o.mesh = mesh;
-    if (o.b.resim) {
-      resimDokusu(o.b.resim, (d) => {
+    o.resim = o.b.resim || null;
+    if (o.resim) {
+      dokuSayac.al(o.resim);
+      resimDokusu(o.resim, (d) => {
         if (o.mesh !== mesh || !d.doku) return;
         mat.map = d.doku; mat.color.set(0xffffff); mat.needsUpdate = true;
         const e = d.oran;
@@ -320,8 +333,14 @@ export async function kur(canvas, { kalite } = {}) {
     if (!o.mesh) return;
     scene.remove(o.mesh);
     o.mesh.geometry.dispose();
-    o.mesh.material.dispose();
+    o.mesh.material.dispose(); // doku paylaşımlı: malzeme onu serbest bırakmaz
     o.mesh = null;
+    if (o.resim && dokuSayac.birak(o.resim)) {
+      const d = dokular.get(o.resim);
+      dokular.delete(o.resim); // yükleniyorsa onload bunu görüp dokuyu atar
+      if (d && d.doku) d.doku.dispose();
+    }
+    o.resim = null;
   }
 
   function nesneYap(b, anlik) {
@@ -688,7 +707,7 @@ export async function kur(canvas, { kalite } = {}) {
     olcum() {
       const simdi = performance.now();
       while (kareler.length && simdi - kareler[0] > 1000) kareler.shift();
-      return { cagri: renderer.info.render.calls, kareMs, son1snKare: kareler.length };
+      return { cagri: renderer.info.render.calls, kareMs, son1snKare: kareler.length, doku: renderer.info.memory.textures };
     },
 
     yokEt() {

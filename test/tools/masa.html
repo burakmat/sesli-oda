@@ -9,7 +9,7 @@
   Açılış (depo kökünden):  python3 -m http.server 4200   ->   http://localhost:4200/test/tools/masa.html
   public/masa/*.mjs modülleri tarayıcıda 'three'yi '/vendor/three.module.min.js' olarak içe aktarır; bu basit sunucuda
   o adres yok. Bu yüzden aşağıdaki importmap yalnızca bu sayfada o adresi gerçek dosyaya yönlendirir (modüllere dokunulmaz).
-  Tahta resmi '/' + resim ile yüklenir; burada kök depo kökü olduğundan resim 'public/art/yedikapi.webp'.
+  Tahta resmi: sahte 'card-img/...' yolu kur({ resimUrl }) ile public/art/yedikapi.webp'e yönlendirilir. ?tema=aydinlik açık temayı dener.
 -->
 <script type="importmap">
 { "imports": { "/vendor/three.module.min.js": "../../public/vendor/three.module.min.js" } }
@@ -48,6 +48,17 @@ import { kur } from '../../public/masa/cizim.mjs';
 import { layout } from '../../public/masa/sahne/serbest.mjs';
 import { HAZIR, yaklas, kaydir, dondur } from '../../public/masa/kamera.mjs';
 
+// cizim.mjs yalnız 'card-img/<uuid>' yollarını yükler; araç kur(resimUrl) ile bu sahte yolu yedikapi.webp'e yönlendirir.
+const SAHTE_RESIM = 'card-img/00000000-0000-0000-0000-000000000000';
+// ?tema=aydinlik gibi: public/themes/<ad>.css dosyasını yükler (açık tema denemesi).
+const temaAd = new URLSearchParams(location.search).get('tema');
+if (temaAd && /^[\w-]+$/.test(temaAd)) {
+  await new Promise((ok) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = '../../public/themes/' + temaAd + '.css'; l.onload = l.onerror = ok;
+    document.head.appendChild(l);
+  });
+}
 const SIMGE = ['S', 'H', 'D', 'C'];
 const rastKod = () => ({ r: 2 + Math.floor(Math.random() * 13), s: SIMGE[Math.floor(Math.random() * 4)] });
 const rastKonum = () => [Math.round((Math.random() * 2 - 1) * 90), Math.round((Math.random() * 2 - 1) * 50)];
@@ -63,7 +74,7 @@ function sahteDurum() {
   }
   for (let i = 0; i < 4; i++) { const [x, z] = rastKonum(); b.push({ id: 'z' + i, tur: 'zar', x, z, aci: 0, deger: 1 + i, atis: 0 }); }
   for (let i = 0; i < 8; i++) { const [x, z] = rastKonum(); b.push({ id: 'p' + i, tur: 'pul', x, z, renk: i }); }
-  b.push({ id: 't1', tur: 'tahta', x: 0, z: -20, aci: 0, resim: 'public/art/yedikapi.webp' });
+  b.push({ id: 't1', tur: 'tahta', x: 0, z: -20, aci: 0, resim: SAHTE_RESIM });
   b.push({ id: 'el:Ali', tur: 'el', sahip: 'Ali', adet: 5 });
   b.push({ id: 'el:Veli', tur: 'el', sahip: 'Veli', adet: 7 });
   b.push({ id: 'kendi1', tur: 'kart', sahip: 'Ben', kod: { r: 9, s: 'H' } });
@@ -74,7 +85,7 @@ let durum = sahteDurum();
 const sahne = () => layout({ bilesenler: durum }, { ben: 'Ben', oturanlar: ['Ben', 'Ali', 'Veli'] });
 
 const tuval = document.getElementById('tuval');
-const cizim = await kur(tuval, {});
+const cizim = await kur(tuval, { resimUrl: (r) => (r === SAHTE_RESIM ? '/public/art/yedikapi.webp' : null) });
 if (cizim.error) { document.getElementById('hata').textContent = cizim.error; throw new Error(cizim.error); }
 window.cizim = cizim;
 
