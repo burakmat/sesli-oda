@@ -166,3 +166,56 @@ test('resimler: yol koruması ve başvuru sayacı', async () => {
   assert.equal(s.birak('a'), true); assert.equal(s.say('a'), 0);
   assert.equal(s.birak('a'), false); // fazladan bırakma sıfırı yeniden bildirmez
 });
+
+// ---------- ag.mjs ----------
+function sahteSoket() {
+  const gidenler = [];
+  const dinleyiciler = new Map();
+  return {
+    gidenler,
+    dinleyiciler,
+    emit: (olay, ...a) => gidenler.push({ olay, a }),
+    on: (olay, f) => { if (!dinleyiciler.has(olay)) dinleyiciler.set(olay, new Set()); dinleyiciler.get(olay).add(f); },
+    off: (olay, f) => dinleyiciler.get(olay)?.delete(f),
+    kayitli: () => [...dinleyiciler.values()].reduce((t, s) => t + s.size, 0),
+  };
+}
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('ag: taşıma 50 ms\'de bir; ilki hemen, aralık sonunda son konum', async () => {
+  const { baglan } = await yukle('ag');
+  const s = sahteSoket();
+  const ag = baglan(s, {});
+  for (let i = 1; i <= 5; i++) ag.tasi('b1', i, i * 2);
+  const tasimalar = () => s.gidenler.filter((g) => g.olay === 'masa:tasi');
+  assert.equal(tasimalar().length, 1);
+  assert.deepEqual(tasimalar()[0].a[0], { id: 'b1', x: 1, z: 2 });
+  await bekle(90);
+  assert.equal(tasimalar().length, 2);
+  assert.deepEqual(tasimalar()[1].a[0], { id: 'b1', x: 5, z: 10 });
+  await bekle(70);
+  assert.equal(tasimalar().length, 2); // fazladan gönderim yok
+  ag.kapat();
+});
+
+test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır', async () => {
+  const { baglan } = await yukle('ag');
+  const s = sahteSoket();
+  const ag = baglan(s, { durum() {}, tutuldu() {}, tasindi() {} });
+  const p = ag.ac();
+  assert.equal(s.kayitli(), 3);
+  assert.equal(s.gidenler.at(-1).olay, 'masa:ac');
+  s.gidenler.at(-1).a.at(-1)({ durum: { bilesenler: [] }, tutulan: {} }); // ack
+  assert.deepEqual(await p, { durum: { bilesenler: [] }, tutulan: {} });
+  ag.tasi('b1', 1, 1); ag.tasi('b1', 2, 2);
+  ag.birak('b1', 3, 3);
+  await bekle(80);
+  assert.equal(s.gidenler.filter((g) => g.olay === 'masa:tasi').length, 1);
+  ag.kapat();
+  assert.equal(s.kayitli(), 0);
+  assert.equal(s.gidenler.at(-1).olay, 'masa:kapat');
+  ag.ac(); // ikinci açışta yeniden kurulur
+  assert.equal(s.kayitli(), 3);
+  ag.kapat();
+  assert.equal(s.kayitli(), 0);
+});

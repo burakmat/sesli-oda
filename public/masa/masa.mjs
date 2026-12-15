@@ -1,0 +1,179 @@
+// Masa giriş noktası: Oyunlar sekmesinde Masa açılınca ac(), başka yere geçilince kapat() çağrılır.
+// three.js yalnız ilk açılışta (cizim.mjs içinden) yüklenir; ikinci ac() aynı Cizim'i yeniden kullanır.
+// kapat() yalnız dinlemeyi bırakır; Cizim yok edilmez (yokEt, tuvali bir daha kullanılamaz yapar).
+import { baglan } from './ag.mjs';
+import { bagla } from './kontrol.mjs';
+import { kur as hudKur } from './hud.mjs';
+import { HAZIR, sinirla } from './kamera.mjs';
+import { layout } from './sahne/serbest.mjs';
+
+let kurulum = null;   // { kap, cizim, hud, ag, secenek }
+let kuruluyor = null; // ilk kurulum sözü
+let oturum = 0;       // ac/kapat sayacı: gecikmiş cevaplar eski oturuma uygulanmaz
+let acik = false;
+let kontrol = null;
+let durum = { surum: 0, kilit: false, bilesenler: [] };
+const yerelKonum = new Map(); // id -> [x, z] (kendi sürüklediğim parça)
+const tutulan = new Map();    // id -> tutan adı
+let kam = { ...HAZIR.koltugum };
+let cizimIstegi = 0;
+let yenidenSayac = 0;
+
+const dar = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+
+// Dar ekranda eğim ve yön üstten görünüme kilitli (yalnız kaydır/yaklaştır).
+function kameraKoy(k) {
+  let s = sinirla(k);
+  if (dar()) s = sinirla({ ...s, egim: HAZIR.ustten.egim, yon: HAZIR.ustten.yon });
+  kam = s;
+  kurulum?.cizim.kamera(kam);
+}
+const kameraAl = () => kam;
+
+function gorunum() {
+  const yerel = yerelKonum.size ? durum.bilesenler.map((b) => (yerelKonum.has(b.id) ? { ...b, x: yerelKonum.get(b.id)[0], z: yerelKonum.get(b.id)[1] } : b)) : durum.bilesenler;
+  return { ...durum, bilesenler: yerel };
+}
+
+function ciz() {
+  cizimIstegi = 0;
+  if (!acik || !kurulum) return;
+  const { cizim, hud, secenek } = kurulum;
+  const d = gorunum();
+  const s = layout(d, { ben: secenek.ad(), oturanlar: secenek.oturanlar() });
+  cizim.guncelle({ masa: s.masa });
+  for (const [id, by] of tutulan) cizim.kaldir(id, !!by);
+  hud.el(s.el);
+  hud.durum(d);
+}
+// Sık gelen taşıma olayları tek kareye toplanır.
+function planla() {
+  if (cizimIstegi || !acik) return;
+  cizimIstegi = requestAnimationFrame(ciz);
+}
+
+function durumGeldi(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.bilesenler)) return;
+  durum = d; // surum sunucu yeniden başlayınca sıfırlanabilir: yalnızca en son gelen geçerli
+  planla();
+}
+function tutuldu(m) {
+  if (!m || typeof m.id !== 'string') return;
+  if (m.by) tutulan.set(m.id, m.by); else { tutulan.delete(m.id); kurulum?.cizim.kaldir(m.id, false); }
+  planla();
+}
+function tasindi(m) {
+  if (!m || typeof m.id !== 'string' || yerelKonum.has(m.id)) return;
+  const i = durum.bilesenler.findIndex((b) => b.id === m.id);
+  if (i < 0) return;
+  const bilesenler = durum.bilesenler.slice();
+  bilesenler[i] = { ...bilesenler[i], x: m.x, z: m.z };
+  durum = { ...durum, bilesenler };
+  planla();
+}
+
+// Oturum açma: sunucuya masa:ac; cevaptaki görünüm ve tutulanlar uygulanır.
+async function sunucuAc(bu) {
+  const r = await kurulum.ag.ac();
+  if (bu !== oturum || !acik) return false;
+  if (!r || r.error) {
+    kurulum.secenek.toast((r && r.error) || 'Bağlantı yok, tekrar dene.');
+    return false;
+  }
+  tutulan.clear();
+  for (const [id, ad] of Object.entries(r.tutulan || {})) tutulan.set(id, ad);
+  durumGeldi(r.durum);
+  return true;
+}
+
+// Bağlantı koptuktan sonra yeniden girişi (odaya) beklemek için birkaç kez dener.
+function yenidenBaglandi() {
+  const bu = oturum;
+  const dene = async () => {
+    if (bu !== oturum || !acik) return;
+    const r = await kurulum.ag.ac();
+    if (bu !== oturum || !acik) return;
+    if (r && !r.error) {
+      tutulan.clear();
+      for (const [id, ad] of Object.entries(r.tutulan || {})) tutulan.set(id, ad);
+      durumGeldi(r.durum);
+    } else if (++yenidenSayac < 8) setTimeout(dene, 1000);
+  };
+  yenidenSayac = 0;
+  setTimeout(dene, 500);
+}
+
+async function kurulumYap(kap, secenek) {
+  const canvas = kap.querySelector('canvas');
+  const hudKap = kap.querySelector('.masa-hud');
+  const { kur } = await import('./cizim.mjs');
+  const cizim = await kur(canvas, {});
+  if (cizim.error) {
+    hudKap.textContent = cizim.error;
+    hudKap.classList.add('hata');
+    return null;
+  }
+  hudKap.classList.remove('hata');
+  const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi });
+  const hud = hudKur(hudKap, {
+    ag, cizim, kamera: { al: kameraAl, koy: kameraKoy }, ben: secenek.ad(),
+    toast: secenek.toast, oturanlar: secenek.oturanlar,
+    yonetici: secenek.yonetici || (() => false),
+    bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
+  });
+  return { kap, canvas, cizim, hud, ag, secenek };
+}
+
+// secenek: { socket, ad: () => string, oturanlar: () => string[], toast, yonetici?: () => boolean }
+export async function ac(kap, secenek) {
+  const bu = ++oturum;
+  acik = true;
+  if (!kurulum) {
+    kuruluyor ||= kurulumYap(kap, secenek).finally(() => { kuruluyor = null; });
+    const k = await kuruluyor;
+    if (k) kurulum = k; // kapatılmış olsa da kurulan Cizim saklanır (tuval ikinci kez kurulamaz)
+    if (bu !== oturum) return; // bu arada kapatıldı ya da yeniden açıldı
+    if (!k) { acik = false; return; }
+  }
+  kurulum.secenek = secenek;
+  kameraKoy(dar() ? HAZIR.ustten : kam);
+  kontrol?.coz();
+  kontrol = bagla(kurulum.canvas, {
+    cizim: kurulum.cizim,
+    ag: kurulum.ag,
+    hud: kurulum.hud,
+    kameraAl,
+    kameraKoy,
+    oturanlar: secenek.oturanlar,
+    bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
+    yerel(id, x, z) {
+      if (x === null || x === undefined) yerelKonum.delete(id); else yerelKonum.set(id, [x, z]);
+      planla();
+    },
+  });
+  secenek.socket.io?.off?.('reconnect', yenidenBaglandi);
+  secenek.socket.io?.on?.('reconnect', yenidenBaglandi);
+  await sunucuAc(bu);
+  if (bu === oturum && acik) { ciz(); kurulum.canvas.focus({ preventScroll: true }); }
+}
+
+// Sekmeden çıkınca: dinleme ve çizim durur, Cizim ve HUD yerinde kalır.
+export function kapat() {
+  oturum++;
+  const k = kurulum;
+  acik = false;
+  if (cizimIstegi) { cancelAnimationFrame(cizimIstegi); cizimIstegi = 0; }
+  kontrol?.coz();
+  kontrol = null;
+  yerelKonum.clear();
+  tutulan.clear();
+  if (k) {
+    k.secenek.socket.io?.off?.('reconnect', yenidenBaglandi);
+    k.ag.kapat();
+  }
+}
+
+// Geliştirici konsolu için: await (await import('/masa/masa.mjs')).olcum()
+export function olcum() {
+  return kurulum ? kurulum.cizim.olcum() : null;
+}

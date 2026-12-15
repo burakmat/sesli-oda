@@ -1575,8 +1575,8 @@ $('now-pop-room').onclick = () => {
 // / oda listesi, /uyeler (listede, yönetici); odanın içinde /oda/<id> sıra, /oda/<id>/gecmis, /oda/<id>/radyo,
 // /oda/<id>/oyunlar (oyun kartları), /oda/<id>/oyunlar/tier/<liste no>, /oda/<id>/oyunlar/kelime ...
 
-const GAMES = ['tier', 'timing', 'dino', 'yaprak', 'kelime', 'kodadi', 'memory', 'klotski', 'sayi', 'takimada', 'yedikapi', 'yorunge', 'kural', 'hedef', 'mantik', 'xox', 'dorttas', 'duvar', 'yapboz', 'besharf', 'blackjack', 'arasinda', 'poker', 'pisti', 'batak', 'kemal', 'daktilo', 'okuma', 'peacock', 'oner'];
-const GAME_PATHS = { tier: 'tier', timing: 'sure', dino: 'dinozor', yaprak: 'kizil-yaprak', kelime: 'kelime', kodadi: 'kod-adi', memory: 'esini-bul', klotski: 'kaydirmaca', sayi: 'sayi-bulmaca', takimada: 'takimada', yedikapi: 'yedi-kapi', yorunge: 'yorunge-kusatmasi', kural: 'gizli-kural', hedef: 'hedef-sayi', mantik: 'mantik-tablosu', xox: 'ittirmeli-xox', dorttas: 'dort-tas', duvar: 'duvar', yapboz: 'yapboz', besharf: 'bes-harf', blackjack: 'blackjack', arasinda: 'arasinda', poker: 'poker', pisti: 'pisti', batak: 'batak', kemal: 'kemal', daktilo: 'daktilo', okuma: 'hizli-okuma', peacock: 'tavus', oner: 'oner' };
+const GAMES = ['tier', 'timing', 'dino', 'yaprak', 'kelime', 'kodadi', 'memory', 'klotski', 'sayi', 'takimada', 'yedikapi', 'yorunge', 'kural', 'hedef', 'mantik', 'xox', 'dorttas', 'duvar', 'yapboz', 'masa', 'besharf', 'blackjack', 'arasinda', 'poker', 'pisti', 'batak', 'kemal', 'daktilo', 'okuma', 'peacock', 'oner'];
+const GAME_PATHS = { tier: 'tier', timing: 'sure', dino: 'dinozor', yaprak: 'kizil-yaprak', kelime: 'kelime', kodadi: 'kod-adi', memory: 'esini-bul', klotski: 'kaydirmaca', sayi: 'sayi-bulmaca', takimada: 'takimada', yedikapi: 'yedi-kapi', yorunge: 'yorunge-kusatmasi', kural: 'gizli-kural', hedef: 'hedef-sayi', mantik: 'mantik-tablosu', xox: 'ittirmeli-xox', dorttas: 'dort-tas', duvar: 'duvar', yapboz: 'yapboz', masa: 'masa', besharf: 'bes-harf', blackjack: 'blackjack', arasinda: 'arasinda', poker: 'poker', pisti: 'pisti', batak: 'batak', kemal: 'kemal', daktilo: 'daktilo', okuma: 'hizli-okuma', peacock: 'tavus', oner: 'oner' };
 
 function viewPath(view) {
   const base = `/oda/${view.room}`;
@@ -2144,6 +2144,12 @@ $('card-form').onsubmit = async (e) => {
 
 // ---------- Oyun sekmeleri ----------
 
+// Masa (3D serbest masa, public/masa/): ilk açılışta yüklenir; three.js onunla birlikte gelir.
+let masaModule = null;
+const loadMasa = () => (masaModule ||= import('/masa/masa.mjs'));
+// Odadaki adlar: önce ben, sonra diğerleri bağlanma sırasıyla (Masa koltuk düzeni için kararlı sıra).
+const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) => p.name)].filter(Boolean))];
+
 // 'home' oyun değil: bütün oyunların kartları (Oyunlar sayfasının girişi)
 function showGame(name) {
   $('game-home').hidden = name !== 'home';
@@ -2170,6 +2176,11 @@ function openGame(name) {
   if (name === 'kodadi') window.renderKodadi?.(); // public/kodadi.js
   if (name === 'yapboz') window.renderYapboz?.(); // public/yapboz.js
   else window.leaveYapboz?.(); // açık yapboz kapanır, tutulan parça serbest kalır
+  if (name === 'masa') {
+    loadMasa()
+      .then((m) => m.ac($('game-masa'), { socket, ad: () => myName, oturanlar: masaOturanlar, toast, yonetici: () => canManage(curRoom) }))
+      .catch(() => toast('Masa yüklenemedi.'));
+  } else masaModule?.then((m) => m.kapat()); // public/masa/masa.mjs: tutulan parça serbest kalır, çizim durur
   if (name === 'besharf') window.renderBesharf?.(); // public/besharf.js
   if (['blackjack', 'arasinda', 'poker', 'pisti', 'batak', 'kemal'].includes(name)) window.renderKart?.(name); // public/kart.js
   if (name === 'okuma') renderOkuma(); // public/okuma.js
@@ -8291,6 +8302,7 @@ function resetRoomState() {
   window.setYaprak?.(null);
   window.setYorunge?.(null);
   window.setKural?.(null);
+  masaModule?.then((m) => m.kapat());
   setMantik(null);
   setDaktilo(null);
   window.setKart?.(null);
@@ -8845,6 +8857,7 @@ const GAME_INFO = {
   kelime: { hue: 265, group: 'Birlikte', desc: 'Biri anlatır, diğerleri bilir', players: '2–6 kişi' },
   kodadi: { hue: 15, group: 'Birlikte', desc: 'Takımına tek kelimelik ipucu ver, gizli ajanları bul', players: '2–10 kişi' },
   yapboz: { hue: 18, group: 'Birlikte', desc: 'Aynı yapbozu odayla birlikte çöz', players: 'Herkes' },
+  masa: { hue: 160, group: 'Birlikte', desc: 'Kart, zar ve pullarla serbest masa', players: 'Herkes' },
   tier: { hue: 35, group: 'Birlikte', desc: 'Birlikte sıralama listeleri', players: 'Herkes' },
   oner: { hue: 90, group: 'Diğer', desc: 'Eklenmesini istediğin oyunu anlat' },
 };

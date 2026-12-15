@@ -3979,3 +3979,59 @@ html.yz-open, html.yz-open body { overflow: hidden; }
   #yaprak-status { flex-basis: 100%; }
   #yaprak-tools button.sayi-info-btn { margin-left: auto; }
 }
+
+/* ---------- Masa (public/masa/): 3D serbest masa ---------- */
+.masa { position: relative; width: 100%; height: clamp(360px, calc(100dvh - 150px), 900px); border-radius: var(--radius, 12px); overflow: hidden; background: var(--surface); }
+.masa[hidden] { display: none; }
+.masa:fullscreen { height: 100dvh; border-radius: 0; }
+.masa-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; outline: none; cursor: default; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.masa-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.masa-hud { position: absolute; inset: 0; pointer-events: none; color: var(--text); }
+.masa-hud > * { pointer-events: auto; }
+.masa-hud.hata { display: grid; place-items: center; text-align: center; padding: 24px; pointer-events: none; }
+.masa-hud .masa-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.masa-arac { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; pointer-events: none; }
+.masa-arac > * { pointer-events: auto; }
+.masa-grup { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); }
+.masa-grup[hidden] { display: none; }
+.masa-grup .tehlike { background: var(--danger); color: var(--danger-contrast); border-color: var(--danger); }
+.masa-kalite { width: auto; min-width: 96px; flex: none; min-height: var(--control-h-sm, 32px); font-size: 13px; }
+.masa-cekmece { display: none; }
+.masa-pul-secici { position: absolute; top: calc(100% + 6px); left: 0; display: flex; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); z-index: 3; }
+.masa-pul-secici[hidden] { display: none; }
+.masa-pul { width: 28px; height: 28px; padding: 0; min-height: 0; border-radius: 50%; border: 2px solid var(--border-strong); box-shadow: none; }
+.masa-pul:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.masa-menu { position: absolute; z-index: 5; min-width: 170px; display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.masa-menu button { justify-content: flex-start; text-align: left; border: 0; background: none; box-shadow: none; padding: 8px 10px; min-height: 36px; border-radius: 8px; font: inherit; color: var(--text); }
+.masa-menu button:hover, .masa-menu button:focus-visible { background: var(--accent-soft); outline: none; }
+
+.masa-dagit { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 36px rgb(0 0 0 / .45); }
+.masa-dagit-liste { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; }
+.masa-dagit label { display: flex; align-items: center; gap: 8px; }
+.masa-dagit-sayi input { width: 64px; }
+.masa-dagit-alt { display: flex; justify-content: flex-end; gap: 8px; }
+
+.masa-el { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; padding: 0 8px 4px; pointer-events: none; }
+.masa-el[hidden] { display: none; }
+.masa-el-kart { position: relative; width: 48px; height: 67px; min-height: 0; padding: 0; margin: 0 -10px; border: 1px solid var(--border-strong); border-radius: 5px; background-color: #f6f3ea; background-image: var(--atlas); background-repeat: no-repeat; box-shadow: 0 2px 6px rgb(0 0 0 / .4); pointer-events: auto; cursor: grab; touch-action: none; transition: transform .12s; }
+.masa-el-kart:hover, .masa-el-kart:focus-visible { transform: translateY(-10px); z-index: 2; outline: none; }
+.masa-el-kart:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.masa-el-kart.secili { transform: translateY(-22px); z-index: 3; box-shadow: 0 0 0 2px var(--accent), 0 6px 14px rgb(0 0 0 / .5); }
+.masa-hayalet { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg); margin: 0; opacity: .92; }
+.masa-kilit-etiket { color: var(--danger); font-size: 13px; }
+
+@media (max-width: 600px) {
+  /* Dar ekran: araç çubuğu alttan çekmece, istaka iki sıra; kamera üstten görünüme kilitli. */
+  .masa-cekmece { display: inline-flex; position: absolute; top: 8px; right: 8px; z-index: 4; }
+  .masa-arac { top: auto; bottom: 0; left: 0; right: 0; max-height: 55%; overflow: auto; flex-direction: column; flex-wrap: nowrap; padding: 8px; background: var(--surface); border-top: 1px solid var(--border); transform: translateY(100%); visibility: hidden; transition: transform .2s; z-index: 4; }
+  .masa-arac.acik { transform: none; visibility: visible; }
+  .masa-kam:not(:first-child) { display: none; }
+  .masa-el { bottom: 4px; left: 4px; right: 4px; padding: 0; }
+  .masa-el-kart { width: 40px; height: 56px; margin: 0 -9px 4px; }
+  .masa-el-kart.secili { transform: translateY(-14px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .masa-el-kart, .masa-arac { transition: none; }
+}

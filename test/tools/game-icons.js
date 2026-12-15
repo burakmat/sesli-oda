@@ -134,6 +134,12 @@ const ICONS = {
     <circle p="T" cx="24" cy="21" r="3.5"/>
     <circle p="T" cx="33" cy="21" r="3.5"/>
     <circle p="tf" cx="24" cy="5.5" r="3.5"/>`,
+  // Masa: yeşil kumaş masa, üstünde kart ve zar
+  masa: `
+    <rect p="tf" x="5" y="14" width="38" height="24" rx="8"/>
+    <rect p="if" x="14" y="17" width="10" height="14" rx="2.5" transform="rotate(-12 19 24)"/>
+    <rect p="if" x="27" y="25" width="9" height="9" rx="2.5"/>
+    <path p="t" d="M30 28.5v.01M33 31.5v.01"/>`,
   // Yapboz: çıkıntılı bir parça ve yanına oturacak ikinci parçanın köşesi
   yapboz: `
     <path p="tf" d="M8 14h9a4.5 4.5 0 1 1 9 0h9v9a4.5 4.5 0 1 1 0 9v9H26a4.5 4.5 0 1 0-9 0H8v-9a4.5 4.5 0 1 0 0-9Z"/>
