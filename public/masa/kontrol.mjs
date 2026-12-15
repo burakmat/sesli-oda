@@ -1,6 +1,6 @@
 // Masa kontrolleri: işaretçi, tekerlek, Safari gesture ve klavye olaylarını kamera ve ağ eylemlerine bağlar.
 // Seçim durum makinesi girdi.mjs'te (saf); burada yalnız olayları ona verir, eylemleri uygular.
-import { HAZIR, dondur, kaydir, sinirla, yaklas } from './kamera.mjs';
+import { HAZIR, MASA, dondur, kaydir, sinirla, yaklas } from './kamera.mjs';
 import { secimOlay, tekerlek, yeniSecim } from './girdi.mjs';
 import { kisayolBul, zarOzeti } from './kisayollar.mjs';
 
@@ -12,7 +12,8 @@ const DONDUR_HIZ = 0.3;    // tekerlek ⇧ + kaydırma: px başına derece
 const EGIM_HIZ = 0.3;      // orta tuş sürükleme: dikey px başına eğim derecesi
 
 // canvas: tabindex=0 olan tuval.
-// Seçenekler: cizim (isin/vurgula/kaldir), ag, hud (toast/menu, isteğe bağlı secili()/kisayollar()), kameraAl()/kameraKoy(k),
+// Seçenekler: cizim (isin/vurgula/kaldir), ag, hud (toast/menu; isteğe bağlı secili(), elOlay(olay), ipucu(o), kisayollar()),
+// kameraAl()/kameraKoy(k),
 // oturanlar() (kullanılmaz, ileride koltuk görseli için), bul(id) -> { id, tur, x, z } | null (sunucunun bildiği son konum),
 // yerel(id, x, z) yerel yer değiştirme (x === null: kaldır).
 export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {} }) {
@@ -29,7 +30,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   let imlec = [0, 0];
   let imlecte = false;        // imleç tuvalin üstünde mi (klavye eylemleri altındaki parçaya uygulanır)
   const dokunuslar = new Map(); // pointerId -> { x, y, tur }
-  let hareket = null;         // tek işaretçi boş yer kaydırması { id, x, y, sayac }
+  let hareket = null;         // tek işaretçi boş yer kaydırması { id, x, y, kaydi, elTik }; elTik: elde seçili kart varken bırakınca tık sayılır
   let ikili = null;           // iki parmak { cx, cy, uzak, aci }
   let uzunBasma = null;       // { sayac, id, x, y }
   let fare = null;            // orta/sağ tuş sürüklemesi { id, dugme, x, y, bx, by, kaydi, menu }
@@ -52,13 +53,19 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   }
   const hata = (r) => { if (r && r.error) bildir(r.error); return r; };
   const seciliEl = () => (typeof hud.secili === 'function' ? hud.secili() : null);
+  // El istakasındaki seçim olayı (karar el-secim.mjs'te, uygulama hud'da).
+  const elOlay = (o) => { if (typeof hud.elOlay === 'function') hud.elOlay(o); };
+  const ipucu = (o) => { if (typeof hud.ipucu === 'function') hud.ipucu(o); };
 
-  // Elimdeki seçili kartı (el istakasından) desteye ekler; tutuş yok, yalnız sunucu işlemi.
-  function elKartiniEkle(kartId, desteId) {
-    return ag.islem({ tur: 'desteyeEkle', id: kartId, desteId }).then((r) => {
-      if (hata(r) && !r.error && typeof hud.seciliTemizle === 'function') hud.seciliTemizle();
-      return r;
-    });
+  // Elde seçili kart varken masaya bırakılan tık: desteye tık ekler, masaya tık o noktaya koyar (Alt: kapalı),
+  // masanın dışına (yüzeyin sınırı ötesine ya da ufka) tık seçimi kaldırır. Masadaki parçalar tutulmaz (tık seçili
+  // kartı oraya koyar).
+  const masaUstu = (m) => !!m && Math.abs(m[0]) <= MASA.x && Math.abs(m[1]) <= MASA.z;
+  function elTikla(e) {
+    const b = bilgi(e);
+    if (b.id && turu(b.id) === 'deste') elOlay({ tur: 'desteTik', id: b.id });
+    else if (masaUstu(b.masa)) elOlay({ tur: 'masaTik', x: b.masa[0], z: b.masa[1], alt: !!e.altKey });
+    else elOlay({ tur: 'bosTik' });
   }
 
   // Masada taşıdığım (tuttuğum) kartı desteye ekler.
@@ -215,8 +222,12 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       if (b.masa) olay({ tur: 'bas', x: b.masa[0], z: b.masa[1] }); // bırakmayı bekler
       return;
     }
-    const secili = seciliEl();
-    if (secili && b.id && turu(b.id) === 'deste') { elKartiniEkle(secili, b.id); return; } // elimdeki seçili kart
+    if (seciliEl()) {
+      // Elde seçili kart: karar bırakınca verilir; kıpırdarsa kamera kayar (tık sayılmaz).
+      hareket = { id: e.pointerId, x: e.clientX, y: e.clientY, kaydi: false, elTik: true };
+      ipucu(null);
+      return;
+    }
     if (b.id && b.masa) {
       olay({ tur: 'bas', id: b.id, x: b.masa[0], z: b.masa[1] });
       if (e.pointerType !== 'mouse') {
@@ -274,8 +285,12 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     if (dokunuslar.size > 1) return;
     const b = bilgi(e);
     if (secim.durum === 'bos') {
-      if (b.id !== ustteki) cizim.vurgula(b.id);
-      ustteki = b.id;
+      // Elde seçili kart varken yalnız deste vurgulanır (tık desteye ekler; başka parçaya tık kartı oraya koyar).
+      const el = !!seciliEl();
+      const hedef = el ? (b.id && turu(b.id) === 'deste' ? b.id : null) : b.id;
+      if (hedef !== ustteki) cizim.vurgula(hedef);
+      ustteki = hedef;
+      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, hedef: b.id && turu(b.id) === 'deste' ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
       return;
     }
     if (b.masa) olay({ tur: 'hareket', x: b.masa[0], z: b.masa[1] });
@@ -300,7 +315,12 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       return;
     }
     uzunBasmayiIptal();
-    if (hareket && hareket.id === e.pointerId) { hareket = null; return; }
+    if (hareket && hareket.id === e.pointerId) {
+      const h = hareket;
+      hareket = null;
+      if (h.elTik && !h.kaydi && e.type !== 'pointercancel' && !dokunuslar.size) elTikla(e);
+      return;
+    }
     if (dokunuslar.size) return;
     if (e.type === 'pointercancel') return iptal();
     if (secim.durum === 'bos') return;
@@ -313,6 +333,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   dinle(canvas, 'pointercancel', kaldirildi);
   dinle(canvas, 'pointerleave', () => {
     imlecte = false;
+    ipucu(null);
     if (secim.durum === 'bos') { ustteki = null; cizim.vurgula(null); }
   });
 
@@ -363,9 +384,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       case 'desteyeEkle': {
         if (secim.id && secim.id !== id && secim.durum !== 'bos' && turu(secim.id) === 'kart') tutulaniEkle(id);
         else {
-          const secili = seciliEl();
-          if (!secili) return false;
-          elKartiniEkle(secili, id);
+          if (!seciliEl()) return false;
+          elOlay({ tur: 'desteTik', id });
         }
         break;
       }
@@ -400,9 +420,15 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
         });
         break;
       case 'liste': if (typeof hud.kisayollar === 'function') hud.kisayollar(); break;
+      case 'elAcikKoy':
+      case 'elKapaliKoy':
+        if (!seciliEl()) return; // seçili el kartı yok: Enter'e dokunulmaz
+        if (!e.repeat) elOlay({ tur: 'enter', shift: k.eylem === 'elKapaliKoy' });
+        break;
       case 'iptal':
         if (typeof hud.kisayollarKapat === 'function') hud.kisayollarKapat();
-        if (typeof hud.seciliTemizle === 'function') hud.seciliTemizle();
+        if (typeof hud.elOlay === 'function') hud.elOlay({ tur: 'esc' });
+        else if (typeof hud.seciliTemizle === 'function') hud.seciliTemizle();
         iptal();
         break;
       default: return;

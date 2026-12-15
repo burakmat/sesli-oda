@@ -403,6 +403,11 @@ test('kisayollar: her satırın tuşu/açıklaması var, çakışma yok, rakamla
   assert.equal(kisayolBul({ key: 'R', shiftKey: true }, null).eylem, 'zarlar');
   assert.equal(kisayolBul({ key: 'R', shiftKey: true }, 'zar').eylem, 'zarlar');
   assert.equal(kisayolBul({ key: 'r' }, null), null);
+  // Enter / Shift+Enter: seçili el kartını oynar (imleç nerede olursa olsun).
+  assert.equal(kisayolBul({ key: 'Enter', code: 'Enter' }, null).eylem, 'elAcikKoy');
+  assert.equal(kisayolBul({ key: 'Enter', code: 'Enter' }, 'deste').eylem, 'elAcikKoy');
+  assert.equal(kisayolBul({ key: 'Enter', code: 'Enter', shiftKey: true }, 'kart').eylem, 'elKapaliKoy');
+  assert.ok(listeGruplari().flatMap((g) => g.satirlar).some((r) => r.etiket === 'Alt+tık'));
   // NumLock kapalıyken sayı tuşu ok adı olur: rakam sayılmaz.
   assert.equal(tusAdi({ key: 'ArrowUp', code: 'Numpad8' }), 'ArrowUp');
   // Liste her satırı gruplar halinde verir.
@@ -415,10 +420,10 @@ async function kisayolDuzeni() {
   const { bagla } = await yukle('kontrol');
   const olaylar = {};
   const tuval = { addEventListener: (o, f) => { olaylar[o] = f; }, removeEventListener() {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {} };
-  const d = { yer: { id: 'd1', masa: [5, 5] }, islemler: [], birakmalar: [], kameralar: [], bildirimler: [], menuler: [], liste: 0, secili: null, temizlendi: 0, yerel: [], kaldirilan: [], haricler: [] };
+  const d = { yer: { id: 'd1', masa: [5, 5] }, islemler: [], birakmalar: [], kameralar: [], bildirimler: [], menuler: [], liste: 0, secili: null, temizlendi: 0, yerel: [], kaldirilan: [], haricler: [], elOlaylar: [], ipuclari: [], tutlar: [], vurgular: [] };
   const sonuclar = { cek: { idler: ['b9'] }, zarlar: { degerler: [{ id: 'z1', deger: 3 }, { id: 'z2', deger: 5 }, { id: 'z3', deger: 1 }], toplam: 9 } };
   const ag = {
-    tut: () => Promise.resolve({}),
+    tut: (id) => { d.tutlar.push(id); return Promise.resolve({}); },
     tasi() {},
     birak: (...a) => { d.birakmalar.push(a); return Promise.resolve({}); },
     islem: (o) => { d.islemler.push(o); return Promise.resolve(sonuclar[o.tur] || {}); },
@@ -427,11 +432,14 @@ async function kisayolDuzeni() {
   const kontrol = bagla(tuval, {
     cizim: {
       isin: (x, y, haric) => (d.yer.id === haric ? { id: null, masa: d.yer.masa } : d.yer),
-      vurgula() {},
+      vurgula: (id) => d.vurgular.push(id),
       kaldir: (id, acik) => d.kaldirilan.push([id, acik]),
     },
     ag,
-    hud: { toast: (m) => d.bildirimler.push(m), menu: (...a) => d.menuler.push(a), kisayollar: () => d.liste++, secili: () => d.secili, seciliTemizle: () => { d.temizlendi++; } },
+    hud: {
+      toast: (m) => d.bildirimler.push(m), menu: (...a) => d.menuler.push(a), kisayollar: () => d.liste++, secili: () => d.secili,
+      seciliTemizle: () => { d.temizlendi++; }, elOlay: (o) => { d.elOlaylar.push(o); }, ipucu: (o) => d.ipuclari.push(o),
+    },
     kameraAl: () => kam,
     kameraKoy: (k) => { kam = k; d.kameralar.push(k); },
     bul: (id) => ({ id, tur: id.startsWith('d') ? 'deste' : id.startsWith('z') ? 'zar' : 'kart', x: 0, z: 0 }),
@@ -536,16 +544,14 @@ test('kontrol: A taşınan kartı imlecin altındaki desteye ekler; elde seçili
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(d.islemler, [{ tur: 'desteyeEkle', id: 'k1', desteId: 'd1' }]);
   assert.deepEqual(d.birakmalar, []);
-  // El istakasında seçili kart: A ve tıklama.
+  // El istakasında seçili kart: A ve tıklama el seçimine desteTik olarak gider (ekleme kararı el-secim.mjs'te).
   d.islemler.length = 0;
   d.secili = 'b77';
   tus('a');
   olaylar.pointerdown(fare('pointerdown', 60, 60));
   olaylar.pointerup(fare('pointerup', 60, 60));
-  assert.deepEqual(d.islemler, [
-    { tur: 'desteyeEkle', id: 'b77', desteId: 'd1' },
-    { tur: 'desteyeEkle', id: 'b77', desteId: 'd1' },
-  ]);
+  assert.deepEqual(d.elOlaylar, [{ tur: 'desteTik', id: 'd1' }, { tur: 'desteTik', id: 'd1' }]);
+  assert.deepEqual(d.islemler, []);
   // Seçili kart yokken A (elde ya da taşınan kart da yok) bir şey yapmaz.
   d.secili = null;
   d.islemler.length = 0;
@@ -627,15 +633,101 @@ test('kontrol: taşıdığım kartı H ele alınca tutuş biter, sonraki tıklam
   kontrol.coz();
 });
 
-test('kontrol: Esc el seçimini temizler; desteye ekleme başarılıysa seçim temizlenir', async () => {
+test('kontrol: Esc el seçimine esc olarak gider; A desteTik', async () => {
   const { d, kontrol, tus, imlec } = await kisayolDuzeni();
   imlec();
   d.secili = 'b5';
   tus('a');
-  await new Promise((r) => setTimeout(r, 10));
-  assert.equal(d.temizlendi, 1);
   tus('Escape');
-  assert.equal(d.temizlendi, 2);
+  assert.deepEqual(d.elOlaylar, [{ tur: 'desteTik', id: 'd1' }, { tur: 'esc' }]);
+  assert.deepEqual(d.islemler, []);
+  kontrol.coz();
+});
+
+test('kontrol: elde seçili kart varken masaya tık koyar (Alt: kapalı), masa dışı tık kaldırır; masadaki parçayı tutmaz, sürükleme kamerayı kaydırır', async () => {
+  const { d, kontrol, olaylar, fare } = await kisayolDuzeni();
+  const tik = (x, y, oz = {}) => {
+    olaylar.pointerdown({ ...fare('pointerdown', x, y), ...oz });
+    olaylar.pointerup({ ...fare('pointerup', x + 1, y), ...oz }); // 4 px altı kıpırdama tık sayılır
+  };
+  d.secili = 'b5';
+  d.yer = { id: null, masa: [7, 8] };
+  tik(10, 10);
+  tik(10, 10, { altKey: true });
+  d.yer = { id: 'k1', masa: [3, 4] }; // masadaki bir kartın üstü: tutulmaz, kart oraya konur
+  tik(10, 10);
+  d.yer = { id: null, masa: null }; // ufuk (masa düzlemi yok)
+  tik(10, 10);
+  d.yer = { id: null, masa: [140, 0] }; // masa yüzeyinin sınırı ötesi
+  tik(10, 10);
+  // Sürükleme: kamera kayar, el olayı yok.
+  d.yer = { id: null, masa: [7, 8] };
+  const once = d.kameralar.length;
+  olaylar.pointerdown(fare('pointerdown', 10, 10));
+  olaylar.pointermove(fare('pointermove', 40, 40));
+  olaylar.pointerup(fare('pointerup', 40, 40));
+  assert.ok(d.kameralar.length > once);
+  // Dokunmatikte ikinci parmak (kıstırma) tıklamayı iptal eder.
+  olaylar.pointerdown({ ...fare('pointerdown', 10, 10), pointerType: 'touch', pointerId: 5 });
+  olaylar.pointerdown({ ...fare('pointerdown', 90, 90), pointerType: 'touch', pointerId: 6 });
+  olaylar.pointerup({ ...fare('pointerup', 90, 90), pointerType: 'touch', pointerId: 6 });
+  olaylar.pointerup({ ...fare('pointerup', 10, 10), pointerType: 'touch', pointerId: 5 });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(d.elOlaylar, [
+    { tur: 'masaTik', x: 7, z: 8, alt: false },
+    { tur: 'masaTik', x: 7, z: 8, alt: true },
+    { tur: 'masaTik', x: 3, z: 4, alt: false },
+    { tur: 'bosTik' },
+    { tur: 'bosTik' },
+  ]);
+  assert.deepEqual(d.tutlar, []);
+  assert.deepEqual(d.islemler, []);
+  assert.deepEqual(d.birakmalar, []);
+  // Seçim yokken aynı tık masadaki kartı tutar (eski akış).
+  d.secili = null;
+  d.yer = { id: 'k1', masa: [3, 4] };
+  olaylar.pointerdown(fare('pointerdown', 10, 10));
+  assert.deepEqual(d.tutlar, ['k1']);
+  kontrol.coz();
+});
+
+test('kontrol: Enter / Shift+Enter seçili el kartını oynar; seçim yokken Enter bir şey yapmaz', async () => {
+  const { d, kontrol, tus, imlec } = await kisayolDuzeni();
+  imlec(); // imleç destenin üstünde olsa da Enter el kartı içindir
+  d.secili = 'b5';
+  const e1 = tus('Enter', { code: 'Enter' });
+  const e2 = tus('Enter', { code: 'Enter', shiftKey: true });
+  tus('Enter', { code: 'Enter', repeat: true }); // basılı tutulunca yinelenmez
+  assert.equal(e1.engellendi, true);
+  assert.equal(e2.engellendi, true);
+  assert.deepEqual(d.elOlaylar, [{ tur: 'enter', shift: false }, { tur: 'enter', shift: true }]);
+  d.secili = null;
+  d.elOlaylar.length = 0;
+  const e3 = tus('Enter', { code: 'Enter' });
+  assert.equal(e3.engellendi, undefined);
+  assert.deepEqual(d.elOlaylar, []);
+  assert.deepEqual(d.islemler, []);
+  kontrol.coz();
+});
+
+test('kontrol: seçili el kartıyla imleç ipucu (masa/deste/yok) ve yalnız deste vurgusu', async () => {
+  const { d, kontrol, olaylar, fare } = await kisayolDuzeni();
+  d.secili = 'b5';
+  d.yer = { id: 'd1', masa: [1, 1] };
+  olaylar.pointermove(fare('pointermove', 20, 30));
+  d.yer = { id: 'k1', masa: [2, 2] };
+  olaylar.pointermove({ ...fare('pointermove', 21, 31), altKey: true });
+  d.yer = { id: null, masa: null };
+  olaylar.pointermove(fare('pointermove', 22, 32));
+  olaylar.pointerleave();
+  assert.deepEqual(d.ipuclari, [
+    { x: 20, y: 30, hedef: 'deste', alt: false },
+    { x: 21, y: 31, hedef: 'masa', alt: true },
+    { x: 22, y: 32, hedef: null, alt: false },
+    null,
+  ]);
+  // Seçiliyken masadaki kart vurgulanmaz (tık onu tutmaz, oraya koyar); deste vurgulanır.
+  assert.deepEqual(d.vurgular.slice(0, 2), ['d1', null]);
   kontrol.coz();
 });
 

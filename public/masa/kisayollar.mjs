@@ -2,7 +2,7 @@
 // aynı tablodan çizilir; biri değişince öteki eskimez. Bir kısayol: hangi tuş(lar), hangi parçanın üstündeyken
 // (hedef; verilmezse her yerde), Shift gerekiyor mu (shift; verilmezse fark etmez) ve açıklaması.
 
-export const GRUPLAR = ['Kartlar ve desteler', 'Zarlar', 'Kamera', 'Genel'];
+export const GRUPLAR = ['Elim', 'Kartlar ve desteler', 'Zarlar', 'Kamera', 'Genel'];
 
 const RAKAMLAR = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const SIMGELER = ['+', '=', '-', '_', '?'];
@@ -17,6 +17,12 @@ export const KISAYOLLAR = [
   { eylem: 'cevir', grup: 'Kartlar ve desteler', tuslar: ['f'], hedef: ['kart', 'deste'], etiket: 'F', ne: 'Kartın ya da destenin üstündeyken: çevir' },
   { eylem: 'desteyeEkle', grup: 'Kartlar ve desteler', tuslar: ['a'], hedef: ['deste'], etiket: 'A', ne: 'Destenin üstündeyken: tuttuğun ya da elinde seçili kartı destenin en üstüne ekle' },
   { eylem: 'tikla', grup: 'Kartlar ve desteler', tuslar: [], etiket: 'Tıkla', ne: 'Elinde kart varken (taşırken ya da elindeki seçili kartla) destenin üstüne tıkla: kart destenin en üstüne eklenir' },
+  { eylem: 'elSec', grup: 'Elim', tuslar: [], etiket: 'Karta tıkla', ne: 'Elindeki kartı seç; aynı karta yeniden tıkla: seçimi kaldır' },
+  { eylem: 'elMasaTik', grup: 'Elim', tuslar: [], etiket: 'Masaya tıkla', ne: 'Elinde seçili kart varken: kartı oraya açık koy (masanın dışına tıklamak seçimi kaldırır)' },
+  { eylem: 'elAltTik', grup: 'Elim', tuslar: [], etiket: 'Alt+tık', ne: 'Elinde seçili kart varken: kartı oraya kapalı koy' },
+  { eylem: 'elSurukle', grup: 'Elim', tuslar: [], etiket: 'Sürükle', ne: 'Elindeki kartı masaya sürükle: bıraktığın yere açık konur' },
+  { eylem: 'elAcikKoy', grup: 'Elim', tuslar: ['Enter'], shift: false, etiket: 'Enter', ne: 'Elinde seçili kart varken: kartı masanın ortasına açık koy' },
+  { eylem: 'elKapaliKoy', grup: 'Elim', tuslar: ['Enter'], shift: true, etiket: 'Shift+Enter', ne: 'Elinde seçili kart varken: kartı masanın ortasına kapalı koy' },
   { eylem: 'menu', grup: 'Kartlar ve desteler', tuslar: ['m'], hedef: PARCALAR, etiket: 'M', ne: 'Parçanın üstündeyken: menüyü aç' },
   { eylem: 'zarAt', grup: 'Zarlar', tuslar: ['r'], shift: false, hedef: ['zar'], etiket: 'R', ne: 'Zarın üstündeyken: zarı at' },
   { eylem: 'zarlar', grup: 'Zarlar', tuslar: ['r'], shift: true, etiket: 'Shift+R', ne: 'Masadaki bütün zarları tek seferde at (toplam bildirilir)' },
@@ -25,7 +31,7 @@ export const KISAYOLLAR = [
   { eylem: 'yaklas', grup: 'Kamera', tuslar: ['+', '=', '-', '_'], etiket: '+ / -', ne: 'Yakınlaştır / uzaklaştır' },
   { eylem: 'dondur', grup: 'Kamera', tuslar: ['q', 'e'], etiket: 'Q / E', ne: 'Masayı sola / sağa döndür' },
   { eylem: 'liste', grup: 'Genel', tuslar: ['?'], etiket: '?', ne: 'Bu kısayol listesini aç / kapat' },
-  { eylem: 'iptal', grup: 'Genel', tuslar: ['Escape'], etiket: 'Esc', ne: 'Vazgeç: taşımayı iptal et, menüyü ve listeyi kapat' },
+  { eylem: 'iptal', grup: 'Genel', tuslar: ['Escape'], etiket: 'Esc', ne: 'Vazgeç: taşımayı ve elindeki kart seçimini iptal et, menüyü ve listeyi kapat' },
 ];
 
 // Klavye olayını tabloda aranan tek tuş adına çevirir: rakamlar (üst sıra ve sayı tuşları), küçük harf, '?'.

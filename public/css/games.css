@@ -4023,11 +4023,28 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-kisayol-tablo kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); font: inherit; font-size: 12px; text-align: center; }
 .masa-el { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; padding: 0 8px 4px; pointer-events: none; }
 .masa-el[hidden] { display: none; }
-.masa-el-kart { position: relative; width: 48px; height: 67px; min-height: 0; padding: 0; margin: 0 -10px; border: 1px solid var(--border-strong); border-radius: 5px; background-color: #f6f3ea; background-image: var(--atlas); background-repeat: no-repeat; box-shadow: 0 2px 6px rgb(0 0 0 / .4); pointer-events: auto; cursor: grab; touch-action: none; transition: transform .12s; }
-.masa-el-kart:hover, .masa-el-kart:focus-visible { transform: translateY(-10px); z-index: 2; outline: none; }
-.masa-el-kart:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
-.masa-el-kart.secili { transform: translateY(-22px); z-index: 3; box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent), 0 6px 14px rgb(0 0 0 / .5); }
-.masa-hayalet { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg); margin: 0; opacity: .92; }
+/* İstaka kartı: düğme (isabet alanı) yerinde durur; kalkma içteki .masa-el-yuz'un transform'u. Böylece kalkan kart
+   komşusunun üstüne binip imleci kaçırmaz (titreşim yok). Kalkma yalnız fare üstündeyken (hover destekleyen aygıtta)
+   ve klavye odağında; seçili kart daha yüksek ve vurgulu. Çıplak button kuralları (hover zemini, basınca transform,
+   odak çerçevesi) burada sıfırlanır. */
+.masa-el-kart { position: relative; width: 48px; height: 67px; min-height: 0; padding: 0; margin: 0 -10px; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.masa-el .masa-el-kart, .masa-el .masa-el-kart:hover, .masa-el .masa-el-kart:active, .masa-el .masa-el-kart:focus-visible { border: 0; background: none; box-shadow: none; transform: none; outline: none; }
+.masa-el-yuz { position: absolute; inset: 0; border: 1px solid var(--border-strong); border-radius: 5px; background-color: #f6f3ea; background-image: var(--atlas); background-repeat: no-repeat; box-shadow: 0 2px 6px rgb(0 0 0 / .4); pointer-events: none; transition: transform .12s, box-shadow .12s; }
+@media (hover: hover) {
+  .masa-el-kart:hover { z-index: 2; }
+  .masa-el-kart:hover > .masa-el-yuz { transform: translateY(-10px); }
+}
+.masa-el-kart:focus-visible { z-index: 2; }
+.masa-el-kart:focus-visible > .masa-el-yuz { transform: translateY(-10px); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent), 0 6px 12px rgb(0 0 0 / .45); }
+.masa-el-kart.secili { z-index: 3; }
+.masa-el-kart.secili > .masa-el-yuz { transform: translateY(-22px); box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent), 0 6px 14px rgb(0 0 0 / .5); }
+.masa-el-kart.secili:focus-visible > .masa-el-yuz { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent), 0 0 16px var(--accent), 0 6px 14px rgb(0 0 0 / .5); }
+.masa-el-not { flex: 0 0 100%; margin: 0 0 28px; text-align: center; font-size: 12px; pointer-events: none; }
+.masa-el-not[hidden] { display: none; }
+.masa-el-not > span { display: inline-block; padding: 3px 10px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); }
+.masa-hud .masa-ipucu { position: absolute; z-index: 4; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--accent-contrast); font-size: 12px; white-space: nowrap; pointer-events: none; transform: translate(14px, 14px); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
+.masa-hud .masa-ipucu[hidden] { display: none; }
+.masa-hayalet { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg); margin: 0; border: 0; background: none; box-shadow: none; opacity: .92; }
 .masa-kilit-etiket { color: var(--danger); font-size: 13px; }
 
 @media (max-width: 600px) {
@@ -4038,8 +4055,9 @@ html.yz-open, html.yz-open body { overflow: hidden; }
   .masa-kam:not(:first-child) { display: none; }
   .masa-el { bottom: 4px; left: 4px; right: 4px; padding: 0; }
   .masa-el-kart { width: 40px; height: 56px; margin: 0 -9px 4px; }
-  .masa-el-kart.secili { transform: translateY(-14px); }
+  .masa-el-kart.secili > .masa-el-yuz { transform: translateY(-14px); }
+  .masa-el-not { margin-bottom: 18px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .masa-el-kart, .masa-arac { transition: none; }
+  .masa-el-yuz, .masa-arac { transition: none; }
 }

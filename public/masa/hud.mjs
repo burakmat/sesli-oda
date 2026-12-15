@@ -3,6 +3,7 @@
 import { HAZIR } from './kamera.mjs';
 import { atlas, uv } from './bilesen/yuzler.mjs';
 import { listeGruplari, zarOzeti } from './kisayollar.mjs';
+import { elOlay as elKarar, yeniElSecim } from './el-secim.mjs';
 
 const RESIM_UZUN_KENAR = 2048;
 const RESIM_KALITE = [0.85, 0.7, 0.55]; // ilki istenen; sunucu sınırı (3 MB) aşılırsa sırayla düşer
@@ -13,6 +14,8 @@ const KALITELER = [['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek'
 const SIMGE = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const DEGER = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 const ONAY_MS = 4000;
+const SURUKLE_PX = 8;        // istaka kartı: bundan az kıpırdama tık sayılır
+const UZUN_BASMA_MS = 500;   // dokunmatik: istaka kartına uzun basma menüyü açar
 
 function h(etiket, sinif, metin, oz = {}) {
   const e = document.createElement(etiket);
@@ -72,7 +75,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   const ben = () => (typeof benAl === 'function' ? benAl() : benAl);
   let durumSon = { kilit: false, bilesenler: [] };
   let elSon = [];
-  let secili = null;
+  let elSecim = yeniElSecim(); // el istakası seçimi; kararlar el-secim.mjs'te
+  let sonGirdi = 'fare';       // son girdi türü: programatik odak yalnız klavyeden sonra
   let menuAcik = null;
   let onayZaman = 0;
   let atlasUrl = null;
@@ -247,6 +251,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     m.querySelector('button').focus();
   }
   dinle(document, 'pointerdown', (e) => { if (menuAcik && !menuAcik.contains(e.target)) menuKapat(); }, true);
+  dinle(document, 'pointerdown', () => { sonGirdi = 'fare'; }, true);
+  dinle(document, 'keydown', () => { sonGirdi = 'klavye'; }, true);
 
   // ---- Dağıt penceresi ----
   let dagitKutu = null;
@@ -339,8 +345,17 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   }
 
   // ---- El istakası ----
+  // Etkileşim (kararlar el-secim.mjs'te): tık = seç / seçimi kaldır; sürükle-bırak = masaya açık koy; seçiliyken masaya
+  // tık = oraya koy (Alt: kapalı), desteye tık = ekle; Enter = ortaya koy; Esc = vazgeç. Düğme yerinde durur, kalkma
+  // yalnız içteki yüzün transform'u (isabet alanı değişmez, komşu kartlarla titreşmez).
   const istaka = h('div', 'masa-el', undefined, { role: 'group', 'aria-label': 'Elim' });
   istaka.hidden = true;
+  const elNot = h('div', 'masa-el-not', undefined, { 'aria-live': 'polite' });
+  elNot.append(h('span', undefined, 'Masaya tıkla: buraya koy · Alt+tık: kapalı · Desteye tıkla: ekle · Esc: vazgeç'));
+  elNot.hidden = true;
+  const ipucuEt = h('div', 'masa-ipucu', undefined, { 'aria-hidden': 'true' });
+  ipucuEt.hidden = true;
+  let sonIpucu = null; // { x, y, hedef: 'masa' | 'deste' | null, alt }
   let hayalet = null;
   let yenile = false; // sürükleme sırasında gelen güncelleme sürükleme bitince çizilir
   let basili = 0;     // istakada basılı işaretçi sayısı (düğme değiştirilmez)
@@ -351,29 +366,90 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     return islem({ tur: 'masayaKoy', id, x, z, acik });
   }
 
+  // El seçimi olayı: karar el-secim.mjs'ten, eylem ağa; seçim değiştiyse görünüm güncellenir. Dönüş: eylem ya da null.
+  function elOlay(olay) {
+    const onceki = elSecim.secili;
+    const r = elKarar(elSecim, olay);
+    elSecim = r.durum;
+    const e = r.eylem;
+    if (e && e.tur === 'masayaKoy') masayaKoy(e.id, e.acik, e.x, e.z);
+    else if (e && e.tur === 'desteyeEkle') islem({ tur: 'desteyeEkle', id: e.id, desteId: e.desteId });
+    if (elSecim.secili !== onceki) seciliGoster();
+    return e;
+  }
+
+  // Seçim görünümü düğmeleri yeniden kurmadan güncellenir (üstündeki/basılı düğme yerinde kalır).
+  function seciliGoster() {
+    for (const d of istaka.querySelectorAll('.masa-el-kart')) {
+      const s = d.dataset.id === elSecim.secili;
+      d.classList.toggle('secili', s);
+      d.setAttribute('aria-pressed', String(s));
+    }
+    elNot.hidden = !elSecim.secili;
+    ipucuCiz();
+  }
+
+  // İmleç yanındaki ipucu: yalnız elde seçili kart varken ve imleç masadayken.
+  function ipucuCiz() {
+    const o = sonIpucu;
+    if (!elSecim.secili || !o || !o.hedef) { ipucuEt.hidden = true; return; }
+    ipucuEt.textContent = o.hedef === 'deste' ? 'Desteye ekle' : o.alt ? 'Buraya kapalı koy' : 'Buraya koy';
+    const r = kap.getBoundingClientRect();
+    ipucuEt.style.left = (o.x - r.left) + 'px';
+    ipucuEt.style.top = (o.y - r.top) + 'px';
+    ipucuEt.hidden = false;
+  }
+  const altDegisti = (e) => {
+    if (e.key !== 'Alt' || !sonIpucu) return;
+    sonIpucu = { ...sonIpucu, alt: e.type === 'keydown' };
+    ipucuCiz();
+  };
+  dinle(document, 'keydown', altDegisti, true);
+  dinle(document, 'keyup', altDegisti, true);
+  // HUD'un boş yerine (araç grubunun zemini gibi; düğme/alan değil) tık seçimi kaldırır. Masanın boş yeri tuvaldir:
+  // oraya tık seçili kartı koyar (kontrol.mjs).
+  dinle(kap, 'pointerdown', (e) => {
+    if (!elSecim.secili || !(e.target instanceof Element)) return;
+    if (e.target.closest('button, input, select, label, a, .masa-menu, .masa-dagit, .masa-kisayol, .masa-el')) return;
+    elOlay({ tur: 'bosTik' });
+  });
+
   function kartDugmesi(b) {
-    const d = h('button', 'masa-el-kart', undefined, { type: 'button', 'aria-label': kartAdi(b.kod), 'aria-pressed': String(secili === b.id) });
+    const d = h('button', 'masa-el-kart', undefined, { type: 'button', 'aria-label': kartAdi(b.kod), 'aria-pressed': 'false' });
     d.dataset.id = b.id;
-    d.append(h('span', 'masa-gizli', kartAdi(b.kod)));
+    const yuz = h('span', 'masa-el-yuz', undefined, { 'aria-hidden': 'true' });
     const [u0, v0, u1, v1] = uv(b.kod);
     // Yüzde tabanlı: kart boyu CSS'ten gelir (dar ekranda küçülür).
     const fw = u1 - u0, fh = v1 - v0;
-    d.style.backgroundSize = `${100 / fw}% ${100 / fh}%`;
-    d.style.backgroundPosition = `${(u0 / (1 - fw)) * 100}% ${((1 - v1) / (1 - fh)) * 100}%`;
-    d.classList.toggle('secili', secili === b.id);
-    let basla = null;
+    yuz.style.backgroundSize = `${100 / fw}% ${100 / fh}%`;
+    yuz.style.backgroundPosition = `${(u0 / (1 - fw)) * 100}% ${((1 - v1) / (1 - fh)) * 100}%`;
+    d.append(yuz, h('span', 'masa-gizli', kartAdi(b.kod)));
+    let basla = null; // { x, y, surukleniyor, menu, sayac }
+    // Fareyle basınca düğme odak almaz: odak tuvalde kalır, masa kısayolları çalışmaya devam eder.
+    d.onmousedown = (e) => e.preventDefault();
     d.onpointerdown = (e) => {
-      if (e.button !== 0) return;
-      basla = { x: e.clientX, y: e.clientY, surukleniyor: false };
+      if (e.button !== 0 || basla) return;
+      basla = { x: e.clientX, y: e.clientY, surukleniyor: false, menu: false, sayac: 0 };
       basili++;
       try { d.setPointerCapture(e.pointerId); } catch (x) { /* yok say */ }
+      if (e.pointerType !== 'mouse') {
+        const bu = basla;
+        bu.sayac = setTimeout(() => {
+          if (basla !== bu || bu.surukleniyor) return;
+          bu.menu = true;
+          menu(b.id, bu.x, bu.y);
+        }, UZUN_BASMA_MS);
+      }
     };
     d.onpointermove = (e) => {
-      if (!basla) return;
-      if (!basla.surukleniyor && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > 8) {
+      if (!basla || basla.menu) return;
+      if (!basla.surukleniyor && Math.hypot(e.clientX - basla.x, e.clientY - basla.y) > SURUKLE_PX) {
         basla.surukleniyor = true;
+        clearTimeout(basla.sayac);
         hayalet = d.cloneNode(true);
+        hayalet.classList.remove('secili');
         hayalet.classList.add('masa-hayalet');
+        hayalet.removeAttribute('aria-pressed');
         // Hayalet body'ye eklenir; --atlas istakada tanımlı olduğundan kendi üzerine de yazılır.
         hayalet.style.setProperty('--atlas', istaka.style.getPropertyValue('--atlas'));
         document.body.append(hayalet);
@@ -385,55 +461,61 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       basla = null;
       hayalet?.remove();
       hayalet = null;
-      if (b0) basili = Math.max(0, basili - 1);
-      if (!b0 || e.type === 'pointercancel') {
-        if (yenile) { yenile = false; elCiz(); }
-        return;
-      }
+      if (b0) { basili = Math.max(0, basili - 1); clearTimeout(b0.sayac); }
+      const ertelenen = () => { if (yenile) { yenile = false; elCiz(); } };
+      if (!b0 || e.type === 'pointercancel' || b0.menu) return ertelenen();
       if (b0.surukleniyor) {
-        if (yenile) { yenile = false; elCiz(); }
-        // Masanın üstüne bırakıldıysa açık olarak o noktaya konur.
+        // Masanın üstüne bırakıldıysa açık olarak o noktaya konur; masa dışına bırakma bir şey yapmaz.
         const t = tuval();
-        if (t && document.elementFromPoint(e.clientX, e.clientY) === t) {
-          const m = cizim.isin(e.clientX, e.clientY).masa;
-          if (m) masayaKoy(b.id, true, m[0], m[1]);
-        }
-        return;
+        const m = t && document.elementFromPoint(e.clientX, e.clientY) === t ? cizim.isin(e.clientX, e.clientY).masa : null;
+        if (m) elOlay({ tur: 'surukleBirak', id: b.id, x: m[0], z: m[1] });
+      } else {
+        elOlay({ tur: 'kartTik', id: b.id });
       }
-      if (secili === b.id) { secili = null; masayaKoy(b.id, true); } else { secili = b.id; }
-      elCiz();
+      ertelenen();
+      odak(); // fareyle/dokunuşla etkileşimden sonra odak tuvale döner (odak halkası kalmaz, kısayollar çalışır)
     };
     d.onpointerup = bitir;
     d.onpointercancel = bitir;
-    d.onkeydown = (e) => { // klavye: Enter = seç / ikinci Enter masaya koy; Boşluk (menü)
-      if (e.key === 'ContextMenu' || e.key === 'm' || e.key === 'M') { const r = d.getBoundingClientRect(); menu(b.id, r.left, r.top); e.preventDefault(); }
-      else if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        if (secili === b.id) { secili = null; masayaKoy(b.id, true); } else secili = b.id;
-        elCiz();
-        kap.querySelector('.masa-el-kart.secili')?.focus();
-      }
+    d.onkeydown = (e) => { // klavye: Boşluk = seç / kaldır; Enter = ortaya açık koy (Shift: kapalı); M = menü; Esc = vazgeç
+      if (e.key === 'ContextMenu' || e.key === 'm' || e.key === 'M') { const r = d.getBoundingClientRect(); menu(b.id, r.left, r.top); }
+      else if (e.key === ' ') elOlay({ tur: 'kartTik', id: b.id });
+      else if (e.key === 'Enter') { if (!e.repeat) elOlay({ tur: 'enter', id: b.id, shift: e.shiftKey }); }
+      else if (e.key === 'Escape') { if (!elSecim.secili) return; elOlay({ tur: 'esc' }); }
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
     };
-    d.oncontextmenu = (e) => { e.preventDefault(); menu(b.id, e.clientX, e.clientY); };
+    d.oncontextmenu = (e) => { e.preventDefault(); if (!basla || !basla.menu) menu(b.id, e.clientX, e.clientY); };
     return d;
   }
 
   function elCiz() {
-    if (secili && !elSon.some((b) => b.id === secili)) secili = null;
-    const yeni = elImza(elSon, secili);
-    if (yeni === imza) return; // değişen yok: düğmelere dokunulmaz (basılı/odaktaki düğme kaybolmasın)
+    elOlay({ tur: 'elDegisti', idler: elSon.map((b) => b.id) }); // seçili kart elden çıktıysa seçim kalkar
+    const yeni = elImza(elSon);
+    if (yeni === imza) return seciliGoster(); // kartlar aynı: düğmelere dokunulmaz (basılı/üstündeki düğme kaybolmasın)
     if (hayalet || basili) { yenile = true; return; }
     imza = yeni;
-    const odakId = istaka.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+    const eski = [...istaka.querySelectorAll('.masa-el-kart')];
+    const odakIdx = eski.indexOf(document.activeElement);
+    const odakId = odakIdx >= 0 ? eski[odakIdx].dataset.id : null;
     istaka.hidden = !elSon.length;
-    istaka.replaceChildren(...elSon.map(kartDugmesi));
-    if (odakId) [...istaka.children].find((d) => d.dataset.id === odakId)?.focus({ preventScroll: true });
+    const kartlar = elSon.map(kartDugmesi);
+    istaka.replaceChildren(elNot, ...kartlar);
+    seciliGoster();
+    if (odakIdx < 0) return;
+    // Odak istakadaydı (klavye): aynı karta, o kart oynandıysa aynı sıradaki karta, el boşaldıysa tuvale döner.
+    const hedef = kartlar.find((d) => d.dataset.id === odakId) || kartlar[Math.min(odakIdx, kartlar.length - 1)];
+    if (hedef && sonGirdi === 'klavye') hedef.focus({ preventScroll: true });
+    else odak();
   }
   // Sürükleme izi ve yarım kalmış basış temizlenir (sekme gizlenince, oda/sekme değişince).
   function temizle() {
     hayalet?.remove();
     hayalet = null;
     basili = 0;
+    sonIpucu = null;
+    ipucuEt.hidden = true;
     if (yenile) { yenile = false; elCiz(); }
   }
   function sifirla() {
@@ -458,15 +540,21 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   }
   atlasHazirla();
 
-  kap.append(cekmece, arac, istaka);
+  kap.append(cekmece, arac, istaka, ipucuEt);
 
   const hud = {
     toast,
     menu,
     kisayollar,
     kisayollarKapat: () => kisayollarKapat(true),
-    secili: () => secili,
-    seciliTemizle() { if (secili) { secili = null; elCiz(); } },
+    secili: () => elSecim.secili,
+    seciliTemizle() { elOlay({ tur: 'esc' }); },
+    elOlay,
+    // kontrol.mjs: imleç tuvaldeyken { x, y, hedef, alt }, çıkınca null.
+    ipucu(o) {
+      sonIpucu = o && typeof o === 'object' ? o : null;
+      ipucuCiz();
+    },
     sifirla,
     el(liste) {
       elSon = Array.isArray(liste) ? liste : [];
