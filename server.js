@@ -715,12 +715,20 @@ function dropImage(room, image) {
 }
 
 // Gelen resmi saklar; adresini, uygun değilse null döner.
-function keepImage(data, type) {
-  if (!Buffer.isBuffer(data) || data.length > CARD_IMAGE_MAX_BYTES || !IMAGE_TYPES[type]?.(data)) return null;
+function keepImage(data, type, max = CARD_IMAGE_MAX_BYTES) {
+  if (!Buffer.isBuffer(data) || data.length > max || !IMAGE_TYPES[type]?.(data)) return null;
   const imageId = crypto.randomUUID();
   cardImages.set(imageId, { buf: data, type });
   store.putFile(`cards/${imageId}`, data, type);
   return `card-img/${imageId}`;
+}
+
+// Tekil resmi kullanım denetimi olmadan siler (Masa resimleri tek kullanımlık uuid).
+function forgetCardImage(image) {
+  if (typeof image !== 'string' || !image.startsWith('card-img/')) return;
+  const imageId = image.slice('card-img/'.length);
+  cardImages.delete(imageId);
+  store.deleteFile(`cards/${imageId}`);
 }
 
 function deleteCard(room, list, cardId) {
@@ -872,6 +880,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
   const user = room?.users.get(socket.id);
   if (!room || !room.users.delete(socket.id)) return;
   yapboz.left(socket); // tuttuğu parçalar hemen serbest kalır
+  masa.left(socket); // Masa: tuttuğu parça serbest, kanaldan çıkar
   stopSharing(room, roomCode, socket.id);
   io.to(roomCode).emit('user-left', socket.id);
   roomsChanged();
@@ -906,6 +915,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
     duvar.left(current, user.name);
     kodadi.left(current, user.name);
     kartGames.left(current, user.name);
+    masa.ayrildi(roomCode, user.name); // elindeki kartlar masaya kapalı deste olarak döner
     for (const game of Object.keys(current.lobbies)) leaveLobby(current, game, user.name);
   };
   if (grace) {
@@ -939,6 +949,7 @@ function closeRoom({ id, name }) {
   }
   if (rooms.has(id)) dropRoom(id);
   yapboz.purge(id); // kapanan odanın yapbozları ve resimleri
+  masa.purge(id); // kapanan odanın masası ve resimleri
   mutes.clearRoom(id); // sahip susturmaları; yönetici susturmaları hesaba bağlı, kalır
 }
 
@@ -2032,6 +2043,7 @@ io.on('connection', (socket) => {
   duvar.bind(socket, () => code); // Duvar (games/duvar.js)
   kodadi.bind(socket, () => code); // Kod Adı / Codenames (games/kodadi.js)
   yapboz.bind(socket, () => code); // Yapboz (games/yapboz.js)
+  masa.bind(socket, () => code); // Masa (games/masa.js)
   besharf.bind(socket, () => code); // Beş Harf (games/besharf.js)
   boards.bind(socket, () => code); // Hızlı okuma sonuçları (games/boards.js)
   kartGames.bind(socket, () => code); // Kağıt oyunları (games/kart.js)
@@ -3378,6 +3390,7 @@ const xox = require('./games/xox').create({ io, rooms, getRoom, postSystem, rand
 const dorttas = require('./games/dorttas').create({ io, rooms, getRoom, postSystem, rand, BOT, onDone: (game) => boards.duelDone('dorttas', game) });
 // Duvar: games/duvar.js (kurallar public/duvar-core.js)
 const yapboz = require('./games/yapboz').create({ io, getRoom, postSystem, store, IMAGE_TYPES, IMAGE_MAX_BYTES: YAPBOZ_MAX_BYTES }); // Yapboz (ortak, kalıcı)
+const masa = require('./games/masa').create({ io, getRoom, store, keepImage, forgetImage: forgetCardImage, canManage: (code, socket) => ['owner', 'admin'].includes(roomStore.role(roomStore.get(code), socket.data.account)) }); // Masa (ortak, kalıcı)
 const duvar = require('./games/duvar').create({ io, rooms, getRoom, postSystem, rand, BOT, onDone: (game) => boards.duelDone('duvar', game) });
 // Kod Adı / Codenames: games/kodadi.js
 const kodadi = require('./games/kodadi').create({ io, rooms, getRoom, postSystem, rand, BOT });
@@ -3710,6 +3723,7 @@ async function loadSaved() {
     if (kind === 'history') histories.set(room, data);
     if (kind === 'kelimeler') kelimePools.set(room, data);
     if (kind === 'yapboz') yapboz.load(room, data);
+    if (kind === 'masa') masa.load(room, data);
     if (kind === 'sfx') customSfxByRoom.set(room, new Map(data.map((fx) => [fx.id, { buf: null, label: fx.label, by: fx.by }])));
     if (kind === 'tierlists') {
       tierListsByRoom.set(room, data.map((l) => ({ ...l, cards: new Map(l.cards.map((c) => [c.id, c])) })));
