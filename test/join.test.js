@@ -148,6 +148,11 @@ test('sahip ve site yöneticisi şifre yazmadan girer', async () => {
   // Üyeler sayfası genel dışındaki odaları da sayar
   const members = (await http(srv.url, 'GET', '/admin/members', { token: adminToken })).json.members;
   assert.equal(members.find((m) => m.name === 'Sahip').online, true);
+  // Sıra: odadakiler önce, sonra son görülmesi en yeni olan
+  for (let i = 1; i < members.length; i++) {
+    const [p, c] = [members[i - 1], members[i]];
+    assert.ok(p.online > c.online || (p.online === c.online && (p.lastSeen || 0) >= (c.lastSeen || 0)), `${p.name} ${c.name} sırası`);
+  }
   closeAll();
 });
 
