@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Marka işareti: varsayılan temanın (Gece Odası) vurgu rengi zemin, üstünde ses dalgası (Lucide audio-lines) -->
-  <rect width="64" height="64" rx="16" fill="#8B9CFF"/>
-  <g transform="translate(8 8) scale(2)" fill="none" stroke="#0E0F13" stroke-width="2.25" stroke-linecap="round">
-    <path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="agalar.app"><path d="M13 67C13 31 33 9 64 9S115 31 115 67H103C103 39 87 21 64 21S25 39 25 67Z" fill="#ffd254"/><path d="M61 31C69 31 75 33 80 36C84 29 99 30 101 43L103 82C103 92 107 100 110 107C114 116 107 122 99 119L81 112C75 115 68 117 60 117C34 117 17 99 17 74C17 49 35 31 61 31Z" fill="#9086ff"/><g><path d="M22 51C10 51 3 61 3 75S10 98 22 98Q31 98 30 87L30 62Q31 51 22 51Z" fill="#ffd254"/></g><g transform="translate(128 0) scale(-1 1)"><path d="M22 51C10 51 3 61 3 75S10 98 22 98Q31 98 30 87L30 62Q31 51 22 51Z" fill="#ffd254"/></g><ellipse cx="62" cy="74" rx="30" ry="26" fill="#181637"/><ellipse cx="50" cy="70" rx="5.2" ry="7.3" fill="#fff8ea"/><ellipse cx="74" cy="70" rx="5.2" ry="7.3" fill="#fff8ea"/><path d="M56.8 81.5C58.3 87.5 65.7 87.5 67.2 81.5" fill="none" stroke="#fff8ea" stroke-linecap="round" stroke-width="3.4"/></svg>

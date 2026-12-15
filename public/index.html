@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sesli Oda</title>
+  <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
   <script src="/i18n.js?v=odaonay1"></script>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="/favicon.svg?v=agalar2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=agalar2">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=180">
+  <link rel="stylesheet" href="/css/shell.css?v=181">
   <link rel="stylesheet" href="/css/games.css?v=yorunge1">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
@@ -138,8 +138,8 @@
   <main id="join-screen" class="join" hidden>
     <form id="join-form" class="card join-card" novalidate>
       <div class="brand">
-        <span class="brand-mark brand-mark-lg" aria-hidden="true"><svg class="ic"><use href="#i-gate"></use></svg></span>
-        <h1>Sesli Oda</h1>
+        <img class="brand-mark brand-mark-lg" src="/agalar.svg" alt="">
+        <h1 class="agalar-word" translate="no">agalar.app</h1>
         <p class="muted">Arkadaşlarınla konuş, birlikte izle ve oyna.</p>
       </div>
       <!-- Kullanıcı adı + şifre; giriş yapınca oda listesi açılır -->
@@ -172,7 +172,7 @@
   <div id="lobby-screen" class="lobby-screen" hidden>
     <header class="topbar roomlist-topbar">
       <div class="topbar-inner">
-        <span class="topbar-brand"><span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#i-gate"></use></svg></span><span class="brand-name">Sesli Oda</span></span>
+        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
         <nav id="lobby-nav" class="top-tabs" role="tablist" aria-label="Sayfalar">
           <button id="lobby-nav-rooms" class="top-tab active" role="tab" aria-selected="true"><svg class="ic"><use href="#i-home"></use></svg>Odalar</button>
           <button id="lobby-nav-members" class="top-tab" role="tab" aria-selected="false" hidden><svg class="ic"><use href="#i-users"></use></svg>Üyeler</button>
@@ -1894,7 +1894,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=odaonay1"></script>
+  <script src="/app.js?v=agalar2"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
