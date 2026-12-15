@@ -35,7 +35,7 @@ export function tusAdi(e) {
   // Tabloda geçen yazdırılabilir simgeler önce e.key'den çözülür: Türkçe Q'da '+' Shift+4 (Digit4), AZERTY'de '-' Digit6,
   // '?' KeyM üzerindedir. Digit*/Numpad* kodu yalnız rakamlar Shift ister diye key'in rakam olmadığı düzenlerde yedektir.
   if (SIMGELER.includes(key)) return key;
-  if (key === '/' && e.shiftKey) return '?';
+  if (key === '/' && e.shiftKey && code === 'Slash') return '?'; // Türkçe Q'da Shift+7 de '/' verir (Digit7)
   if (/^\d$/.test(key)) return key; // sayı tuşları (NumLock kapalıyken key ok adıdır, rakam sayılmaz)
   const ust = /^Digit(\d)$/.exec(code);
   if (ust) return ust[1];

@@ -345,8 +345,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   function hedefEylemi(e, id) {
     const k = kisayolBul(e, turu(id));
     if (!k) return false;
-    // Tuş basılı tutulunca yinelenen olay çekme/karıştırma/atma/ekleme işlemlerini çoğaltmaz.
-    if (e.repeat && k.eylem !== 'menu' && k.eylem !== 'cevir') return true;
+    // Tuş basılı tutulunca yinelenen olay çekme/karıştırma/atma/ekleme işlemlerini çoğaltmaz (kamera tuşları etkilenmez).
+    if (e.repeat && ['cek', 'cekBir', 'elineAl', 'karistir', 'zarAt', 'desteyeEkle'].includes(k.eylem)) return true;
     switch (k.eylem) {
       case 'cek': ag.islem({ tur: 'cek', id, hedef: 'el', adet: k.tus === '0' ? 10 : Number(k.tus) }).then(hata); break;
       case 'cekBir': ag.islem({ tur: 'cek', id, hedef: 'el', adet: 1 }).then(hata); break;

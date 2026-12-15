@@ -691,7 +691,7 @@ test('serbest: zarlarAt masadaki bütün zarları atar, değerler 1-6, toplam do
   assert.equal(ogeBul(st, ek.idler[0]).atis, 1);
   assert.equal(r.atlanan, 0);
   assert.equal(r2.atlanan, 1);
-  assert.equal(S.zarlarAt(st, 'Ali', seeded(8), new Set(ek.idler)).error, 'Masada zar yok.');
+  assert.equal(S.zarlarAt(st, 'Ali', seeded(8), new Set(ek.idler)).error, 'Bütün zarlar başkasının elinde.');
 });
 test('serbest: zarlarAt en çok 20 zar atar', () => {
   const st = S.create();

@@ -957,4 +957,5 @@ I18N.add({
   "Masaya tek kart çekilir.": "Only one card can be drawn to the table.",
   "Zar sayısı 1 ile 6 arasında olmalı.": "The dice count must be between 1 and 6.",
   "Masada zar yok.": "There are no dice on the table.",
+  "Bütün zarlar başkasının elinde.": "Someone else is holding every die.",
 });

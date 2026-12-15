@@ -323,6 +323,9 @@ test('kisayollar: her satırın tuşu/açıklaması var, çakışma yok, rakamla
   assert.equal(kisayolBul({ key: 'C', code: 'KeyC', shiftKey: true }, 'deste').eylem, 'kameraGec');
   assert.equal(kisayolBul({ key: '?', code: 'Slash', shiftKey: true }, null).eylem, 'liste');
   assert.equal(kisayolBul({ key: '/', code: 'Slash', shiftKey: true }, null).eylem, 'liste');
+  // Türkçe Q: Shift+7 '/' verir ama listeyi açmaz; destede 7 kart çeker
+  assert.equal(kisayolBul({ key: '/', code: 'Digit7', shiftKey: true }, null), null);
+  assert.equal(kisayolBul({ key: '/', code: 'Digit7', shiftKey: true }, 'deste').eylem, 'cek');
   assert.equal(kisayolBul({ key: 'Escape' }, null).eylem, 'iptal');
   assert.equal(kisayolBul({ key: 'h' }, 'deste').eylem, 'cekBir');
   assert.equal(kisayolBul({ key: 'h' }, 'kart').eylem, 'elineAl');
@@ -528,6 +531,14 @@ test('kontrol: basılı tutulan tuş (repeat) çekme/karıştırma/atma/eklemeyi
   tus('k'); tus('k', { repeat: true });
   tus('R', { shiftKey: true }); tus('R', { shiftKey: true, repeat: true });
   assert.deepEqual(d.islemler.map((o) => o.tur), ['cek', 'karistir', 'zarlar']);
+  // Kamera tuşları deste üstündeyken de her tekrarda çalışır.
+  const once = d.kameralar.length;
+  tus('ArrowLeft'); for (let i = 0; i < 4; i++) tus('ArrowLeft', { repeat: true });
+  assert.equal(d.kameralar.length - once, 5);
+  tus('+'); for (let i = 0; i < 4; i++) tus('+', { repeat: true });
+  assert.equal(d.kameralar.length - once, 10);
+  tus('q'); for (let i = 0; i < 4; i++) tus('q', { repeat: true });
+  assert.equal(d.kameralar.length - once, 15);
   kontrol.coz();
 });
 

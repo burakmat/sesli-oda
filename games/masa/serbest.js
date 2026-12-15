@@ -255,7 +255,7 @@ function zarAt(st, ad, id, rnd = Math.random) {
 function zarlarAt(st, ad, rnd = Math.random, atla = new Set()) {
   const tum = st.items.filter((b) => b.tur === 'zar');
   const zarlar = tum.filter((b) => !atla.has(b.id)).slice(0, LIMIT.ZAR_TOPLU);
-  if (!zarlar.length) return { error: 'Masada zar yok.' };
+  if (!zarlar.length) return { error: tum.length ? 'Bütün zarlar başkasının elinde.' : 'Masada zar yok.' };
   const degerler = zarlar.map((b) => {
     b.deger = 1 + Math.floor(rnd() * 6);
     b.atis++;
