@@ -138,3 +138,19 @@ test('girdi: secimOlay kuralları 1-7', async () => {
   q = secimOlay(bos, { tur: 'bas', id: null, x: 1, z: 1 });
   assert.deepEqual(q.secim, bos); assert.equal(q.eylem, null);
 });
+
+test('uv: arka yüz, kartlar ve 55 hücre ayrık, [0,1] içinde', async () => {
+  const { uv } = await yukle('bilesen/yuzler');
+  const gecerli = (u) => Array.isArray(u) && u.length === 4 && u.every((v) => v >= 0 && v <= 1) && u[0] < u[2] && u[1] < u[3];
+  const arka = uv(null);
+  assert.ok(gecerli(arka));
+  const a = uv({ r: 2, s: 'S' }), b = uv({ r: 3, s: 'S' });
+  assert.ok(gecerli(a) && gecerli(b));
+  assert.notDeepEqual(a, b);
+  assert.notDeepEqual(a, arka);
+  const hepsi = [arka, uv({ j: 1 }), uv({ j: 2 })];
+  for (const s of ['S', 'H', 'D', 'C']) for (let r = 2; r <= 14; r++) hepsi.push(uv({ r, s }));
+  assert.equal(hepsi.length, 55);
+  assert.ok(hepsi.every(gecerli));
+  assert.equal(new Set(hepsi.map((u) => u.join(','))).size, 55);
+});

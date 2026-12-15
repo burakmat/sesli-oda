@@ -1,0 +1,714 @@
+// Masa çizim katmanı (three.js): sahne, istek üzerine çizim, animasyonlar, ışın testi.
+// Boşta kare çizilmez: yalnız guncelle/kamera/animasyon/kalite değişince requestAnimationFrame istenir.
+import * as THREE from '/vendor/three.module.min.js';
+import { fark } from './fark.mjs';
+import { HAZIR, MASA, sinirla } from './kamera.mjs';
+import { atlas, uv } from './bilesen/yuzler.mjs';
+
+const KART_W = 6.3, KART_H = 8.8;
+const PUL_R = 2.2, PUL_Y = 0.8;
+const ZAR_B = 2.0;
+const TAHTA_B = 50;
+const KAPASITE = 600; // örnek (instance) üst sınırı; masa sınırı 300
+const KALDIRMA = 1.5;
+const KAYMA_MS = 180, YUVARLANMA_MS = 600;
+const FOV = 45;
+const KALITELER = {
+  dusuk: { oran: 1, aa: false, golge: false, duz: false },
+  orta: { oran: 1.5, aa: true, golge: false, duz: false },
+  yuksek: { oran: 2, aa: true, golge: true, duz: false },
+  duz: { oran: 1, aa: false, golge: false, duz: true },
+};
+const PUL_RENK = [0xc0392b, 0x2f6fdb, 0x2e9e5b, 0xe0b024, 0x23262d, 0xeceae2, 0x8e4fc4, 0xe07b2a];
+// Zar yüzleri (BoxGeometry sırası: +x, -x, +y, -y, +z, -z); karşılıklı toplam 7.
+const ZAR_DEGER = [3, 4, 1, 6, 2, 5];
+const ZAR_NORMAL = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+const DEG = Math.PI / 180;
+const ease = (p) => 1 - Math.pow(1 - p, 3);
+const lerp = (a, b, t) => a + (b - a) * t;
+const aciFark = (a, b) => ((((b - a) % 360) + 540) % 360) - 180; // en kısa yol
+
+function tema() {
+  let s = null;
+  try { s = getComputedStyle(document.documentElement); } catch (e) { s = null; }
+  const oku = (ad, yedek) => ((s && s.getPropertyValue(ad).trim()) || yedek);
+  return { accent: oku('--accent', '#8B9CFF'), surface: oku('--surface', '#16181E'), text: oku('--text', '#E8E9ED') };
+}
+
+function yuvarlakDikdortgen(w, h, r) {
+  const x = -w / 2, y = -h / 2;
+  const s = new THREE.Shape();
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const g = new THREE.ShapeGeometry(s, 4);
+  const p = g.attributes.position, u = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + w / 2) / w, (p.getY(i) + h / 2) / h);
+  g.rotateX(-Math.PI / 2); // yüzü yukarı bakar, şeklin üstü -z
+  return g;
+}
+
+function yuvarlakKup(b, r) {
+  const seg = 12;
+  const g = new THREE.BoxGeometry(b, b, b, seg, seg, seg);
+  const p = g.attributes.position, n = g.attributes.normal;
+  const h = b / 2 - r;
+  const v = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
+  const per = (seg + 1) * (seg + 1);
+  const uvA = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    c.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z)));
+    d.copy(v).sub(c);
+    if (d.lengthSq() > 0) {
+      d.normalize();
+      v.copy(c).addScaledVector(d, r);
+      n.setXYZ(i, d.x, d.y, d.z);
+    }
+    p.setXYZ(i, v.x, v.y, v.z);
+    // yüz başına 3x2 atlas hücresi
+    const f = Math.floor(i / per), col = f % 3, row = Math.floor(f / 3);
+    uvA.setXY(i, (uvA.getX(i) + col) / 3, 1 - (row + 1) / 2 + uvA.getY(i) / 2);
+  }
+  return g;
+}
+
+function zarAtlasi(renkler) {
+  const c = document.createElement('canvas');
+  c.width = 768; c.height = 512;
+  const g = c.getContext('2d');
+  const noktalar = {
+    1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.28, .28], [.5, .5], [.72, .72]],
+    4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]],
+    5: [[.28, .28], [.72, .28], [.5, .5], [.28, .72], [.72, .72]],
+    6: [[.3, .26], [.7, .26], [.3, .5], [.7, .5], [.3, .74], [.7, .74]],
+  };
+  ZAR_DEGER.forEach((deger, f) => {
+    const x = (f % 3) * 256, y = Math.floor(f / 3) * 256;
+    g.fillStyle = '#f2efe6';
+    g.fillRect(x, y, 256, 256);
+    g.fillStyle = deger === 1 ? '#c23a3a' : renkler.surface;
+    for (const [px, py] of noktalar[deger]) {
+      g.beginPath();
+      g.arc(x + px * 256, y + py * 256, deger === 1 ? 36 : 26, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  return c;
+}
+
+// Renk metnini THREE.Color'a çevirir; çözülemezse yedek.
+function renkOku(metin, yedek) {
+  const c = new THREE.Color(yedek);
+  try { c.set(metin); } catch (e) { c.set(yedek); }
+  return c;
+}
+
+function kumasDokusu(taban) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#' + taban.getHexString();
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) {
+    const a = Math.random() * 0.1;
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(0,0,0,' + a + ')';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(24, 14);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const KART_VS = `
+  attribute vec4 uvKutu;
+  varying vec2 vUv;
+  void main() {
+    vUv = mix(uvKutu.xy, uvKutu.zw, uv);
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  }`;
+const KART_FS = `
+  uniform sampler2D atlas;
+  varying vec2 vUv;
+  void main() {
+    gl_FragColor = texture2D(atlas, vUv);
+    #include <colorspace_fragment>
+  }`;
+
+export async function kur(canvas, { kalite } = {}) {
+  let renderer;
+  try {
+    const gecerli = KALITELER[kalite] ? kalite : null;
+    let kayitli = null;
+    try { kayitli = localStorage.getItem('masa-kalite'); } catch (e) { kayitli = null; }
+    const ilk = gecerli || (KALITELER[kayitli] ? kayitli : null);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: ilk ? KALITELER[ilk].aa : true, powerPreference: 'high-performance' });
+  } catch (e) {
+    return { error: 'Bu tarayıcıda 3D masa açılamıyor.' };
+  }
+  if (!renderer.getContext()) return { error: 'Bu tarayıcıda 3D masa açılamıyor.' };
+
+  // ---- Kalite seçimi ----
+  let kaliteAd = KALITELER[kalite] ? kalite : null;
+  let otomatik = false;
+  if (!kaliteAd) {
+    try { const k = localStorage.getItem('masa-kalite'); if (KALITELER[k]) kaliteAd = k; } catch (e) { /* yok say */ }
+  }
+  if (!kaliteAd) { kaliteAd = 'orta'; otomatik = true; }
+
+  const renkler = tema();
+  const scene = new THREE.Scene();
+  const taban = renkOku(renkler.surface, '#16181E');
+  const kumas = taban.clone().lerp(new THREE.Color(0x0f4d4a), 0.7).multiplyScalar(0.85);
+  scene.background = taban.clone().multiplyScalar(0.55);
+  scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+  const gunes = new THREE.DirectionalLight(0xffffff, 1.4);
+  gunes.position.set(-30, 80, 40);
+  scene.add(gunes);
+
+  // ---- Paylaşılan geometri/malzeme ----
+  const kaynaklar = []; // yokEt için
+  const tut = (o) => { kaynaklar.push(o); return o; };
+  const atlasDoku = tut(new THREE.CanvasTexture(atlas(renkler)));
+  atlasDoku.colorSpace = THREE.SRGBColorSpace;
+  atlasDoku.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const kartGeo = tut(yuvarlakDikdortgen(KART_W, KART_H, 0.5));
+  const uvOz = new THREE.InstancedBufferAttribute(new Float32Array(KAPASITE * 4), 4);
+  uvOz.setUsage(THREE.DynamicDrawUsage);
+  kartGeo.setAttribute('uvKutu', uvOz);
+  const kartMat = tut(new THREE.ShaderMaterial({
+    uniforms: { atlas: { value: atlasDoku } }, vertexShader: KART_VS, fragmentShader: KART_FS,
+  }));
+  const kartlar = new THREE.InstancedMesh(kartGeo, kartMat, KAPASITE);
+  kartlar.frustumCulled = false;
+  scene.add(kartlar);
+
+  const desteGeo = tut(new THREE.BoxGeometry(1, 1, 1));
+  desteGeo.translate(0, -0.5, 0); // üst yüzü y=0; ölçek y yüksekliği
+  const desteGovde = new THREE.InstancedMesh(desteGeo, tut(new THREE.MeshLambertMaterial({ color: 0xd9d6cc })), KAPASITE);
+  desteGovde.frustumCulled = false;
+  scene.add(desteGovde);
+
+  const pulGeo = tut(new THREE.CylinderGeometry(PUL_R, PUL_R, PUL_Y, 28));
+  const pullar = new THREE.InstancedMesh(pulGeo, tut(new THREE.MeshLambertMaterial({ color: 0xffffff })), KAPASITE);
+  pullar.frustumCulled = false;
+  pullar.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(KAPASITE * 3), 3);
+  scene.add(pullar);
+
+  const zarDoku = tut(new THREE.CanvasTexture(zarAtlasi(renkler)));
+  zarDoku.colorSpace = THREE.SRGBColorSpace;
+  const zarlar = new THREE.InstancedMesh(tut(yuvarlakKup(ZAR_B, 0.3)), tut(new THREE.MeshLambertMaterial({ map: zarDoku })), KAPASITE);
+  zarlar.frustumCulled = false;
+  scene.add(zarlar);
+
+  // Statik, tek yönlü sahte gölge: tek örnekli katman, parçanın yüksekliğiyle kayar.
+  const golgeMat = tut(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+  const golgeler = new THREE.InstancedMesh(tut(yuvarlakDikdortgen(KART_W, KART_H, 0.5)), golgeMat, KAPASITE);
+  golgeler.frustumCulled = false;
+  golgeler.renderOrder = 1;
+  scene.add(golgeler);
+
+  const vurguMat = tut(new THREE.MeshBasicMaterial({ color: new THREE.Color(renkler.accent), transparent: true, opacity: 0.85, depthWrite: false }));
+  const vurguMesh = new THREE.Mesh(kartGeo, vurguMat);
+  vurguMesh.visible = false;
+  vurguMesh.renderOrder = 2;
+  scene.add(vurguMesh);
+
+  // Masa: kumaş + çerçeve
+  const kumasDoku = tut(kumasDokusu(kumas));
+  const masaMesh = new THREE.Mesh(tut(new THREE.PlaneGeometry(MASA.x * 2, MASA.z * 2).rotateX(-Math.PI / 2)),
+    tut(new THREE.MeshBasicMaterial({ map: kumasDoku, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
+  scene.add(masaMesh);
+  const cerceve = new THREE.Mesh(tut(new THREE.PlaneGeometry(MASA.x * 2 + 16, MASA.z * 2 + 16).rotateX(-Math.PI / 2)),
+    tut(new THREE.MeshBasicMaterial({ color: kumas.clone().multiplyScalar(0.45) })));
+  cerceve.position.y = -0.2;
+  scene.add(cerceve);
+
+  // ---- Kamera ----
+  let kamera = null;
+  let duzKamera = false;
+  const kamHedef = sinirla({ ...HAZIR.koltugum });
+  const kamNow = { ...kamHedef, hedef: [...kamHedef.hedef] };
+  let kamSure = 200;
+  let kamIlk = true;
+  let genislik = 1, yukseklik = 1;
+
+  function kameraKur() {
+    duzKamera = KALITELER[kaliteAd].duz;
+    kamera = duzKamera
+      ? new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 1500)
+      : new THREE.PerspectiveCamera(FOV, 1, 4, 1500);
+    kameraBoyut();
+  }
+  function kameraBoyut() {
+    const en = genislik / yukseklik;
+    if (duzKamera) {
+      const h = kamNow.uzaklik * Math.tan((FOV * DEG) / 2);
+      kamera.left = -h * en; kamera.right = h * en; kamera.top = h; kamera.bottom = -h;
+    } else {
+      kamera.aspect = en;
+    }
+    kamera.updateProjectionMatrix();
+  }
+  function kameraKonum() {
+    const e = kamNow.egim * DEG, y = kamNow.yon * DEG;
+    const yatay = Math.cos(e) * kamNow.uzaklik;
+    // yon=0: izleyici +z'de; kaydir() ile uyumlu: sağ = (cos y, sin y), ekran-aşağı = (-sin y, cos y)
+    kamera.position.set(kamNow.hedef[0] - Math.sin(y) * yatay, Math.sin(e) * kamNow.uzaklik, kamNow.hedef[1] + Math.cos(y) * yatay);
+    kamera.up.set(0, 1, 0);
+    kamera.lookAt(kamNow.hedef[0], 0, kamNow.hedef[1]);
+    kamera.updateMatrixWorld();
+    if (duzKamera) kameraBoyut();
+  }
+  kameraKur();
+
+  // ---- Parçalar ----
+  const nesneler = new Map(); // id -> durum
+  let sonMasa = [];
+  let ilkGuncelleme = true;
+
+  function yuzQuaternion(deger, aci) {
+    const f = Math.max(0, ZAR_DEGER.indexOf(deger));
+    const n = new THREE.Vector3(...ZAR_NORMAL[f]);
+    const q = new THREE.Quaternion().setFromUnitVectors(n, new THREE.Vector3(0, 1, 0));
+    return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (aci || 0) * DEG).multiply(q);
+  }
+
+  const dokular = new Map(); // resim -> { doku, en }
+  function resimDokusu(resim, bitince) {
+    let d = dokular.get(resim);
+    if (!d) {
+      d = { doku: null, oran: 1, hazir: false, bekleyen: [] };
+      dokular.set(resim, d);
+      new THREE.TextureLoader().load('/' + resim, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        d.doku = t;
+        d.oran = t.image && t.image.height ? t.image.width / t.image.height : 1;
+        d.hazir = true;
+        for (const f of d.bekleyen) f(d);
+        d.bekleyen = [];
+      }, undefined, () => { d.hazir = true; d.bekleyen = []; });
+    }
+    if (d.hazir) bitince(d); else d.bekleyen.push(bitince);
+  }
+
+  function tahtaKur(o) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x555555 });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
+    mesh.scale.set(TAHTA_B, 1, TAHTA_B);
+    mesh.renderOrder = 0;
+    scene.add(mesh);
+    o.mesh = mesh;
+    if (o.b.resim) {
+      resimDokusu(o.b.resim, (d) => {
+        if (o.mesh !== mesh || !d.doku) return;
+        mat.map = d.doku; mat.color.set(0xffffff); mat.needsUpdate = true;
+        const e = d.oran;
+        mesh.scale.set(e >= 1 ? TAHTA_B : TAHTA_B * e, 1, e >= 1 ? TAHTA_B / e : TAHTA_B);
+        istek();
+      });
+    }
+  }
+  function tahtaSil(o) {
+    if (!o.mesh) return;
+    scene.remove(o.mesh);
+    o.mesh.geometry.dispose();
+    o.mesh.material.dispose();
+    o.mesh = null;
+  }
+
+  function nesneYap(b, anlik) {
+    const o = {
+      id: b.id, tur: b.tur, b,
+      k: [...b.konum], aci: b.aci || 0,
+      an: null, kal: 0, kalHedef: 0, zar: null,
+      q: b.tur === 'zar' ? yuzQuaternion(b.deger, b.aci) : null,
+      mesh: null,
+    };
+    if (!anlik) o.an = { t0: performance.now(), sure: KAYMA_MS, k0: [b.konum[0], b.konum[1] + 4, b.konum[2]], k1: [...b.konum], a0: o.aci, a1: o.aci };
+    if (b.tur === 'tahta') tahtaKur(o);
+    return o;
+  }
+
+  function degistir(o, b) {
+    const eski = o.b;
+    const simdi = performance.now();
+    o.b = b;
+    o.tur = b.tur;
+    const konumDegisti = eski.konum[0] !== b.konum[0] || eski.konum[1] !== b.konum[1] || eski.konum[2] !== b.konum[2];
+    const aciDegisti = (eski.aci || 0) !== (b.aci || 0);
+    if (konumDegisti || aciDegisti) {
+      o.an = { t0: simdi, sure: KAYMA_MS, k0: [...o.k], k1: [...b.konum], a0: o.aci, a1: o.aci + aciFark(o.aci, b.aci || 0) };
+    }
+    if (b.tur === 'zar') {
+      if ((b.atis || 0) > (eski.atis || 0)) {
+        const eksen = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6 + 0.2, Math.random() - 0.5).normalize();
+        o.q = yuzQuaternion(b.deger, b.aci);
+        o.zar = { t0: simdi, sure: YUVARLANMA_MS, eksen, tur: 3 + Math.random() * 2 };
+      } else if (b.deger !== eski.deger || aciDegisti) {
+        o.q = yuzQuaternion(b.deger, b.aci);
+      }
+    }
+    if (b.tur === 'tahta' && b.resim !== eski.resim) { tahtaSil(o); tahtaKur(o); }
+  }
+
+  // ---- Her kare: animasyonları ilerlet ----
+  function ilerle(simdi, dt) {
+    let canli = false;
+    const kal = 1 - Math.exp(-dt / 0.05);
+    for (const o of nesneler.values()) {
+      if (o.an) {
+        const p = Math.min(1, (simdi - o.an.t0) / o.an.sure);
+        const e = ease(p);
+        for (let i = 0; i < 3; i++) o.k[i] = lerp(o.an.k0[i], o.an.k1[i], e);
+        o.aci = lerp(o.an.a0, o.an.a1, e);
+        if (p >= 1) { o.k = [...o.an.k1]; o.aci = o.an.a1; o.an = null; } else canli = true;
+      }
+      if (o.zar) {
+        if ((simdi - o.zar.t0) / o.zar.sure >= 1) o.zar = null; else canli = true;
+      }
+      if (o.kal !== o.kalHedef) {
+        o.kal += (o.kalHedef - o.kal) * kal;
+        if (Math.abs(o.kalHedef - o.kal) < 0.01) o.kal = o.kalHedef; else canli = true;
+      }
+    }
+    // kamera: üstel yumuşatma; süre ~ 4 zaman sabiti
+    const tau = kamSure / 4000;
+    const a = kamIlk ? 1 : 1 - Math.exp(-dt / tau);
+    let bitti = true;
+    const yak = (x, y) => { const v = lerp(x, y, a); if (Math.abs(v - y) > 0.01) bitti = false; return Math.abs(v - y) > 0.01 ? v : y; };
+    kamNow.hedef = [yak(kamNow.hedef[0], kamHedef.hedef[0]), yak(kamNow.hedef[1], kamHedef.hedef[1])];
+    kamNow.uzaklik = yak(kamNow.uzaklik, kamHedef.uzaklik);
+    kamNow.egim = yak(kamNow.egim, kamHedef.egim);
+    const yd = aciFark(kamNow.yon, kamHedef.yon);
+    kamNow.yon = Math.abs(yd) * (1 - a) > 0.01 ? kamNow.yon + yd * a : kamHedef.yon;
+    if (kamNow.yon !== kamHedef.yon) bitti = false;
+    kamIlk = false;
+    return canli || !bitti;
+  }
+
+  // ---- Örnekleri yaz ----
+  const m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qy = new THREE.Quaternion(), qs = new THREE.Quaternion();
+  const pv = new THREE.Vector3(), sv = new THREE.Vector3(1, 1, 1);
+  const yUstu = new THREE.Vector3(0, 1, 0);
+  const renkTmp = new THREE.Color();
+  const golgeVar = () => KALITELER[kaliteAd].golge;
+
+  function konumY(o) { return o.k[1] + o.kal; }
+  function golgeYaz(o, n, en, boy, y) {
+    qy.setFromAxisAngle(yUstu, o.aci * DEG);
+    pv.set(o.k[0] + 0.6 + y * 0.55, 0.02, o.k[2] - 0.4 - y * 0.35);
+    sv.set(en / KART_W, 1, boy / KART_H);
+    m4.compose(pv, qy, sv);
+    golgeler.setMatrixAt(n, m4);
+    sv.set(1, 1, 1);
+  }
+
+  function yaz(simdi) {
+    let nk = 0, nd = 0, np = 0, nz = 0, ng = 0;
+    const arka = uv(null);
+    for (const o of nesneler.values()) {
+      const b = o.b, y = konumY(o);
+      if (o.tur === 'kart' || o.tur === 'deste') {
+        if (nk >= KAPASITE) continue;
+        qy.setFromAxisAngle(yUstu, o.aci * DEG);
+        pv.set(o.k[0], y, o.k[2]);
+        m4.compose(pv, qy, sv);
+        kartlar.setMatrixAt(nk, m4);
+        let kod = null;
+        if (o.tur === 'deste') kod = b.acik ? (b.ust || null) : null;
+        else kod = b.acik ? b.kod : null;
+        const r = kod ? uv(kod) : arka;
+        uvOz.setXYZW(nk, r[0], r[1], r[2], r[3]);
+        nk++;
+        if (o.tur === 'deste' && nd < KAPASITE) {
+          sv.set(KART_W, Math.max(0.05, y - o.kal), KART_H);
+          pv.set(o.k[0], y - 0.01, o.k[2]);
+          m4.compose(pv, qy, sv);
+          desteGovde.setMatrixAt(nd++, m4);
+          sv.set(1, 1, 1);
+        }
+        if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, KART_W, KART_H, y);
+      } else if (o.tur === 'pul') {
+        if (np >= KAPASITE) continue;
+        pv.set(o.k[0], y, o.k[2]);
+        qy.setFromAxisAngle(yUstu, o.aci * DEG);
+        m4.compose(pv, qy, sv);
+        pullar.setMatrixAt(np, m4);
+        renkTmp.setHex(PUL_RENK[(b.renk | 0) & 7] ?? 0xffffff);
+        pullar.setColorAt(np, renkTmp);
+        np++;
+        if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, PUL_R * 1.8, PUL_R * 1.8, y);
+      } else if (o.tur === 'zar') {
+        if (nz >= KAPASITE) continue;
+        let yy = y;
+        qa.copy(o.q);
+        if (o.zar) {
+          const p = Math.min(1, (simdi - o.zar.t0) / o.zar.sure);
+          qs.setFromAxisAngle(o.zar.eksen, (1 - ease(p)) * o.zar.tur * Math.PI * 2);
+          qa.premultiply(qs);
+          yy += Math.sin(p * Math.PI) * 5 * (1 - p * 0.4);
+        }
+        pv.set(o.k[0], yy, o.k[2]);
+        m4.compose(pv, qa, sv);
+        zarlar.setMatrixAt(nz, m4);
+        nz++;
+        if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, ZAR_B * 1.1, ZAR_B * 1.1, yy);
+      } else if (o.tur === 'tahta' && o.mesh) {
+        o.mesh.position.set(o.k[0], y, o.k[2]);
+        o.mesh.rotation.y = o.aci * DEG;
+      }
+    }
+    const goster = (mesh, n) => {
+      mesh.count = n;
+      mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    goster(kartlar, nk); uvOz.needsUpdate = true;
+    goster(desteGovde, nd);
+    goster(pullar, np); if (pullar.instanceColor) pullar.instanceColor.needsUpdate = true;
+    goster(zarlar, nz);
+    goster(golgeler, golgeVar() ? ng : 0);
+  }
+
+  function vurguYaz() {
+    const o = vurguId ? nesneler.get(vurguId) : null;
+    if (!o || o.tur === 'tahta') { vurguMesh.visible = false; return; }
+    let w = KART_W, h = KART_H;
+    if (o.tur === 'pul') { w = h = PUL_R * 2; } else if (o.tur === 'zar') { w = h = ZAR_B * 1.2; }
+    vurguMesh.visible = true;
+    vurguMesh.position.set(o.k[0], 0.03, o.k[2]);
+    vurguMesh.rotation.y = o.aci * DEG;
+    vurguMesh.scale.set((w + 1.4) / KART_W, 1, (h + 1.4) / KART_H);
+  }
+
+  // ---- İstek üzerine çizim ----
+  let vurguId = null;
+  let bekliyor = false;
+  let yokEdildi = false;
+  let gorunur = true;
+  let sonZaman = 0;
+  let kareMs = 0;
+  const kareler = [];
+  let olcumIsinma = 0, olcumKare = 0, olcumToplam = 0, olcumSon = 0;
+
+  function istek() {
+    if (bekliyor || yokEdildi) return;
+    bekliyor = true;
+    requestAnimationFrame(kare);
+  }
+
+  function kare(simdi) {
+    bekliyor = false;
+    if (yokEdildi) return;
+    if (!gorunur || document.hidden) { sonZaman = 0; olcumSon = 0; olcumIsinma = 0; olcumKare = 0; olcumToplam = 0; return; }
+    const dt = sonZaman ? Math.min(0.1, (simdi - sonZaman) / 1000) : 0.016;
+    sonZaman = simdi;
+    const canli = ilerle(simdi, dt);
+    kameraKonum();
+    yaz(simdi);
+    vurguYaz();
+    const t0 = performance.now();
+    renderer.render(scene, kamera);
+    kareMs = performance.now() - t0;
+    kareler.push(simdi);
+    while (kareler.length && simdi - kareler[0] > 1000) kareler.shift();
+
+    let devam = canli;
+    if (otomatik) {
+      // 30 kare ölçümü: ardışık kareler arası ortalama
+      // ilk 3 kare (shader derleme takılması) sayılmaz
+      olcumIsinma++;
+      if (olcumSon && olcumIsinma > 3) { olcumToplam += simdi - olcumSon; olcumKare++; }
+      olcumSon = simdi;
+      if (olcumKare >= 30) {
+        otomatik = false;
+        const secim = olcumToplam / olcumKare > 20 ? 'dusuk' : 'orta';
+        try { localStorage.setItem('masa-kalite', secim); } catch (e) { /* yok say */ }
+        if (secim !== kaliteAd) kaliteUygula(secim);
+      } else {
+        devam = true;
+      }
+    }
+    if (devam) istek(); else sonZaman = 0;
+  }
+
+  // ---- Boyut ----
+  let oran = KALITELER[kaliteAd].oran;
+  function boyutla() {
+    const r = canvas.getBoundingClientRect();
+    genislik = Math.max(1, Math.round(r.width));
+    yukseklik = Math.max(1, Math.round(r.height));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, oran));
+    renderer.setSize(genislik, yukseklik, false);
+    kameraBoyut();
+    istek();
+  }
+  function kaliteUygula(ad) {
+    kaliteAd = ad;
+    oran = KALITELER[ad].oran;
+    const duz = KALITELER[ad].duz;
+    if (duz !== duzKamera) { kameraKur(); }
+    boyutla();
+  }
+
+  let boyutGozlemci = null, gorunurluk = null;
+  if (typeof ResizeObserver !== 'undefined') { boyutGozlemci = new ResizeObserver(() => boyutla()); boyutGozlemci.observe(canvas); }
+  else window.addEventListener('resize', boyutla);
+  if (typeof IntersectionObserver !== 'undefined') {
+    gorunurluk = new IntersectionObserver((l) => {
+      const son = l[l.length - 1];
+      gorunur = !!son && son.isIntersecting;
+      if (gorunur) istek();
+    });
+    gorunurluk.observe(canvas);
+  }
+  const gorunurlukOlay = () => { if (!document.hidden) { sonZaman = 0; istek(); } };
+  document.addEventListener('visibilitychange', gorunurlukOlay);
+
+  // ---- Bağlam kaybı ----
+  const kayip = (e) => { e.preventDefault(); };
+  const geri = () => {
+    // Sahne son guncelle verisiyle yeniden kurulur.
+    for (const o of nesneler.values()) tahtaSil(o);
+    nesneler.clear();
+    atlasDoku.needsUpdate = true; zarDoku.needsUpdate = true; kumasDoku.needsUpdate = true;
+    for (const d of dokular.values()) if (d.doku) d.doku.needsUpdate = true;
+    const son = sonMasa;
+    sonMasa = [];
+    ilkGuncelleme = true;
+    cizim.guncelle({ masa: son });
+  };
+  canvas.addEventListener('webglcontextlost', kayip);
+  canvas.addEventListener('webglcontextrestored', geri);
+
+  // ---- Işın testi ----
+  const isinci = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function isinYarisi(ex, ey) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ex - r.left) / r.width) * 2 - 1, -(((ey - r.top) / r.height) * 2 - 1));
+    kameraKonum();
+    isinci.setFromCamera(ndc, kamera);
+    return isinci.ray;
+  }
+  function duzlemNoktasi(ray, y) {
+    const dy = ray.direction.y;
+    if (Math.abs(dy) < 1e-6) return null;
+    const t = (y - ray.origin.y) / dy;
+    if (t < 0) return null;
+    return [ray.origin.x + ray.direction.x * t, ray.origin.z + ray.direction.z * t, t];
+  }
+
+  const cizim = {
+    guncelle({ masa } = {}) {
+      const liste = Array.isArray(masa) ? masa : [];
+      sonMasa = liste;
+      const eskiListe = [...nesneler.values()].map((o) => o.b);
+      const f = fark(eskiListe, liste);
+      for (const id of f.silinen) {
+        const o = nesneler.get(id);
+        if (o) { tahtaSil(o); nesneler.delete(id); }
+        if (vurguId === id) vurguId = null;
+      }
+      for (const b of f.eklenen) nesneler.set(b.id, nesneYap(b, ilkGuncelleme));
+      for (const b of f.degisen) {
+        const o = nesneler.get(b.id);
+        if (!o) continue;
+        if (o.b.tur !== b.tur) { tahtaSil(o); nesneler.set(b.id, nesneYap(b, true)); } else degistir(o, b);
+      }
+      ilkGuncelleme = false;
+      istek();
+    },
+
+    kamera(k) {
+      const s = sinirla(k || {});
+      const hazir = Object.values(HAZIR).some((h) => {
+        const z = sinirla(h);
+        return Math.abs(z.hedef[0] - s.hedef[0]) < 0.01 && Math.abs(z.hedef[1] - s.hedef[1]) < 0.01
+          && Math.abs(z.uzaklik - s.uzaklik) < 0.01 && Math.abs(z.egim - s.egim) < 0.01 && Math.abs(z.yon - s.yon) < 0.01;
+      });
+      kamSure = hazir ? 350 : 200;
+      kamHedef.hedef = s.hedef; kamHedef.uzaklik = s.uzaklik; kamHedef.egim = s.egim; kamHedef.yon = s.yon;
+      istek();
+    },
+
+    // Ekran (istemci) koordinatından masa üstü parça ve masa noktası.
+    isin(ekranX, ekranY) {
+      const ray = isinYarisi(ekranX, ekranY);
+      let enIyi = null, enY = -Infinity;
+      for (const o of nesneler.values()) {
+        let ust, yarimW, yarimH, daire = false;
+        const y = konumY(o);
+        if (o.tur === 'kart' || o.tur === 'deste') { ust = y; yarimW = KART_W / 2; yarimH = KART_H / 2; }
+        else if (o.tur === 'pul') { ust = y + PUL_Y / 2; yarimW = yarimH = PUL_R; daire = true; }
+        else if (o.tur === 'zar') { ust = y + ZAR_B / 2; yarimW = yarimH = ZAR_B * 0.8; }
+        else if (o.tur === 'tahta' && o.mesh) { ust = y; yarimW = o.mesh.scale.x / 2; yarimH = o.mesh.scale.z / 2; }
+        else continue;
+        const p = duzlemNoktasi(ray, ust);
+        if (!p) continue;
+        const dx = p[0] - o.k[0], dz = p[1] - o.k[2];
+        const a = o.aci * DEG, c = Math.cos(a), s = Math.sin(a);
+        const lx = dx * c - dz * s, lz = dx * s + dz * c;
+        const icinde = daire ? lx * lx + lz * lz <= yarimW * yarimW : Math.abs(lx) <= yarimW && Math.abs(lz) <= yarimH;
+        if (icinde && ust >= enY) { enY = ust; enIyi = o.id; }
+      }
+      const m = duzlemNoktasi(ray, 0);
+      return { id: enIyi, masa: m ? [m[0], m[1]] : null };
+    },
+
+    vurgula(id) {
+      const yeni = id && nesneler.has(id) ? id : null;
+      if (yeni === vurguId) return;
+      vurguId = yeni;
+      istek();
+    },
+
+    kaldir(id, acik) {
+      const o = nesneler.get(id);
+      if (!o) return;
+      o.kalHedef = acik ? KALDIRMA : 0;
+      istek();
+    },
+
+    kalite(k) {
+      if (!KALITELER[k]) return;
+      otomatik = false;
+      try { localStorage.setItem('masa-kalite', k); } catch (e) { /* yok say */ }
+      kaliteUygula(k);
+    },
+
+    olcum() {
+      const simdi = performance.now();
+      while (kareler.length && simdi - kareler[0] > 1000) kareler.shift();
+      return { cagri: renderer.info.render.calls, kareMs, son1snKare: kareler.length };
+    },
+
+    yokEt() {
+      yokEdildi = true;
+      if (boyutGozlemci) boyutGozlemci.disconnect(); else window.removeEventListener('resize', boyutla);
+      if (gorunurluk) gorunurluk.disconnect();
+      document.removeEventListener('visibilitychange', gorunurlukOlay);
+      canvas.removeEventListener('webglcontextlost', kayip);
+      canvas.removeEventListener('webglcontextrestored', geri);
+      for (const o of nesneler.values()) tahtaSil(o);
+      nesneler.clear();
+      for (const d of dokular.values()) if (d.doku) d.doku.dispose();
+      for (const k of kaynaklar) if (k && k.dispose) k.dispose();
+      for (const m of [kartlar, desteGovde, pullar, zarlar, golgeler]) m.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+
+  kaliteUygula(kaliteAd);
+  kameraKonum();
+  return cizim;
+}
