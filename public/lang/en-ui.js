@@ -25,6 +25,7 @@ I18N.add({
   "İstekler": "Requests",
   "İstekler, {0} bekliyor": "Requests, {0} waiting",
   "Hesabım": "My account",
+  "Uygulamayı yükle": "Install app",
   "Oda iste": "Request a room",
   "Oda aç": "Open a room",
   "Kapat": "Close",

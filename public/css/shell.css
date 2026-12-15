@@ -1899,7 +1899,7 @@ button.room-card.is-busy .room-go {
 }
 @media (max-width: 520px) {
   /* yöneticide sekmeler sığsın diye marka yazısı gizlenir; üyede sekme yok, marka kalır */
-  .roomlist-topbar:has(#lobby-nav:not([hidden])) .brand-name, .account-chip-name, .requests-btn-text { display: none; }
+  .roomlist-topbar:has(#lobby-nav:not([hidden])) .brand-name, .account-chip-name, .requests-btn-text, .install-app-text { display: none; }
   .roomlist-topbar .top-tabs { gap: 0; }
   .room-empty { padding: var(--space-6) var(--space-4); }
   .join-card { padding: var(--space-5) var(--space-4) var(--space-4); }
