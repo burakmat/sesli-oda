@@ -13,7 +13,7 @@ const MOVE_GAP = 30; // ms; istemci 50 ms'de bir yollar, daha sıkı gelen harek
 const RATE = { adet: 10, pencere: 1000 }; // işlem/ekle/bırak/tut toplam, soket başına
 const ZAR_GAP = 1000; // ms
 const IMAGE_MAX = 3 * 1024 * 1024;
-const ISLEMLER = ['cevir', 'karistir', 'cek', 'dagit', 'elineAl', 'masayaKoy', 'zar', 'sil'];
+const ISLEMLER = ['cevir', 'karistir', 'cek', 'dagit', 'elineAl', 'masayaKoy', 'zar', 'zarlar', 'desteyeEkle', 'sil'];
 const YOK = 'Bu parça bulunamadı.';
 const TUTULU = 'Bu parçayı başkası tutuyor.';
 const KILITLI = 'Masa kilitli; yalnız oda sahibi değiştirebilir.';
@@ -201,13 +201,13 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
       const { id } = msg;
-      if (baskasi(c.code, id)) return fail(ack, TUTULU);
+      if (baskasi(c.code, id) || (msg.tur === 'desteyeEkle' && baskasi(c.code, msg.desteId))) return fail(ack, TUTULU);
       const st = tableOf(c.code);
       let r;
       switch (msg.tur) {
         case 'cevir': r = S.cevir(st, c.ad, id); break;
         case 'karistir': r = S.karistir(st, c.ad, id); break;
-        case 'cek': r = S.cek(st, c.ad, id, msg.hedef === 'el' ? 'el' : obj(msg.hedef) ? msg.hedef : null); break;
+        case 'cek': r = S.cek(st, c.ad, id, msg.hedef === 'el' ? 'el' : obj(msg.hedef) ? msg.hedef : null, msg.adet); break;
         case 'dagit': {
           const adlar = new Set([...getRoom(c.code).users.values()].map((u) => u.name));
           if (!Array.isArray(msg.kisiler) || !msg.kisiler.every((k) => adlar.has(k))) return fail(ack, 'Geçersiz oyuncu listesi.');
@@ -216,11 +216,20 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
         }
         case 'elineAl': r = S.elineAl(st, c.ad, id); break;
         case 'masayaKoy': r = S.masayaKoy(st, c.ad, id, msg.x, msg.z, msg.acik); break;
+        case 'desteyeEkle': r = S.desteyeEkle(st, c.ad, id, msg.desteId); break;
         case 'zar':
           if (Date.now() - lastZar < ZAR_GAP) return fail(ack, HIZLI);
           r = S.zarAt(st, c.ad, id);
           if (!r.error) lastZar = Date.now();
           break;
+        case 'zarlar': {
+          // Toplu atış tek atış sayılır; başkasının tuttuğu zarlar atılmaz.
+          if (Date.now() - lastZar < ZAR_GAP) return fail(ack, HIZLI);
+          const baskalari = new Set([...heldOf(c.code)].filter(([, h]) => h.sid !== socket.id).map(([k]) => k));
+          r = S.zarlarAt(st, c.ad, Math.random, baskalari);
+          if (!r.error) lastZar = Date.now();
+          break;
+        }
         default: r = S.sil(st, c.ad, id);
       }
       if (r.error) return reply(ack, r);
@@ -235,7 +244,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!obj(msg)) return fail(ack, 'Geçersiz parça.');
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
-      const spec = { tur: msg.tur, renk: msg.renk, joker: msg.joker === true, x: msg.x, z: msg.z };
+      const spec = { tur: msg.tur, renk: msg.renk, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet };
       let resim = null;
       if (msg.tur === 'tahta') {
         // Sınırlar resim saklanmadan önce bakılır; dolu masaya boşuna yazılmaz.

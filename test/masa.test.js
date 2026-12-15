@@ -62,8 +62,9 @@ test('masa:ac iki kişiye aynı listeyi, kapalı kartları kod: null ile verir',
   assert.deepEqual(a.durum.bilesenler, []);
   assert.deepEqual(a.tutulan, {});
   assert.deepEqual((await ack(veli, 'masa:ac')).durum, v.durum); // yeniden açmak zararsız
-  const e = await ack(ali, 'masa:islem', { tur: 'cek', id: (await ack(ali, 'masa:ekle', { tur: 'deste' })).id, hedef: { x: 10, z: 10 } });
-  assert.ok(e.id);
+  const e0 = await ack(ali, 'masa:islem', { tur: 'cek', id: (await ack(ali, 'masa:ekle', { tur: 'deste' })).id, hedef: { x: 10, z: 10 } });
+  assert.equal(e0.idler.length, 1);
+  const e = { id: e0.idler[0] };
   const A = (await ack(ali, 'masa:ac')).durum;
   const V = (await ack(veli, 'masa:ac')).durum;
   assert.deepEqual(A.bilesenler, V.bilesenler);
@@ -123,8 +124,9 @@ test('cek el: çeken kodu görür, öteki null; eli tek bileşen olarak görür'
   const { id } = await ack(ali, 'masa:ekle', { tur: 'deste' });
   const aD = until(ali, 'masa:durum', (d) => d.bilesenler.some((b) => b.tur === 'kart'));
   const vD = until(veli, 'masa:durum', (d) => d.bilesenler.some((b) => b.tur === 'el'));
-  const r = await ack(ali, 'masa:islem', { tur: 'cek', id, hedef: 'el' });
-  assert.ok(r.id, JSON.stringify(r));
+  const r0 = await ack(ali, 'masa:islem', { tur: 'cek', id, hedef: 'el' });
+  assert.equal(r0.idler?.length, 1, JSON.stringify(r0));
+  const r = { id: r0.idler[0] };
   const [a, v] = [await aD, await vD];
   assert.ok(bul(a, r.id).kod);
   assert.equal(bul(a, r.id).sahip, 'Ali');
@@ -408,4 +410,72 @@ test('sınır dolu masaya yükleme keepImage çağrılmadan reddedilir (birim)',
   const r = await call('masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' });
   assert.match(r.error, /en fazla 20 resim/);
   assert.equal(saklanan, 0);
+});
+
+test('çoklu çek: adet kadar kart ele gelir, başkası yalnız adedi görür; geçersiz adet reddedilir', async () => {
+  const { ali, veli } = await ikili();
+  const { id } = await ack(ali, 'masa:ekle', { tur: 'deste' });
+  const vD = until(veli, 'masa:durum', (d) => bul(d, 'el:Ali')?.adet === 3);
+  const r = await ack(ali, 'masa:islem', { tur: 'cek', id, hedef: 'el', adet: 3 });
+  assert.equal(r.idler?.length, 3, JSON.stringify(r));
+  const v = await vD;
+  assert.equal(bul(v, id).adet, 49);
+  assert.ok(!JSON.stringify(v).includes('"kod":{'), 'başkasının kartı sızdı');
+  for (const adet of [0, 11, 'x']) assert.equal((await ack(ali, 'masa:islem', { tur: 'cek', id, hedef: 'el', adet })).error, 'Kart sayısı 1 ile 10 arasında olmalı.');
+  assert.equal((await ack(ali, 'masa:islem', { tur: 'cek', id, hedef: { x: 1, z: 1 }, adet: 2 })).error, 'Masaya tek kart çekilir.');
+});
+
+test('desteyeEkle: tutulan kart desteye girer ve kilidi düşer; başkasının tuttuğu kart ya da deste reddedilir', async () => {
+  const { ali, veli } = await ikili();
+  const { id: deste } = await ack(ali, 'masa:ekle', { tur: 'deste', x: 0, z: 0 });
+  const { idler: [kart] } = await ack(ali, 'masa:islem', { tur: 'cek', id: deste, hedef: { x: 30, z: 30 } });
+  const tut = next(veli, 'masa:tutuldu');
+  assert.deepEqual(await ack(ali, 'masa:tut', { id: kart }), {});
+  assert.deepEqual(await tut, { id: kart, by: 'Ali' });
+  // Başkası tutulan karta ya da kendisi tuttuğu desteye eklemeyi deneyemez.
+  assert.deepEqual(await ack(veli, 'masa:islem', { tur: 'desteyeEkle', id: kart, desteId: deste }), { error: TUTULU });
+  const birak = next(veli, 'masa:tutuldu');
+  const vD = until(veli, 'masa:durum', (d) => !bul(d, kart) && bul(d, deste)?.adet === 52);
+  assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'desteyeEkle', id: kart, desteId: deste }), {});
+  assert.deepEqual(await birak, { id: kart, by: null });
+  assert.equal(bul(await vD, deste).adet, 52);
+  // Deste başkasında kilitliyken eklenemez.
+  const { idler: [k2] } = await ack(ali, 'masa:islem', { tur: 'cek', id: deste, hedef: { x: 30, z: 30 } });
+  const { idler: [el] } = await ack(ali, 'masa:islem', { tur: 'cek', id: deste, hedef: 'el' });
+  assert.deepEqual(await ack(veli, 'masa:tut', { id: deste }), {});
+  assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'desteyeEkle', id: k2, desteId: deste }), { error: TUTULU });
+  // Başkasının elindeki kart ve olmayan hedef bulunamadı.
+  assert.deepEqual(await ack(veli, 'masa:islem', { tur: 'desteyeEkle', id: el, desteId: deste }), { error: 'Bu parça bulunamadı.' });
+  assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'desteyeEkle', id: k2, desteId: 'b999' }), { error: 'Bu parça bulunamadı.' });
+});
+
+test('zarlar: bütün zarlar tek işlemde atılır, toplam döner; hız sınırı tek sayılır; çoklu zar ekle', async () => {
+  const { ali, veli } = await ikili();
+  const e = await ack(ali, 'masa:ekle', { tur: 'zar', adet: 3 });
+  assert.equal(e.idler?.length, 3, JSON.stringify(e));
+  assert.equal((await ack(ali, 'masa:ekle', { tur: 'zar', adet: 7 })).error, 'Zar sayısı 1 ile 6 arasında olmalı.');
+  // Başkasının tuttuğu zar atılmaz.
+  assert.deepEqual(await ack(veli, 'masa:tut', { id: e.idler[0] }), {});
+  const r = await ack(ali, 'masa:islem', { tur: 'zarlar' });
+  assert.equal(r.degerler?.length, 2, JSON.stringify(r));
+  assert.deepEqual(r.degerler.map((z) => z.id), e.idler.slice(1));
+  assert.equal(r.toplam, r.degerler[0].deger + r.degerler[1].deger);
+  assert.ok(r.degerler.every((z) => z.deger >= 1 && z.deger <= 6));
+  // Tek atış sayılır: hemen ardından tek zar da, toplu atış da beklemeli.
+  assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'zar', id: e.idler[1] }), { error: 'Biraz bekle, çok hızlı.' });
+  assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'zarlar' }), { error: 'Biraz bekle, çok hızlı.' });
+  // Zar olmayan masada hata.
+  const { ali: b } = await ikili();
+  assert.deepEqual(await ack(b, 'masa:islem', { tur: 'zarlar' }), { error: 'Masada zar yok.' });
+});
+
+test('kilitli masada yönetici olmayan desteyeEkle ve zarlar yapamaz', async () => {
+  const id = await oda();
+  const sahip = await girdi(id, 'Msahip');
+  const uye = await girdi(id, 'Uye');
+  await ack(sahip, 'masa:ac'); await ack(uye, 'masa:ac');
+  await ack(sahip, 'masa:ekle', { tur: 'zar' });
+  await ack(sahip, 'masa:yonet', { tur: 'kilit', acik: true });
+  assert.deepEqual(await ack(uye, 'masa:islem', { tur: 'zarlar' }), { error: KILIT_HATA });
+  assert.deepEqual(await ack(uye, 'masa:islem', { tur: 'desteyeEkle', id: 'b1', desteId: 'b2' }), { error: KILIT_HATA });
 });

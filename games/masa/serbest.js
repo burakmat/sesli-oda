@@ -5,7 +5,7 @@
 
 const { deck, shuffle, SUITS } = require('../kart/cards');
 
-const LIMIT = { BILESEN: 300, RESIM: 20 };
+const LIMIT = { BILESEN: 300, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
 const MASA = { x: 100, z: 60 }; // konum aralığı [-x, x] × [-z, z]
 const YAPISMA = 6;
 const YOK = { error: 'Bu parça bulunamadı.' };
@@ -34,6 +34,7 @@ function ekle(st, ad, spec, rnd = Math.random) {
   else yer = kirp(spec.x, spec.z);
   if (!yer) return { error: 'Geçersiz konum.' };
   const [x, z] = yer;
+  if (spec.tur === 'zar') return ekleZar(st, spec, rnd);
   const id = 'b' + st.seq;
   let it;
   switch (spec.tur) {
@@ -43,9 +44,6 @@ function ekle(st, ad, spec, rnd = Math.random) {
       it = { id, tur: 'deste', kartlar: shuffle(kartlar, rnd), x, z, aci: 0, acik: false };
       break;
     }
-    case 'zar':
-      it = { id, tur: 'zar', deger: Math.floor(rnd() * 6) + 1, atis: 0, x, z };
-      break;
     case 'pul':
       if (!Number.isInteger(spec.renk) || spec.renk < 0 || spec.renk > 7) return { error: 'Geçersiz pul rengi.' };
       it = { id, tur: 'pul', renk: spec.renk, x, z };
@@ -61,6 +59,25 @@ function ekle(st, ad, spec, rnd = Math.random) {
   st.seq++;
   st.items.push(it);
   return { id };
+}
+
+// Zar ekler; spec.adet (1..6, varsayılan 1) kadarı tek işlemde, sınır aşılırsa hiçbiri eklenmez.
+// Konum verilmişse zarlar yan yana dizilir (merkez verilen nokta); verilmemişse her biri varsayılan yerini alır.
+function ekleZar(st, spec, rnd) {
+  const adet = spec.adet === undefined ? 1 : spec.adet;
+  if (!Number.isInteger(adet) || adet < 1 || adet > LIMIT.ZAR_ADET) return { error: `Zar sayısı 1 ile ${LIMIT.ZAR_ADET} arasında olmalı.` };
+  if (st.items.length + adet > LIMIT.BILESEN) return sinirDolu();
+  const varsayilan = spec.x === undefined && spec.z === undefined;
+  const idler = [];
+  for (let i = 0; i < adet; i++) {
+    const konum = varsayilan
+      ? kirp(...varsayilanYer(st.seq))
+      : kirp(spec.x + (i - (adet - 1) / 2) * 4, spec.z);
+    const id = 'b' + st.seq++;
+    st.items.push({ id, tur: 'zar', deger: Math.floor(rnd() * 6) + 1, atis: 0, x: konum[0], z: konum[1] });
+    idler.push(id);
+  }
+  return adet > 1 ? { id: idler[0], idler } : { id: idler[0] };
 }
 
 // Bir bileşenin `ad` kişisi için görünümü; gizli bilgi burada elenir.
@@ -145,22 +162,44 @@ function karistir(st, ad, id, rnd = Math.random) {
   return {};
 }
 
-function cek(st, ad, desteId, hedef) {
+// Desteden `adet` (1..10) kart; deste daha azsa kalanların hepsi. Masaya yalnız tek kart çekilir.
+// Dönüş her zaman { idler } (çekilen kartların yeni kimlikleri, çekilme sırasıyla).
+function cek(st, ad, desteId, hedef, adet = 1) {
   const d = masada(st, desteId);
   if (!d || d.tur !== 'deste') return { ...YOK };
+  if (!Number.isInteger(adet) || adet < 1 || adet > LIMIT.CEK) return { error: `Kart sayısı 1 ile ${LIMIT.CEK} arasında olmalı.` };
   if (!d.kartlar.length) return { error: 'Deste boş.' };
   let yer = [0, 0];
   if (hedef !== 'el') {
+    if (adet > 1) return { error: 'Masaya tek kart çekilir.' };
     yer = kirp(hedef && hedef.x, hedef && hedef.z);
     if (!yer) return { error: 'Geçersiz konum.' };
   }
-  if (d.kartlar.length > 1 && st.items.length >= LIMIT.BILESEN) return sinirDolu();
-  const kod = d.kartlar.pop();
-  const id = 'b' + st.seq++;
+  const n = Math.min(adet, d.kartlar.length);
+  const biter = n === d.kartlar.length;
+  if (st.items.length + n - (biter ? 1 : 0) > LIMIT.BILESEN) return sinirDolu();
   const el = hedef === 'el';
-  st.items.push({ id, tur: 'kart', kod, x: yer[0], z: yer[1], aci: 0, acik: el ? false : d.acik, sahip: el ? ad : null });
+  const idler = [];
+  for (let i = 0; i < n; i++) {
+    const kod = d.kartlar.pop();
+    const id = 'b' + st.seq++;
+    st.items.push({ id, tur: 'kart', kod, x: yer[0], z: yer[1], aci: 0, acik: el ? false : d.acik, sahip: el ? ad : null });
+    idler.push(id);
+  }
   if (!d.kartlar.length) st.items.splice(st.items.indexOf(d), 1);
-  return { id };
+  return { idler };
+}
+
+// Masadaki (tutulmayan ya da çağıranın tuttuğu) ya da çağıranın elindeki kartı destenin en üstüne ekler.
+// Kart destenin yüzünü alır: açık desteye girerse değeri herkese görünür (oyuncunun açık eylemi).
+function desteyeEkle(st, ad, kartId, desteId) {
+  const k = typeof kartId === 'string' ? bul(st, kartId) : null;
+  if (!k || k.tur !== 'kart' || (k.sahip && k.sahip !== ad)) return { ...YOK };
+  const d = masada(st, desteId);
+  if (!d || d.tur !== 'deste') return { ...YOK };
+  d.kartlar.push(k.kod);
+  st.items.splice(st.items.indexOf(k), 1);
+  return {};
 }
 
 function dagit(st, ad, desteId, kisiler, n) {
@@ -210,6 +249,18 @@ function zarAt(st, ad, id, rnd = Math.random) {
   b.deger = 1 + Math.floor(rnd() * 6);
   b.atis++;
   return { deger: b.deger };
+}
+
+// Masadaki zarların hepsini (en çok ZAR_TOPLU; `atla` kümesindekiler hariç) tek işlemde atar.
+function zarlarAt(st, ad, rnd = Math.random, atla = new Set()) {
+  const zarlar = st.items.filter((b) => b.tur === 'zar' && !atla.has(b.id)).slice(0, LIMIT.ZAR_TOPLU);
+  if (!zarlar.length) return { error: 'Masada zar yok.' };
+  const degerler = zarlar.map((b) => {
+    b.deger = 1 + Math.floor(rnd() * 6);
+    b.atis++;
+    return { id: b.id, deger: b.deger };
+  });
+  return { degerler, toplam: degerler.reduce((t, z) => t + z.deger, 0) };
 }
 
 function sil(st, ad, id) {
@@ -298,4 +349,4 @@ function decode(data) {
   return st;
 }
 
-module.exports = { LIMIT, MASA, YAPISMA, create, ekle, view, kirp, tasi, birak, cevir, karistir, cek, dagit, elineAl, masayaKoy, zarAt, sil, temizle, ayrildi, encode, decode };
+module.exports = { LIMIT, MASA, YAPISMA, create, ekle, view, kirp, tasi, birak, cevir, karistir, cek, desteyeEkle, dagit, elineAl, masayaKoy, zarAt, zarlarAt, sil, temizle, ayrildi, encode, decode };
