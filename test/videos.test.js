@@ -101,7 +101,7 @@ test('an uploaded video is queued, served with ranges and kept while in use', as
   assert.equal((await fetch(srv.url + cur.thumb)).status, 200);
 
   // Budget is full and the first video is playing: the second one cannot push it out.
-  assert.match((await upload(ali, file, 'iki.mp4')).error, /yer kalmadı/);
+  assert.match((await upload(ali, file, 'iki.mp4')).error, /Video kotasında/);
 
   // Playing it again from history works while the file exists.
   const before = ali.media.queue.length;
@@ -136,11 +136,21 @@ const settle = () => new Promise((r) => setTimeout(r, 200));
 
 test('the room lists its uploads; only the uploader can delete, and not while it is in use', async () => {
   const ayse = await joined('Ayse');
-  // Empty the player and queue so the earlier upload is no longer in use and can be evicted.
+  // An idle file must survive even if a new upload needs its entire quota.
   for (let i = 0; i < 5 && (ayse.media?.current || ayse.media?.queue?.length); i++) {
     ayse.emit('media:next');
     await settle();
   }
+  const previous = ayse.joinRes.videos[0];
+  const rejected = await upload(ayse, file, 'Film.mp4');
+  assert.match(rejected.error, /Video kotasında/);
+  assert.equal(rejected.id, undefined);
+  const old = await fetch(srv.url + '/video-file/' + previous.id);
+  assert.equal(old.status, 200);
+  assert.ok(Buffer.from(await old.arrayBuffer()).equals(file));
+  assert.ok(!fs.readdirSync(dir).some((n) => n.endsWith('.part')));
+  const owner = await joined(previous.by);
+  assert.deepEqual(await ack(owner, 'video:remove', previous.id), {});
   const res = await upload(ayse, file, 'Film.mp4');
   assert.equal(res.error, undefined);
   await settle();
@@ -148,7 +158,7 @@ test('the room lists its uploads; only the uploader can delete, and not while it
   const v = mehmet.joinRes.videos.find((x) => x.id === res.id);
   assert.equal(v.by, 'Ayse');
   assert.equal(v.title, 'Film');
-  assert.equal(v.expiresAt, null); // no time limit: kept until the budget needs room
+  assert.equal(v.expiresAt, null);
 
   assert.match((await ack(mehmet, 'video:remove', res.id)).error, /yalnız yükleyen/);
   assert.match((await ack(ayse, 'video:remove', res.id)).error, /silinemez/); // it is playing
@@ -158,4 +168,17 @@ test('the room lists its uploads; only the uploader can delete, and not while it
   assert.deepEqual(await ack(ayse, 'video:remove', res.id), {});
   assert.ok(!(await after).some((x) => x.id === res.id));
   assert.equal((await fetch(`${srv.url}/video-file/${res.id}`)).status, 404);
+});
+
+test('concurrent uploads cannot both reserve the last free space', async () => {
+  const a = await joined('Naz');
+  const b = await joined('Ata');
+  const req = { name: 'test.mp4', type: 'video/mp4', size: file.length };
+  const results = await Promise.all([a, b].map((s) => ack(s, 'video:begin', req)));
+  assert.equal(results.filter((r) => r.id).length, 1);
+  assert.match(results.find((r) => r.error).error, /Video kotasında/);
+  const i = results.findIndex((r) => r.id);
+  [a, b][i].emit('video:abort', results[i].id);
+  await settle();
+  assert.ok(!fs.readdirSync(dir).some((n) => n.endsWith('.part')));
 });

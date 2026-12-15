@@ -19,7 +19,7 @@ iki oda birleşince 20 kişi (her odadan 10). Site yöneticisi bu sayıya girmez
   çıkmadan yeniden bağlanır.
 - Herkeste aynı anda oynayan YouTube; site içi arama ve oynatma geçmişi
 - Bilgisayardan video yükleme: dosya (mp4, mov, webm, mkv; en çok 4 GB) sunucuya yüklenir; içindeki yazı altyazıları (SRT/ASS/MP4, ör. Türkçe ve İngilizce) WebVTT'ye çevrilir, herkes CC düğmesinden kendi dilini, yazı boyutunu, rengini, arka planını ve konumunu seçer (yalnız kendisinde), sunucu oynatılmadan önce inceler (kapsayıcı yapısı, akışlar, kısa çözme denemesi; içine başka veri gizlenmiş ya da bozuk dosya reddedilir), sıraya eklenir ve
-  herkeste aynı anda oynar. Odaya yüklenen videolar Sıra sekmesinde listelenir, oradan yeniden eklenebilir; süre sınırı yok, video bütçesi dolunca en eski, çalmayan video silinir. Her izleyici oynatıcıdaki kalite düğmesinden kendi kalitesini seçer.
+  herkeste aynı anda oynar. Odaya yüklenen videolar Sıra sekmesinde listelenir, oradan yeniden eklenebilir; videolar otomatik silinmez. Kotayı aşan yüklemeler başlamadan reddedilir. Her izleyici oynatıcıdaki kalite düğmesinden kendi kalitesini seçer.
 - Yazılı sohbet, emoji seçici
 - Ses efektleri; herkes kendi efektini de yükleyebilir
 - Ekran paylaşımı (Chrome/Edge'de sekme sesiyle birlikte)
@@ -72,7 +72,7 @@ Derleme adımı yok; `public/` içindeki dosyalar olduğu gibi sunulur.
 | `rooms.js` | Oda kayıtları, oda istekleri, şifreli odaların üyeleri, tema listesi (`THEMES`) |
 | `merge.js` | Oda birleştirme (yalnız hafızada) |
 | `games/` | Daktilo, hedef sayı, gizli kural, mantık tablosu oyunlarının sunucu tarafı |
-| `videos.js` | Yüklenen video dosyaları: parça parça yükleme, oynatma (aralık istekleri), arka planda sırayla: altyazıları WebVTT'ye çevirme, tarayıcının çalamadığı sesi (E-AC3/AC3/DTS/TrueHD) AAC'ye çevirip MP4 yapma (görüntü kopyalanır), kapak resmi, yavaş bağlantılar ve HEVC/10-bit çözemeyen cihazlar için H.264 480p (≤0,8 Mbps) kopya (orijinal ~1 Mbps üstü ya da HEVC/AV1/VP9/10-bit ise) ve yalnız orijinal 2,2 Mbps üstündeyse 720p (≤1,8 Mbps); her cihazın açamadığı görüntü (HEVC/AV1/10-bit) H.264 1080p'ye çevrilip orijinalin yerini alır; oda başına liste, disk bütçesi (dolunca en eski, çalmayan silinir). Oynatıcı "otomatik"te ilk videoda hızı ölçer, cihazın çözemediği kaynağı atlar, sık donarsa bir alta iner |
+| `videos.js` | Yüklenen video dosyaları: parça parça yükleme, oynatma (aralık istekleri), arka planda sırayla: altyazıları WebVTT'ye çevirme, tarayıcının çalamadığı sesi (E-AC3/AC3/DTS/TrueHD) AAC'ye çevirip MP4 yapma (görüntü kopyalanır), kapak resmi, yavaş bağlantılar ve HEVC/10-bit çözemeyen cihazlar için H.264 480p (≤0,8 Mbps) kopya (orijinal ~1 Mbps üstü ya da HEVC/AV1/VP9/10-bit ise) ve yalnız orijinal 2,2 Mbps üstündeyse 720p (≤1,8 Mbps); her cihazın açamadığı görüntü (HEVC/AV1/10-bit) H.264 1080p'ye çevrilip orijinalin yerini alır; oda başına liste, disk kotası (dolunca yeni yükleme reddedilir). Oynatıcı "otomatik"te ilk videoda hızı ölçer, cihazın çözemediği kaynağı atlar, sık donarsa bir alta iner |
 | `store.js` | Supabase'e kalıcı kayıt (geçmiş, efektler, tier listler, skor tabloları) |
 | `accounts.js` | Hesaplar, oturumlar, profil resimleri, site yöneticileri (`ADMINS`) |
 | `clientip.js` | Ziyaretçinin gerçek adresi (deneme sınırları için; `CLIENT_IP_HEADER`) |
@@ -478,7 +478,7 @@ bilgisayarda `.env`'de durur; anahtarlar koda yazılmaz. Sunucudaki konteynerde 
 | `CLIENT_IP_HEADER` | Ziyaretçi adresinin okunacağı başlık; tünel arkasında `cf-connecting-ip`. Ayarlı değilse `X-Forwarded-For`'un son değeri (Render). Yalnız uygulamaya o başlığı yazan vekil dışında ulaşılamıyorsa ayarlanır. |
 | `TUNNEL_TOKEN` | Yalnız sunucuda, `tunnel` konteyneri için (Cloudflare Tunnel anahtarı); uygulama konteynerine verilmez. |
 | `VIDEO_DIR` | Yüklenen videoların klasörü (varsayılan `data/videos`; sunucuda `/videos`, compose bağlar). Yazılamıyorsa video yükleme kapalıdır. |
-| `VIDEO_TOTAL_GB`, `VIDEO_MAX_MB`, `VIDEO_TTL_HOURS`, `VIDEO_DISK_RESERVE_GB` | Video klasörünün toplam sınırı (varsayılan 10 GB, compose da 10 GB verir; dolunca en eski, kimsenin izlemediği videolar silinir), tek dosya sınırı (4096 MB, toplamdan büyük olamaz), saklama süresi (varsayılan 0: süre yok, yalnız bütçe dolunca silinir), diskte boş kalacak en az yer (1 GB; disk başka servislerle ortak). |
+| `VIDEO_TOTAL_GB`, `VIDEO_MAX_MB`, `VIDEO_DISK_RESERVE_GB` | Video klasörünün toplam sınırı (varsayılan 10 GB, compose da 10 GB verir; kotayı aşan yüklemeler reddedilir), tek dosya sınırı (4096 MB, toplamdan büyük olamaz), diskte boş kalacak en az yer (1 GB; disk başka servislerle ortak). |
 | `VIDEO_SCAN` | `off` yüklenen videonun incelenmesini (videoscan.js) kapatır; yalnız ffmpeg'siz geliştirme makinesi için. Açıkken ffmpeg/ffprobe yoksa video yükleme kapalı kalır. |
 | `PORT` | Sunucu portu (varsayılan 3030; Render kendisi verir, konteynerde 3030). |
 

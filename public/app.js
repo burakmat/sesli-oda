@@ -7343,7 +7343,7 @@ async function uploadVideo(file) {
   }
 }
 
-// Bu odaya yüklenen videolar: sonradan yeniden sıraya eklemek için (sunucu yer dolana kadar tutar).
+// Bu odaya yüklenen videolar: sonradan yeniden sıraya eklemek için.
 let videoLibrary = [];
 
 function setVideoLibrary(list) {
@@ -7363,10 +7363,8 @@ function setVideoLibrary(list) {
       <button data-act="remove" class="icon sm ghost" title="Sil" hidden>${icon('trash')}</button>`;
     li.prepend(thumb(`f:${v.id}`, v.thumb));
     li.querySelector('.q-title').textContent = v.title;
-    const hours = v.expiresAt ? Math.max(1, Math.round((v.expiresAt - serverNow()) / 3600000)) : null;
-    const left = hours == null ? '' : hours >= 24 ? `${Math.round(hours / 24)} gün kaldı` : `${hours} saat kaldı`;
     const when = new Date(v.createdAt).toLocaleString(I18N.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    li.querySelector('.small').textContent = [v.by, when, formatGB(v.size), left].filter(Boolean).join(' · ');
+    li.querySelector('.small').textContent = [v.by, when, formatGB(v.size)].filter(Boolean).join(' · ');
     li.querySelector('[data-act=add]').onclick = (e) => {
       socket.emit('media:add', `f:${v.id}`);
       e.currentTarget.disabled = true;

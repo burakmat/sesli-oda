@@ -297,7 +297,7 @@ videos.setOnTranscoded((id) => {
     if (changed) broadcastMedia(room.code);
   }
 });
-setInterval(() => videos.sweep(videosInUse()).catch((err) => console.warn('video temizliği', err.message)), 10 * 60 * 1000).unref();
+setInterval(() => videos.sweep().catch((err) => console.warn('video temizliği', err.message)), 10 * 60 * 1000).unref();
 
 app.get('/config', async (req, res) => {
   const iceServers = [...STUN];
@@ -1536,7 +1536,7 @@ io.on('connection', (socket) => {
     if (typeof ack !== 'function') return;
     if (!code) return ack({ error: 'Odada değilsin.' });
     if (silenced()) return ack({ error: 'Susturuldun; susturman kalkana kadar video yükleyemezsin.' });
-    ack(await videos.begin({ owner: socket.id, name, size, type }, videosInUse()));
+    ack(await videos.begin({ owner: socket.id, name, size, type }));
   });
 
   socket.on('video:finish', async ({ id, token, thumb } = {}, ack) => {
@@ -1582,7 +1582,7 @@ io.on('connection', (socket) => {
       if (!info) return socket.emit('notice', 'Bu X postunda oynatılabilir video bulunamadı.');
     } else if (fileId) {
       info = videos.item(fileId);
-      if (!info) return socket.emit('notice', 'Bu video dosyası artık sunucuda yok (yer dolunca en eski videolar silinir).');
+      if (!info) return socket.emit('notice', 'Bu video dosyası artık sunucuda yok.');
     } else {
       info = { title: (await fetchTitle(videoId)) || videoId };
     }
