@@ -7966,7 +7966,7 @@ function setRoomInfo(res) {
 
 function renderRoomInfo() {
   if (!curRoom) return;
-  document.title = `${curRoom.name} · Sesli Oda`;
+  document.title = `${curRoom.name} · agalar.app`;
   $('topbar-room').textContent = curRoom.name;
   $('topbar-room').title = curRoom.name;
   if (window.Lobby?.emblem) $('topbar-emblem').replaceChildren(Lobby.emblem(curRoom));
