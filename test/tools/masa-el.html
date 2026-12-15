@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masa el istakası aracı (geliştirme)</title>
+<!--
+  El istakası (alttaki kendi kartların) arayüz testi: odaya girmeden, sunucu yerine tarayıcı içi SAHTE bir soketle.
+  Açılış (depo kökünden):  python3 -m http.server 4200   ->   http://localhost:4200/test/tools/masa-el.html
+  Gerçek public/masa/masa.mjs (hud.mjs, kontrol.mjs, cizim.mjs onunla) kurulur; ag.mjs sahte sokete masa:* olayları
+  yollar. Sahte taraf games/masa.js'in cevaplarını taklit eder: masa:ac -> { durum, tutulan }, masa:durum { surum, kilit,
+  bilesenler }, masa:islem (masayaKoy -> { id }, desteyeEkle -> {}, cek -> { idler }, elineAl, cevir, karistir, sil, zar),
+  masa:tut/tasi/birak. Başta elde 7 kart, masada 1 kapalı deste (-30, 0) ve Ali'nin bir açık kartı var.
+  "Ali oynasın": Ali zamanlayıcıyla kendi kartını taşır (masa:tutuldu/masa:tasindi) ve ara ara kart çeker (masa:durum).
+  ?gecikme=ms sahte ağ gecikmesi (varsayılan 60). public/masa/*.mjs 'three'yi '/vendor/three.module.min.js' olarak içe
+  aktarır; aşağıdaki importmap yalnız bu sayfada o adresi gerçek dosyaya yönlendirir (modüllere dokunulmaz).
+  Konsol: window.arac.kayit (giden işlemler), arac.ekranda(x, z) (masa noktası -> ekran px, Koltuğum kamerası),
+  arac.durum() (sahte sunucunun bileşenleri), arac.ali(true|false), arac.bana() (desteden bana bir kart).
+-->
+<script type="importmap">
+{ "imports": { "/vendor/three.module.min.js": "../../public/vendor/three.module.min.js" } }
+</script>
+<link rel="stylesheet" href="../../public/css/base.css">
+<link rel="stylesheet" href="../../public/css/games.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg, #0E0F13); }
+  body { padding: 0; }
+  #game-masa { position: fixed; inset: 0; height: auto; border-radius: 0; }
+  #panel { position: fixed; right: 8px; top: 64px; z-index: 50; width: 300px; max-height: 50vh; overflow: auto; padding: 8px 10px;
+    border: 1px solid var(--border-strong); border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+    font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--text); }
+  #panel label { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  #kayit { margin: 0; padding: 0; list-style: none; }
+  #kayit li { border-top: 1px solid var(--border); padding: 2px 0; word-break: break-all; }
+  #toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 60; padding: 6px 12px; border-radius: 8px;
+    background: var(--surface-3, #2a2d36); color: var(--text); font-size: 13px; }
+  #toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="game-masa" class="masa"><canvas class="masa-canvas" tabindex="0" aria-label="Oyun masası"></canvas><div class="masa-hud"></div></div>
+<div id="panel">
+  <label><input type="checkbox" id="ali"> Ali oynasın</label>
+  <button type="button" id="sifirla" class="sm">Başa dön</button>
+  <ol id="kayit" reversed></ol>
+</div>
+<div id="toast" role="status" hidden></div>
+<script type="module">
+import * as THREE from '/vendor/three.module.min.js';
+import { ac } from '../../public/masa/masa.mjs';
+import { HAZIR, sinirla } from '../../public/masa/kamera.mjs';
+
+const BEN = 'Ben', ALI = 'Ali';
+const GECIKME = Math.max(0, Number(new URLSearchParams(location.search).get('gecikme') ?? 60) || 0);
+const RENKLER = ['S', 'H', 'D', 'C'];
+
+// ---------- Sahte sunucu (games/masa/serbest.js'in sade karşılığı) ----------
+let st, seq, surum;
+function baslangic() {
+  seq = 1; surum = 0;
+  const kartlar = [];
+  for (const s of RENKLER) for (let r = 2; r <= 14; r++) kartlar.push({ r, s });
+  // Belirlenimli karıştırma (her açılışta aynı el).
+  let t = 7;
+  for (let i = kartlar.length - 1; i > 0; i--) { t = (t * 9301 + 49297) % 233280; const j = t % (i + 1); [kartlar[i], kartlar[j]] = [kartlar[j], kartlar[i]]; }
+  const items = [];
+  const id = () => 'b' + seq++;
+  for (let i = 0; i < 7; i++) items.push({ id: id(), tur: 'kart', kod: kartlar.pop(), x: 0, z: 0, aci: 0, acik: false, sahip: BEN });
+  for (let i = 0; i < 5; i++) items.push({ id: id(), tur: 'kart', kod: kartlar.pop(), x: 0, z: 0, aci: 0, acik: false, sahip: ALI });
+  items.push({ id: 'aliKart', tur: 'kart', kod: kartlar.pop(), x: 30, z: -20, aci: 0, acik: true, sahip: null });
+  items.push({ id: 'd1', tur: 'deste', kartlar, x: -30, z: 0, aci: 0, acik: false });
+  st = { kilit: false, items };
+}
+baslangic();
+
+const bul = (id) => st.items.find((b) => b.id === id);
+const masada = (id) => { const b = bul(id); return b && !(b.tur === 'kart' && b.sahip) ? b : null; };
+const kirp = (x, z) => (typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z)
+  ? [Math.round(Math.max(-100, Math.min(100, x)) * 10) / 10, Math.round(Math.max(-60, Math.min(60, z)) * 10) / 10] : null);
+const YOK = { error: 'Bu parça bulunamadı.' };
+
+function gorunum(ad) {
+  const bilesenler = [];
+  const eller = new Map();
+  for (const b of st.items) {
+    if (b.tur === 'kart' && b.sahip && b.sahip !== ad) { eller.set(b.sahip, (eller.get(b.sahip) || 0) + 1); continue; }
+    if (b.tur === 'kart') {
+      if (b.sahip) bilesenler.push({ id: b.id, tur: 'kart', sahip: b.sahip, kod: b.kod });
+      else bilesenler.push({ id: b.id, tur: 'kart', x: b.x, z: b.z, aci: b.aci, acik: b.acik, kod: b.acik ? b.kod : null });
+    } else if (b.tur === 'deste') {
+      bilesenler.push({ id: b.id, tur: 'deste', x: b.x, z: b.z, aci: b.aci, acik: b.acik, adet: b.kartlar.length, ust: b.acik ? b.kartlar.at(-1) || null : null });
+    } else bilesenler.push({ ...b });
+  }
+  for (const [sahip, adet] of eller) bilesenler.push({ id: 'el:' + sahip, tur: 'el', sahip, adet });
+  return { surum, kilit: st.kilit, bilesenler };
+}
+
+const tutulan = new Map(); // id -> ad
+const dinleyiciler = new Map();
+function yay(olay, veri) { for (const f of [...(dinleyiciler.get(olay) || [])]) f(veri); }
+function degisti() { surum++; yay('masa:durum', gorunum(BEN)); }
+
+function islem(o, ad = BEN) {
+  const { id } = o;
+  switch (o.tur) {
+    case 'masayaKoy': {
+      const b = bul(id);
+      if (!b || b.tur !== 'kart' || b.sahip !== ad) return { ...YOK };
+      const yer = kirp(o.x, o.z);
+      if (!yer) return { error: 'Geçersiz konum.' };
+      [b.x, b.z] = yer; b.acik = o.acik === true; b.sahip = null; b.id = 'b' + seq++;
+      st.items.splice(st.items.indexOf(b), 1); st.items.push(b);
+      return { id: b.id };
+    }
+    case 'desteyeEkle': {
+      const k = bul(id);
+      if (!k || k.tur !== 'kart' || (k.sahip && k.sahip !== ad)) return { ...YOK };
+      const d = masada(o.desteId);
+      if (!d || d.tur !== 'deste') return { ...YOK };
+      d.kartlar.push(k.kod); st.items.splice(st.items.indexOf(k), 1);
+      return {};
+    }
+    case 'cek': {
+      const d = masada(id);
+      if (!d || d.tur !== 'deste') return { ...YOK };
+      const adet = o.adet === undefined ? 1 : o.adet;
+      if (!Number.isInteger(adet) || adet < 1 || adet > 10) return { error: 'Kart sayısı 1 ile 10 arasında olmalı.' };
+      if (!d.kartlar.length) return { error: 'Deste boş.' };
+      const el = o.hedef === 'el';
+      if (!el && adet > 1) return { error: 'Masaya tek kart çekilir.' };
+      const yer = el ? [0, 0] : kirp(o.hedef && o.hedef.x, o.hedef && o.hedef.z);
+      if (!yer) return { error: 'Geçersiz konum.' };
+      const idler = [];
+      for (let i = 0; i < Math.min(adet, d.kartlar.length); i++) {
+        const yeni = 'b' + seq++;
+        st.items.push({ id: yeni, tur: 'kart', kod: d.kartlar.pop(), x: yer[0], z: yer[1], aci: 0, acik: el ? false : d.acik, sahip: el ? ad : null });
+        idler.push(yeni);
+      }
+      if (!d.kartlar.length) st.items.splice(st.items.indexOf(d), 1);
+      return { idler };
+    }
+    case 'elineAl': { const b = masada(id); if (!b || b.tur !== 'kart') return { ...YOK }; b.sahip = ad; b.acik = false; return {}; }
+    case 'cevir': { const b = masada(id); if (!b) return { ...YOK }; b.acik = !b.acik; if (b.tur === 'deste') b.kartlar.reverse(); return {}; }
+    case 'karistir': { const b = masada(id); if (!b || b.tur !== 'deste') return { ...YOK }; b.kartlar.sort(() => Math.random() - 0.5); b.acik = false; return {}; }
+    case 'sil': { const b = masada(id); if (!b) return { ...YOK }; st.items.splice(st.items.indexOf(b), 1); return {}; }
+    case 'zar': { const b = masada(id); if (!b || b.tur !== 'zar') return { ...YOK }; b.deger = 1 + Math.floor(Math.random() * 6); b.atis++; return { deger: b.deger }; }
+    default: return { error: 'Bu araçta yok: ' + o.tur };
+  }
+}
+
+function isle(olay, veri, ack) {
+  const cevap = (v) => typeof ack === 'function' && ack(v);
+  switch (olay) {
+    case 'masa:ac': return cevap({ durum: gorunum(BEN), tutulan: Object.fromEntries(tutulan) });
+    case 'masa:kapat': return;
+    case 'masa:tut': {
+      const b = masada(veri && veri.id);
+      if (!b) return cevap({ ...YOK });
+      if (tutulan.has(b.id) && tutulan.get(b.id) !== BEN) return cevap({ error: 'Bu parçayı başkası tutuyor.' });
+      tutulan.set(b.id, BEN);
+      return cevap({});
+    }
+    case 'masa:tasi': { const b = masada(veri && veri.id); const y = b && kirp(veri.x, veri.z); if (y) [b.x, b.z] = y; return; }
+    case 'masa:birak': {
+      const b = masada(veri && veri.id);
+      if (!b) return cevap({ ...YOK });
+      const y = kirp(veri.x, veri.z);
+      if (!y) return cevap({ error: 'Geçersiz konum.' });
+      [b.x, b.z] = y;
+      tutulan.delete(b.id);
+      degisti();
+      return cevap({});
+    }
+    case 'masa:islem': {
+      if (veri && tutulan.has(veri.id) && tutulan.get(veri.id) !== BEN) return cevap({ error: 'Bu parçayı başkası tutuyor.' });
+      const r = islem(veri || {});
+      if (!r.error) degisti();
+      return cevap(r);
+    }
+    case 'masa:ekle': return cevap({ error: 'Bu araçta parça eklenmez.' });
+    case 'masa:yonet': return cevap({ error: 'Bu araçta yönetim yok.' });
+    default: return cevap({ error: 'Bilinmeyen olay.' });
+  }
+}
+
+const kayit = [];
+const kayitEt = document.getElementById('kayit');
+function kayitCiz(satir) {
+  const li = document.createElement('li');
+  li.textContent = satir;
+  kayitEt.prepend(li);
+  while (kayitEt.children.length > 40) kayitEt.lastElementChild.remove();
+}
+const socket = {
+  on(olay, f) { if (!dinleyiciler.has(olay)) dinleyiciler.set(olay, new Set()); dinleyiciler.get(olay).add(f); },
+  off(olay, f) { dinleyiciler.get(olay)?.delete(f); },
+  emit(olay, veri, ack) {
+    if (olay !== 'masa:tasi') {
+      kayit.push({ olay, veri: veri === undefined ? null : JSON.parse(JSON.stringify(veri)), zaman: Date.now() });
+      kayitCiz(olay + ' ' + (veri ? JSON.stringify(veri) : ''));
+    }
+    setTimeout(() => isle(olay, veri, ack), GECIKME);
+  },
+};
+
+// ---------- Ali (başka oyuncu): zamanlayıcıyla taşır ve kart çeker ----------
+let aliSayac = 0, aliAdim = 0;
+function aliOyna(acik) {
+  clearInterval(aliSayac);
+  aliSayac = 0;
+  document.getElementById('ali').checked = acik;
+  if (!acik) { if (tutulan.get('aliKart') === ALI) { tutulan.delete('aliKart'); yay('masa:tutuldu', { id: 'aliKart', by: null }); } return; }
+  tutulan.set('aliKart', ALI);
+  yay('masa:tutuldu', { id: 'aliKart', by: ALI });
+  aliSayac = setInterval(() => {
+    aliAdim++;
+    const b = bul('aliKart');
+    if (b) {
+      b.x = Math.round(Math.sin(aliAdim / 5) * 40 * 10) / 10;
+      b.z = Math.round((-20 + Math.cos(aliAdim / 5) * 10) * 10) / 10;
+      yay('masa:tasindi', { id: b.id, x: b.x, z: b.z, by: ALI });
+    }
+    if (aliAdim % 8 === 0) { islem({ tur: 'cek', id: 'd1', hedef: 'el', adet: 1 }, ALI); degisti(); } // Ali kart çeker
+    else if (aliAdim % 5 === 0) degisti(); // genel durum yayını (eli değişmeden)
+  }, 150);
+}
+document.getElementById('ali').onchange = (e) => aliOyna(e.target.checked);
+document.getElementById('sifirla').onclick = () => { aliOyna(false); baslangic(); tutulan.clear(); degisti(); };
+
+// ---------- Masa ----------
+const toastEt = document.getElementById('toast');
+let toastSayac = 0;
+function toast(m) {
+  toastEt.textContent = m;
+  toastEt.hidden = false;
+  clearTimeout(toastSayac);
+  toastSayac = setTimeout(() => { toastEt.hidden = true; }, 2500);
+}
+const kap = document.getElementById('game-masa');
+await ac(kap, { socket, ad: () => BEN, oturanlar: () => [BEN, ALI], toast, yonetici: () => false });
+
+// Masa noktası -> ekran (istemci) px; cizim.mjs'in kamerasıyla aynı hesap (FOV 45, perspektif, Koltuğum kamerası).
+function ekranda(x, z, k = HAZIR.koltugum) {
+  const c = kap.querySelector('canvas');
+  const r = c.getBoundingClientRect();
+  const s = sinirla(k);
+  const DEG = Math.PI / 180;
+  const kam = new THREE.PerspectiveCamera(45, r.width / r.height, 4, 1500);
+  const e = s.egim * DEG, y = s.yon * DEG, yatay = Math.cos(e) * s.uzaklik;
+  kam.position.set(s.hedef[0] - Math.sin(y) * yatay, Math.sin(e) * s.uzaklik, s.hedef[1] + Math.cos(y) * yatay);
+  kam.lookAt(s.hedef[0], 0, s.hedef[1]);
+  kam.updateMatrixWorld();
+  const v = new THREE.Vector3(x, 0, z).project(kam);
+  return { x: Math.round(r.left + ((v.x + 1) / 2) * r.width), y: Math.round(r.top + ((1 - v.y) / 2) * r.height) };
+}
+
+window.arac = {
+  kayit,
+  ekranda,
+  ali: aliOyna,
+  // Desteden bana bir kart (dağıtma benzeri): el değişir ve masa:durum yayılır.
+  bana() { const r = islem({ tur: 'cek', id: 'd1', hedef: 'el', adet: 1 }); if (!r.error) degisti(); return r; },
+  durum: () => JSON.parse(JSON.stringify(st.items)),
+  elim: () => st.items.filter((b) => b.tur === 'kart' && b.sahip === BEN).map((b) => b.id),
+  masadaki: () => st.items.filter((b) => !(b.tur === 'kart' && b.sahip)).map((b) => ({ id: b.id, tur: b.tur, x: b.x, z: b.z, acik: b.acik, adet: b.kartlar ? b.kartlar.length : undefined })),
+};
+</script>
+</body>
+</html>
