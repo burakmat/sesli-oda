@@ -675,11 +675,12 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       istek();
     },
 
-    // Ekran (istemci) koordinatından masa üstü parça ve masa noktası.
-    isin(ekranX, ekranY) {
+    // Ekran (istemci) koordinatından masa üstü parça ve masa noktası; `haric` kimlikli parça (elimdeki) atlanır.
+    isin(ekranX, ekranY, haric) {
       const ray = isinYarisi(ekranX, ekranY);
       let enIyi = null, enY = -Infinity;
       for (const o of nesneler.values()) {
+        if (haric !== undefined && o.id === haric) continue;
         let ust, yarimW, yarimH, daire = false;
         const y = konumY(o);
         if (o.tur === 'kart' || o.tur === 'deste') { ust = y; yarimW = KART_W / 2; yarimH = KART_H / 2; }

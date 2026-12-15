@@ -2,6 +2,7 @@
 // Kullanıcıdan gelen hiçbir metin innerHTML'e girmez; hepsi textContent ile yazılır.
 import { HAZIR } from './kamera.mjs';
 import { atlas, uv } from './bilesen/yuzler.mjs';
+import { listeGruplari, zarOzeti } from './kisayollar.mjs';
 
 const RESIM_UZUN_KENAR = 2048;
 const RESIM_KALITE = [0.85, 0.7, 0.55]; // ilki istenen; sunucu sınırı (3 MB) aşılırsa sırayla düşer
@@ -83,6 +84,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     return true;
   };
   const islem = (o) => ag.islem(o).then((r) => { sonuc(r); return r; });
+  const zarlariAt = () => islem({ tur: 'zarlar' }).then((r) => { if (r && !r.error) toast(zarOzeti(r)); });
 
   // ---- Araç çubuğu ----
   const arac = h('div', 'masa-arac', undefined, { role: 'toolbar', 'aria-label': 'Masa araçları' });
@@ -95,7 +97,14 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   parca.append(
     dugme('Deste ekle', () => ag.ekle({ tur: 'deste' }).then(sonuc)),
     dugme('Jokerli deste', () => ag.ekle({ tur: 'deste', joker: true }).then(sonuc)),
-    dugme('Zar', () => ag.ekle({ tur: 'zar' }).then(sonuc)),
+  );
+  // Zar düğmesi ve adet seçici: seçilen adette zar tek istekle eklenir.
+  const zarAdet = h('select', 'masa-zar-adet', undefined, { 'aria-label': 'Zar adedi' });
+  for (let n = 1; n <= 6; n++) zarAdet.append(Object.assign(h('option', undefined, String(n)), { value: String(n) }));
+  zarAdet.value = '1';
+  parca.append(
+    dugme('Zar', () => ag.ekle({ tur: 'zar', adet: Number(zarAdet.value) }).then(sonuc)),
+    zarAdet,
   );
   const pulDugme = dugme('Pul', () => {
     const ac = pulSecici.hidden;
@@ -148,7 +157,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else (k.requestFullscreen || k.webkitRequestFullscreen)?.call(k);
   });
-  gorunum.append(kaliteSec, tamEkran);
+  const kisayolDugme = dugme('Kısayollar', () => kisayollar(), 'sm', { 'aria-expanded': 'false', 'aria-haspopup': 'dialog' });
+  gorunum.append(kisayolDugme, kaliteSec, tamEkran);
 
   const yonetim = h('div', 'masa-grup');
   const kilitDugme = dugme('Masayı kilitle', () => ag.yonet({ tur: 'kilit', acik: !durumSon.kilit }).then(sonuc));
@@ -202,7 +212,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         ['Dağıt…', () => dagitAc(id)],
         sil,
       ];
-      case 'zar': return [['At', () => islem({ tur: 'zar', id })], sil];
+      case 'zar': return [['At', () => islem({ tur: 'zar', id })], ['Bütün zarları at', zarlariAt], sil];
       case 'pul': case 'tahta': return [sil];
       default: return [];
     }
@@ -282,6 +292,50 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     kap.append(kutu);
     dagitKutu = kutu;
     kutu.querySelector('input').focus();
+  }
+
+  // ---- Kısayol listesi ----
+  // İçerik kisayollar.mjs tablosundan; kontrol.mjs'in kullandığı tabloyla aynı kaynak.
+  let kisayolKutu = null;
+  function kisayollarKapat(odakla = false) {
+    if (!kisayolKutu) return;
+    kisayolKutu.remove();
+    kisayolKutu = null;
+    kisayolDugme.setAttribute('aria-expanded', 'false');
+    if (odakla) odak();
+  }
+  function kisayollar() {
+    if (kisayolKutu) return kisayollarKapat(true);
+    menuKapat();
+    dagitKapat();
+    const kutu = h('div', 'masa-kisayol', undefined, { role: 'dialog', 'aria-label': 'Kısayollar' });
+    const baslik = h('div', 'masa-kisayol-baslik');
+    const kapatDugme = dugme('Kapat', () => kisayollarKapat(true), 'sm ghost');
+    baslik.append(h('strong', undefined, 'Kısayollar'), kapatDugme);
+    kutu.append(baslik);
+    for (const { grup, satirlar } of listeGruplari()) {
+      const tablo = h('table', 'masa-kisayol-tablo');
+      tablo.append(h('caption', undefined, grup));
+      for (const { etiket, ne } of satirlar) {
+        const tr = h('tr');
+        const th = h('th', undefined, undefined, { scope: 'row' });
+        th.append(h('kbd', undefined, etiket));
+        tr.append(th, h('td', undefined, ne));
+        tablo.append(tr);
+      }
+      kutu.append(tablo);
+    }
+    kutu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || e.key === '?') { kisayollarKapat(true); e.preventDefault(); e.stopPropagation(); }
+      else if (e.key === 'Tab') { // odak panelin içinde kalır
+        const bs = [...kutu.querySelectorAll('button')];
+        if (bs.length === 1) { bs[0].focus(); e.preventDefault(); }
+      }
+    });
+    kap.append(kutu);
+    kisayolKutu = kutu;
+    kisayolDugme.setAttribute('aria-expanded', 'true');
+    kapatDugme.focus();
   }
 
   // ---- El istakası ----
@@ -386,6 +440,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     temizle();
     menuKapat();
     dagitKapat();
+    kisayollarKapat();
   }
   dinle(document, 'visibilitychange', () => { if (document.hidden) temizle(); }); // menü ve Dağıt penceresi açık kalır
 
@@ -408,6 +463,9 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   const hud = {
     toast,
     menu,
+    kisayollar,
+    kisayollarKapat: () => kisayollarKapat(true),
+    secili: () => secili,
     sifirla,
     el(liste) {
       elSon = Array.isArray(liste) ? liste : [];
@@ -425,6 +483,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       clearTimeout(onayZaman);
       menuKapat();
       dagitKapat();
+      kisayollarKapat();
       hayalet?.remove();
       hayalet = null;
       for (const f of dinleyiciler.splice(0)) f();

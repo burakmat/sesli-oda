@@ -1,0 +1,68 @@
+// Masa kısayolları (saf): tuş eşlemesinin TEK kaynağı. kontrol.mjs tuşları buradan çözer, HUD'daki kısayol listesi
+// aynı tablodan çizilir; biri değişince öteki eskimez. Bir kısayol: hangi tuş(lar), hangi parçanın üstündeyken
+// (hedef; verilmezse her yerde), Shift gerekiyor mu (shift; verilmezse fark etmez) ve açıklaması.
+
+export const GRUPLAR = ['Kartlar ve desteler', 'Zarlar', 'Kamera', 'Genel'];
+
+const RAKAMLAR = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const PARCALAR = ['kart', 'deste', 'zar', 'pul', 'tahta'];
+
+// eylem: kontrol.mjs'in uyguladığı iş; tuslar: normalleştirilmiş tuşlar (bkz. tusAdi); etiket/ne: listede görünen.
+export const KISAYOLLAR = [
+  { eylem: 'cek', grup: 'Kartlar ve desteler', tuslar: RAKAMLAR, hedef: ['deste'], etiket: '1 – 9, 0', ne: 'Destenin üstündeyken: o kadar kartı ele çek (0 = 10 kart)' },
+  { eylem: 'cekBir', grup: 'Kartlar ve desteler', tuslar: ['h'], hedef: ['deste'], etiket: 'H', ne: 'Destenin üstündeyken: üstteki kartı ele çek' },
+  { eylem: 'elineAl', grup: 'Kartlar ve desteler', tuslar: ['h'], hedef: ['kart'], etiket: 'H', ne: 'Kartın üstündeyken: kartı eline al' },
+  { eylem: 'karistir', grup: 'Kartlar ve desteler', tuslar: ['k'], hedef: ['deste'], etiket: 'K', ne: 'Destenin üstündeyken: desteyi karıştır' },
+  { eylem: 'cevir', grup: 'Kartlar ve desteler', tuslar: ['f'], hedef: ['kart', 'deste'], etiket: 'F', ne: 'Kartın ya da destenin üstündeyken: çevir' },
+  { eylem: 'desteyeEkle', grup: 'Kartlar ve desteler', tuslar: ['a'], hedef: ['deste'], etiket: 'A', ne: 'Destenin üstündeyken: tuttuğun ya da elinde seçili kartı destenin en üstüne ekle' },
+  { eylem: 'tikla', grup: 'Kartlar ve desteler', tuslar: [], etiket: 'Tıkla', ne: 'Elinde kart varken (taşırken ya da elindeki seçili kartla) destenin üstüne tıkla: kart destenin en üstüne eklenir' },
+  { eylem: 'menu', grup: 'Kartlar ve desteler', tuslar: ['m'], hedef: PARCALAR, etiket: 'M', ne: 'Parçanın üstündeyken: menüyü aç' },
+  { eylem: 'zarAt', grup: 'Zarlar', tuslar: ['r'], shift: false, hedef: ['zar'], etiket: 'R', ne: 'Zarın üstündeyken: zarı at' },
+  { eylem: 'zarlar', grup: 'Zarlar', tuslar: ['r'], shift: true, etiket: 'Shift+R', ne: 'Masadaki bütün zarları tek seferde at (toplam bildirilir)' },
+  { eylem: 'kameraGec', grup: 'Kamera', tuslar: ['c'], etiket: 'C', ne: 'Hazır açılar arasında geç: Üstten, Koltuğum, Elim' },
+  { eylem: 'kaydir', grup: 'Kamera', tuslar: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], etiket: '← ↑ → ↓', ne: 'Kamerayı kaydır' },
+  { eylem: 'yaklas', grup: 'Kamera', tuslar: ['+', '=', '-', '_'], etiket: '+ / -', ne: 'Yakınlaştır / uzaklaştır' },
+  { eylem: 'dondur', grup: 'Kamera', tuslar: ['q', 'e'], etiket: 'Q / E', ne: 'Masayı sola / sağa döndür' },
+  { eylem: 'liste', grup: 'Genel', tuslar: ['?'], etiket: '?', ne: 'Bu kısayol listesini aç / kapat' },
+  { eylem: 'iptal', grup: 'Genel', tuslar: ['Escape'], etiket: 'Esc', ne: 'Vazgeç: taşımayı iptal et, menüyü ve listeyi kapat' },
+];
+
+// Klavye olayını tabloda aranan tek tuş adına çevirir: rakamlar (üst sıra ve sayı tuşları), küçük harf, '?'.
+export function tusAdi(e) {
+  const key = typeof e.key === 'string' ? e.key : '';
+  const code = typeof e.code === 'string' ? e.code : '';
+  const ust = /^Digit(\d)$/.exec(code);
+  if (ust) return ust[1];
+  if (/^\d$/.test(key)) return key; // sayı tuşları (NumLock kapalıyken key ok adıdır, rakam sayılmaz)
+  if (key === '/' && e.shiftKey) return '?';
+  if (key.length === 1) {
+    const kod = /^Key([A-Z])$/.exec(code);
+    // Latin olmayan düzenlerde harf tuşu fiziksel konumundan tanınır.
+    if (kod && !/^[A-Za-z]$/.test(key)) return kod[1].toLowerCase();
+    return key.toLowerCase();
+  }
+  return key;
+}
+
+// Tuşu ve imlecin altındaki parçanın türünü (kart/deste/zar/pul/tahta ya da null) eşleyen kısayol; yoksa null.
+// Dönüş: { eylem, tus, girdi } (girdi: tablodaki satır).
+export function kisayolBul(e, hedefTur = null) {
+  const tus = tusAdi(e);
+  for (const k of KISAYOLLAR) {
+    if (!k.tuslar.includes(tus)) continue;
+    if (k.shift !== undefined && k.shift !== !!e.shiftKey) continue;
+    if (k.hedef && !k.hedef.includes(hedefTur)) continue;
+    return { eylem: k.eylem, tus, girdi: k };
+  }
+  return null;
+}
+
+// Gruplanmış liste (HUD paneli için): [{ grup, satirlar: [{ etiket, ne }] }].
+export function listeGruplari() {
+  return GRUPLAR.map((grup) => ({ grup, satirlar: KISAYOLLAR.filter((k) => k.grup === grup).map(({ etiket, ne }) => ({ etiket, ne })) }));
+}
+
+// Toplu zar atışının bildirim metni (kontrol ve HUD ortak): "Zarlar: 3, 5, 1 — toplam 9".
+export function zarOzeti(r) {
+  return `Zarlar: ${r.degerler.map((z) => z.deger).join(', ')} — toplam ${r.toplam}`;
+}

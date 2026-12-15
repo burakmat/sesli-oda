@@ -4013,6 +4013,14 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-dagit-sayi input { width: 64px; }
 .masa-dagit-alt { display: flex; justify-content: flex-end; gap: 8px; }
 
+.masa-zar-adet { width: auto; min-width: 52px; flex: none; min-height: var(--control-h-sm, 32px); font-size: 13px; }
+.masa-kisayol { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 36px rgb(0 0 0 / .45); }
+.masa-kisayol-baslik { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.masa-kisayol-tablo { width: 100%; border-collapse: collapse; font-size: 13px; }
+.masa-kisayol-tablo caption { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.masa-kisayol-tablo th, .masa-kisayol-tablo td { text-align: left; vertical-align: top; padding: 4px 6px; border-top: 1px solid var(--border); font-weight: 400; }
+.masa-kisayol-tablo th { width: 30%; white-space: nowrap; }
+.masa-kisayol-tablo kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); font: inherit; font-size: 12px; text-align: center; }
 .masa-el { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; padding: 0 8px 4px; pointer-events: none; }
 .masa-el[hidden] { display: none; }
 .masa-el-kart { position: relative; width: 48px; height: 67px; min-height: 0; padding: 0; margin: 0 -10px; border: 1px solid var(--border-strong); border-radius: 5px; background-color: #f6f3ea; background-image: var(--atlas); background-repeat: no-repeat; box-shadow: 0 2px 6px rgb(0 0 0 / .4); pointer-events: auto; cursor: grab; touch-action: none; transition: transform .12s; }

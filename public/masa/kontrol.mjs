@@ -2,6 +2,7 @@
 // Seçim durum makinesi girdi.mjs'te (saf); burada yalnız olayları ona verir, eylemleri uygular.
 import { HAZIR, dondur, kaydir, sinirla, yaklas } from './kamera.mjs';
 import { secimOlay, tekerlek, yeniSecim } from './girdi.mjs';
+import { kisayolBul, zarOzeti } from './kisayollar.mjs';
 
 const UZUN_BASMA_MS = 500;
 const UZUN_BASMA_ESIK = 8; // px: bundan çok kıpırdarsa uzun basma sayılmaz
@@ -11,8 +12,8 @@ const DONDUR_HIZ = 0.3;    // tekerlek ⇧ + kaydırma: px başına derece
 const EGIM_HIZ = 0.3;      // orta tuş sürükleme: dikey px başına eğim derecesi
 
 // canvas: tabindex=0 olan tuval.
-// Seçenekler: cizim (isin/vurgula/kaldir), ag, hud (toast/menu), kameraAl()/kameraKoy(k), oturanlar() (kullanılmaz,
-// ileride koltuk görseli için), bul(id) -> { id, tur, x, z } | null (sunucunun bildiği son konum),
+// Seçenekler: cizim (isin/vurgula/kaldir), ag, hud (toast/menu, isteğe bağlı secili()/kisayollar()), kameraAl()/kameraKoy(k),
+// oturanlar() (kullanılmaz, ileride koltuk görseli için), bul(id) -> { id, tur, x, z } | null (sunucunun bildiği son konum),
 // yerel(id, x, z) yerel yer değiştirme (x === null: kaldır).
 export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {} }) {
   const kapat = [];
@@ -26,6 +27,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   let kapali = false;         // coz() sonrası toast ve ağ çağrısı yok
   let ustteki = null;         // imlecin altındaki parça (klavye için)
   let imlec = [0, 0];
+  let imlecte = false;        // imleç tuvalin üstünde mi (klavye eylemleri altındaki parçaya uygulanır)
   const dokunuslar = new Map(); // pointerId -> { x, y, tur }
   let hareket = null;         // tek işaretçi boş yer kaydırması { id, x, y, sayac }
   let ikili = null;           // iki parmak { cx, cy, uzak, aci }
@@ -37,9 +39,43 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   const kamera = (f) => kameraKoy(f(kameraAl()));
   const parcaMi = (id) => typeof id === 'string' && !id.startsWith('el:');
 
+  // Taşıdığım parça (kaldırılmış, imlecin altında) hedef sayılmaz: altındaki deste/kart aranır.
   function bilgi(e) {
-    const r = cizim.isin(e.clientX, e.clientY);
+    const r = cizim.isin(e.clientX, e.clientY, tutus ? tutus.id : undefined);
     return { id: parcaMi(r.id) ? r.id : null, masa: r.masa };
+  }
+  const turu = (id) => { const p = id ? bul(id) : null; return p ? p.tur : null; };
+  function altindaki() {
+    if (!imlecte) return null;
+    const r = cizim.isin(imlec[0], imlec[1], tutus ? tutus.id : undefined);
+    return parcaMi(r.id) ? r.id : null;
+  }
+  const hata = (r) => { if (r && r.error) bildir(r.error); return r; };
+  const seciliEl = () => (typeof hud.secili === 'function' ? hud.secili() : null);
+
+  // Elimdeki seçili kartı (el istakasından) desteye ekler; tutuş yok, yalnız sunucu işlemi.
+  function elKartiniEkle(kartId, desteId) {
+    return ag.islem({ tur: 'desteyeEkle', id: kartId, desteId }).then(hata);
+  }
+
+  // Masada taşıdığım (tuttuğum) kartı desteye ekler: tutuş yerel olarak bırakılır, sunucu kartı destesine katar.
+  // Tutma cevabı gelmediyse beklenir; reddedildiyse hiçbir şey gönderilmez. Hatada kart yerine döner.
+  function tutulaniEkle(desteId) {
+    const t = tutus;
+    if (!t) return;
+    secim = yeniSecim();
+    tutus = null;
+    cizim.kaldir(t.id, false);
+    Promise.resolve(t.sozu).then(async (tuttu) => {
+      if (!tuttu) { yerel(t.id, null); return; }
+      if (kapali) return;
+      const r = await ag.islem({ tur: 'desteyeEkle', id: t.id, desteId });
+      yerel(t.id, null);
+      if (r && r.error) {
+        bildir(r.error);
+        if (t.ozgun) ag.birak(t.id, t.ozgun.x, t.ozgun.z); // kilit sende kaldı: parça yerine döner
+      }
+    });
   }
 
   function uzunBasmayiIptal() {
@@ -169,9 +205,12 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     if (dokunuslar.size > 1) return;
     const b = bilgi(e);
     if (secim.durum === 'tasiyor') {
+      if (b.id && b.id !== secim.id && turu(b.id) === 'deste') { tutulaniEkle(b.id); return; } // desteye tıkla: en üste ekle
       if (b.masa) olay({ tur: 'bas', x: b.masa[0], z: b.masa[1] }); // bırakmayı bekler
       return;
     }
+    const secili = seciliEl();
+    if (secili && b.id && turu(b.id) === 'deste') { elKartiniEkle(secili, b.id); return; } // elimdeki seçili kart
     if (b.id && b.masa) {
       olay({ tur: 'bas', id: b.id, x: b.masa[0], z: b.masa[1] });
       if (e.pointerType !== 'mouse') {
@@ -190,6 +229,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
 
   dinle(canvas, 'pointermove', (e) => {
     imlec = [e.clientX, e.clientY];
+    imlecte = true;
     if (fare && e.pointerId === fare.id) {
       const dx = e.clientX - fare.x, dy = e.clientY - fare.y;
       if (fare.dugme === 2) {
@@ -265,7 +305,10 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   }
   dinle(canvas, 'pointerup', kaldirildi);
   dinle(canvas, 'pointercancel', kaldirildi);
-  dinle(canvas, 'pointerleave', () => { if (secim.durum === 'bos') { ustteki = null; cizim.vurgula(null); } });
+  dinle(canvas, 'pointerleave', () => {
+    imlecte = false;
+    if (secim.durum === 'bos') { ustteki = null; cizim.vurgula(null); }
+  });
 
   // Sağ tık / iki parmak tık: bileşen menüsü.
   dinle(canvas, 'contextmenu', (e) => {
@@ -279,36 +322,79 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   });
 
   // ---- Klavye ----
+  // Tuşlar kisayollar.mjs tablosundan çözülür; burada yalnız eylemlerin uygulanışı var.
+  const KAMERA_ADLARI = ['ustten', 'koltugum', 'elim'];
+  const hazirMi = (k, h) => {
+    const z = sinirla(h);
+    return Math.abs(z.hedef[0] - k.hedef[0]) < 0.01 && Math.abs(z.hedef[1] - k.hedef[1]) < 0.01
+      && Math.abs(z.uzaklik - k.uzaklik) < 0.01 && Math.abs(z.egim - k.egim) < 0.01 && Math.abs(z.yon - k.yon) < 0.01;
+  };
+  function kameraGec() {
+    const k = kameraAl();
+    const i = KAMERA_ADLARI.findIndex((ad) => hazirMi(k, HAZIR[ad]));
+    kameraKoy({ ...HAZIR[KAMERA_ADLARI[(i + 1) % KAMERA_ADLARI.length]] });
+  }
+
+  // Parçanın üstündeki (ya da tuttuğum) hedefe uygulanan eylemler; true = tuş kullanıldı.
+  function hedefEylemi(e, id) {
+    const k = kisayolBul(e, turu(id));
+    if (!k) return false;
+    switch (k.eylem) {
+      case 'cek': ag.islem({ tur: 'cek', id, hedef: 'el', adet: k.tus === '0' ? 10 : Number(k.tus) }).then(hata); break;
+      case 'cekBir': ag.islem({ tur: 'cek', id, hedef: 'el', adet: 1 }).then(hata); break;
+      case 'elineAl': ag.islem({ tur: 'elineAl', id }).then(hata); break;
+      case 'karistir': ag.islem({ tur: 'karistir', id }).then(hata); break;
+      case 'cevir': ag.islem({ tur: 'cevir', id }).then(hata); break;
+      case 'menu': hud.menu(id, imlec[0], imlec[1]); break;
+      case 'zarAt':
+        ag.islem({ tur: 'zar', id }).then((r) => { if (hata(r) && !r.error) bildir(`Zar: ${r.deger}`); });
+        break;
+      case 'desteyeEkle': {
+        if (secim.id && secim.id !== id && secim.durum !== 'bos') tutulaniEkle(id);
+        else {
+          const secili = seciliEl();
+          if (!secili) return false;
+          elKartiniEkle(secili, id);
+        }
+        break;
+      }
+      default: return false;
+    }
+    return true;
+  }
+
   dinle(canvas, 'keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const hedef = () => secim.id || ustteki;
-    let ele = true;
-    switch (e.key) {
-      case 'ArrowLeft': kamera((k) => kaydir(k, -ADIM, 0)); break;
-      case 'ArrowRight': kamera((k) => kaydir(k, ADIM, 0)); break;
-      case 'ArrowUp': kamera((k) => kaydir(k, 0, -ADIM)); break;
-      case 'ArrowDown': kamera((k) => kaydir(k, 0, ADIM)); break;
-      case '+': case '=': kamera((k) => yaklas(k, 1.2)); break;
-      case '-': case '_': kamera((k) => yaklas(k, 1 / 1.2)); break;
-      case 'q': case 'Q': kamera((k) => dondur(k, -15)); break;
-      case 'e': case 'E': kamera((k) => dondur(k, 15)); break;
-      case '1': kameraKoy({ ...HAZIR.ustten }); break;
-      case '2': kameraKoy({ ...HAZIR.koltugum }); break;
-      case '3': kameraKoy({ ...HAZIR.elim }); break;
-      case 'f': case 'F': {
-        const id = hedef();
-        if (id) ag.islem({ tur: 'cevir', id }).then((r) => { if (r && r.error) bildir(r.error); });
-        break;
-      }
-      case 'm': case 'M': {
-        const id = hedef();
-        if (id) hud.menu(id, imlec[0], imlec[1]);
-        break;
-      }
-      case 'Escape': iptal(); break;
-      default: ele = false;
+    // Tuttuğum parça önce, sonra imlecin altındaki: taşırken F kartı çevirir, K altındaki desteyi karıştırır.
+    const altinda = altindaki();
+    const adaylar = [...new Set([secim.id, altinda].filter(Boolean))];
+    for (const id of adaylar) {
+      if (hedefEylemi(e, id)) { e.preventDefault(); return; }
     }
-    if (ele) e.preventDefault();
+    const k = kisayolBul(e, null);
+    if (!k) return;
+    switch (k.eylem) {
+      case 'kaydir': {
+        const yon = { ArrowLeft: [-ADIM, 0], ArrowRight: [ADIM, 0], ArrowUp: [0, -ADIM], ArrowDown: [0, ADIM] }[k.tus];
+        kamera((c) => kaydir(c, yon[0], yon[1]));
+        break;
+      }
+      case 'yaklas': kamera((c) => yaklas(c, k.tus === '+' || k.tus === '=' ? 1.2 : 1 / 1.2)); break;
+      case 'dondur': kamera((c) => dondur(c, k.tus === 'q' ? -15 : 15)); break;
+      case 'kameraGec': kameraGec(); break;
+      case 'zarlar':
+        ag.islem({ tur: 'zarlar' }).then((r) => {
+          if (hata(r) && !r.error) bildir(zarOzeti(r));
+        });
+        break;
+      case 'liste': if (typeof hud.kisayollar === 'function') hud.kisayollar(); break;
+      case 'iptal':
+        if (typeof hud.kisayollarKapat === 'function') hud.kisayollarKapat();
+        iptal();
+        break;
+      default: return;
+    }
+    e.preventDefault();
   });
 
   return {
