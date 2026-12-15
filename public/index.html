@@ -8,11 +8,14 @@
   <script src="/i18n.js?v=odaonay1"></script>
   <link rel="icon" href="/favicon.svg?v=agalar2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=agalar2">
+  <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="agalar">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=181">
+  <link rel="stylesheet" href="/css/shell.css?v=182">
   <link rel="stylesheet" href="/css/games.css?v=yorunge1">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
@@ -178,6 +181,10 @@
           <button id="lobby-nav-members" class="top-tab" role="tab" aria-selected="false" hidden><svg class="ic"><use href="#i-users"></use></svg>Üyeler</button>
         </nav>
         <div class="topbar-right">
+          <!-- Tarayıcı yüklemeyi önerince görünür (public/pwa.js) -->
+          <button type="button" id="install-app" class="btn btn-ghost btn-sm install-app-btn" title="Uygulamayı yükle" hidden>
+            <svg class="ic"><use href="#i-screen"></use></svg><span class="install-app-text">Uygulamayı yükle</span>
+          </button>
           <!-- Yönetici: bekleyen oda istekleri penceresi -->
           <button type="button" id="requests-open" class="btn btn-ghost btn-sm requests-btn" aria-haspopup="dialog" hidden>
             <svg class="ic"><use href="#i-bell"></use></svg><span class="requests-btn-text">İstekler</span><span id="request-count" class="count"></span>
@@ -1923,5 +1930,6 @@
   <script src="/okuma.js?v=pratik1"></script>
   <script src="/boards.js?v=1"></script>
   <script src="/lobby.js?v=i18n"></script>
+  <script src="/pwa.js?v=1"></script>
 </body>
 </html>
