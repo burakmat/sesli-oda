@@ -952,6 +952,7 @@ I18N.add({
   "Bütün zarları at": "Roll all dice",
   "Zar: {0}": "Die: {0}",
   "Zarlar: {0} — toplam {1}": "Dice: {0} — total {1}",
+  "Zarlar: {0} — toplam {1} ({2} zar atılmadı)": "Dice: {0} — total {1} ({2} not rolled)",
   "Kart sayısı 1 ile 10 arasında olmalı.": "The card count must be between 1 and 10.",
   "Masaya tek kart çekilir.": "Only one card can be drawn to the table.",
   "Zar sayısı 1 ile 6 arasında olmalı.": "The dice count must be between 1 and 6.",

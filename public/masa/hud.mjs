@@ -466,6 +466,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     kisayollar,
     kisayollarKapat: () => kisayollarKapat(true),
     secili: () => secili,
+    seciliTemizle() { if (secili) { secili = null; elCiz(); } },
     sifirla,
     el(liste) {
       elSon = Array.isArray(liste) ? liste : [];

@@ -345,7 +345,7 @@ async function kisayolDuzeni() {
   const { bagla } = await yukle('kontrol');
   const olaylar = {};
   const tuval = { addEventListener: (o, f) => { olaylar[o] = f; }, removeEventListener() {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {} };
-  const d = { yer: { id: 'd1', masa: [5, 5] }, islemler: [], birakmalar: [], kameralar: [], bildirimler: [], menuler: [], liste: 0, secili: null, yerel: [], kaldirilan: [], haricler: [] };
+  const d = { yer: { id: 'd1', masa: [5, 5] }, islemler: [], birakmalar: [], kameralar: [], bildirimler: [], menuler: [], liste: 0, secili: null, temizlendi: 0, yerel: [], kaldirilan: [], haricler: [] };
   const sonuclar = { cek: { idler: ['b9'] }, zarlar: { degerler: [{ id: 'z1', deger: 3 }, { id: 'z2', deger: 5 }, { id: 'z3', deger: 1 }], toplam: 9 } };
   const ag = {
     tut: () => Promise.resolve({}),
@@ -361,7 +361,7 @@ async function kisayolDuzeni() {
       kaldir: (id, acik) => d.kaldirilan.push([id, acik]),
     },
     ag,
-    hud: { toast: (m) => d.bildirimler.push(m), menu: (...a) => d.menuler.push(a), kisayollar: () => d.liste++, secili: () => d.secili },
+    hud: { toast: (m) => d.bildirimler.push(m), menu: (...a) => d.menuler.push(a), kisayollar: () => d.liste++, secili: () => d.secili, seciliTemizle: () => { d.temizlendi++; } },
     kameraAl: () => kam,
     kameraKoy: (k) => { kam = k; d.kameralar.push(k); },
     bul: (id) => ({ id, tur: id.startsWith('d') ? 'deste' : id.startsWith('z') ? 'zar' : 'kart', x: 0, z: 0 }),
@@ -482,4 +482,88 @@ test('kontrol: A taşınan kartı imlecin altındaki desteye ekler; elde seçili
   tus('a');
   assert.deepEqual(d.islemler, []);
   kontrol.coz();
+});
+
+test('kisayollar: Türkçe Q ve AZERTY düzenlerinde simgeler e.key ile çözülür, rakam koduna kapılmaz', async () => {
+  const { tusAdi, kisayolBul } = await yukle('kisayollar');
+  // Türkçe Q: '+' = Shift+4 (Digit4), '=' = Shift+0 (Digit0)
+  assert.equal(tusAdi({ key: '+', code: 'Digit4', shiftKey: true }), '+');
+  assert.equal(kisayolBul({ key: '+', code: 'Digit4', shiftKey: true }, 'deste').eylem, 'yaklas'); // deste üstünde de yakınlaştırır
+  assert.equal(kisayolBul({ key: '=', code: 'Digit0', shiftKey: true }, 'deste').eylem, 'yaklas');
+  assert.equal(kisayolBul({ key: '+', code: 'Equal' }, null).eylem, 'yaklas');
+  assert.equal(kisayolBul({ key: '=', code: 'Equal' }, null).eylem, 'yaklas');
+  // Türkçe Q: '4' ve '0' normal rakamdır
+  assert.equal(kisayolBul({ key: '4', code: 'Digit4' }, 'deste').eylem, 'cek');
+  // AZERTY: '-' Digit6 üstünde, '?' KeyM üstünde (Shift+,)
+  assert.equal(tusAdi({ key: '-', code: 'Digit6' }), '-');
+  assert.equal(kisayolBul({ key: '-', code: 'Digit6' }, 'deste').eylem, 'yaklas');
+  assert.equal(kisayolBul({ key: '?', code: 'KeyM', shiftKey: true }, null).eylem, 'liste');
+  assert.equal(kisayolBul({ key: '?', code: 'KeyM', shiftKey: true }, 'deste').eylem, 'liste'); // menü açmaz
+  // AZERTY: rakamlar Shift ister; key '&' iken Digit1 yedeği rakam sayılır
+  assert.equal(tusAdi({ key: '&', code: 'Digit1', shiftKey: false }), '1');
+  assert.equal(tusAdi({ key: '1', code: 'Digit1', shiftKey: true }), '1');
+});
+
+test('kontrol: deste/zar taşırken desteye tıklamak ve A desteyeEkle göndermez, normal bırakır', async () => {
+  const { d, kontrol, olaylar, fare, tus } = await kisayolDuzeni();
+  d.yer = { id: 'd2', masa: [1, 1] }; // taşıdığım parça bir deste
+  olaylar.pointerdown(fare('pointerdown', 10, 10));
+  olaylar.pointerup(fare('pointerup', 10, 10)); // tıkla-al
+  await new Promise((r) => setTimeout(r, 5));
+  d.yer = { id: 'd1', masa: [20, 20] };
+  olaylar.pointermove(fare('pointermove', 60, 60));
+  tus('a');
+  olaylar.pointerdown(fare('pointerdown', 60, 60));
+  olaylar.pointerup(fare('pointerup', 60, 60));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(d.islemler.filter((o) => o.tur === 'desteyeEkle'), []);
+  assert.deepEqual(d.birakmalar, [['d2', 20, 20]]); // birleşme birak ile (sunucuda YAPISMA)
+  kontrol.coz();
+});
+
+test('kontrol: basılı tutulan tuş (repeat) çekme/karıştırma/atma/eklemeyi yinelemez', async () => {
+  const { d, kontrol, tus, imlec } = await kisayolDuzeni();
+  imlec();
+  tus('3'); tus('3', { repeat: true }); tus('3', { repeat: true });
+  tus('k'); tus('k', { repeat: true });
+  tus('R', { shiftKey: true }); tus('R', { shiftKey: true, repeat: true });
+  assert.deepEqual(d.islemler.map((o) => o.tur), ['cek', 'karistir', 'zarlar']);
+  kontrol.coz();
+});
+
+test('kontrol: taşıdığım kartı H ele alınca tutuş biter, sonraki tıklama birak göndermez', async () => {
+  const { d, kontrol, olaylar, fare, tus } = await kisayolDuzeni();
+  d.yer = { id: 'k1', masa: [1, 1] };
+  olaylar.pointerdown(fare('pointerdown', 10, 10));
+  olaylar.pointerup(fare('pointerup', 10, 10));
+  await new Promise((r) => setTimeout(r, 5));
+  olaylar.pointermove(fare('pointermove', 60, 60));
+  tus('h');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(d.islemler, [{ tur: 'elineAl', id: 'k1' }]);
+  d.yer = { id: null, masa: [30, 30] };
+  olaylar.pointerdown(fare('pointerdown', 70, 70));
+  olaylar.pointerup(fare('pointerup', 70, 70));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(d.birakmalar, []);
+  kontrol.coz();
+});
+
+test('kontrol: Esc el seçimini temizler; desteye ekleme başarılıysa seçim temizlenir', async () => {
+  const { d, kontrol, tus, imlec } = await kisayolDuzeni();
+  imlec();
+  d.secili = 'b5';
+  tus('a');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(d.temizlendi, 1);
+  tus('Escape');
+  assert.equal(d.temizlendi, 2);
+  kontrol.coz();
+});
+
+test('zarOzeti: atlanan zar varsa bildirir', async () => {
+  const { zarOzeti } = await yukle('kisayollar');
+  const r = { degerler: [{ id: 'a', deger: 2 }, { id: 'b', deger: 4 }], toplam: 6, atlanan: 0 };
+  assert.equal(zarOzeti(r), 'Zarlar: 2, 4 — toplam 6');
+  assert.equal(zarOzeti({ ...r, atlanan: 2 }), 'Zarlar: 2, 4 — toplam 6 (2 zar atılmadı)');
 });

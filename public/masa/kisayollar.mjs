@@ -5,6 +5,7 @@
 export const GRUPLAR = ['Kartlar ve desteler', 'Zarlar', 'Kamera', 'Genel'];
 
 const RAKAMLAR = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+const SIMGELER = ['+', '=', '-', '_', '?'];
 const PARCALAR = ['kart', 'deste', 'zar', 'pul', 'tahta'];
 
 // eylem: kontrol.mjs'in uyguladığı iş; tuslar: normalleştirilmiş tuşlar (bkz. tusAdi); etiket/ne: listede görünen.
@@ -31,10 +32,13 @@ export const KISAYOLLAR = [
 export function tusAdi(e) {
   const key = typeof e.key === 'string' ? e.key : '';
   const code = typeof e.code === 'string' ? e.code : '';
+  // Tabloda geçen yazdırılabilir simgeler önce e.key'den çözülür: Türkçe Q'da '+' Shift+4 (Digit4), AZERTY'de '-' Digit6,
+  // '?' KeyM üzerindedir. Digit*/Numpad* kodu yalnız rakamlar Shift ister diye key'in rakam olmadığı düzenlerde yedektir.
+  if (SIMGELER.includes(key)) return key;
+  if (key === '/' && e.shiftKey) return '?';
+  if (/^\d$/.test(key)) return key; // sayı tuşları (NumLock kapalıyken key ok adıdır, rakam sayılmaz)
   const ust = /^Digit(\d)$/.exec(code);
   if (ust) return ust[1];
-  if (/^\d$/.test(key)) return key; // sayı tuşları (NumLock kapalıyken key ok adıdır, rakam sayılmaz)
-  if (key === '/' && e.shiftKey) return '?';
   if (key.length === 1) {
     const kod = /^Key([A-Z])$/.exec(code);
     // Latin olmayan düzenlerde harf tuşu fiziksel konumundan tanınır.
@@ -64,5 +68,6 @@ export function listeGruplari() {
 
 // Toplu zar atışının bildirim metni (kontrol ve HUD ortak): "Zarlar: 3, 5, 1 — toplam 9".
 export function zarOzeti(r) {
-  return `Zarlar: ${r.degerler.map((z) => z.deger).join(', ')} — toplam ${r.toplam}`;
+  const ana = `Zarlar: ${r.degerler.map((z) => z.deger).join(', ')} — toplam ${r.toplam}`;
+  return r.atlanan > 0 ? `${ana} (${r.atlanan} zar atılmadı)` : ana;
 }

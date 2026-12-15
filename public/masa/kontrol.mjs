@@ -55,12 +55,17 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
 
   // Elimdeki seçili kartı (el istakasından) desteye ekler; tutuş yok, yalnız sunucu işlemi.
   function elKartiniEkle(kartId, desteId) {
-    return ag.islem({ tur: 'desteyeEkle', id: kartId, desteId }).then(hata);
+    return ag.islem({ tur: 'desteyeEkle', id: kartId, desteId }).then((r) => {
+      if (hata(r) && !r.error && typeof hud.seciliTemizle === 'function') hud.seciliTemizle();
+      return r;
+    });
   }
 
-  // Masada taşıdığım (tuttuğum) kartı desteye ekler: tutuş yerel olarak bırakılır, sunucu kartı destesine katar.
-  // Tutma cevabı gelmediyse beklenir; reddedildiyse hiçbir şey gönderilmez. Hatada kart yerine döner.
-  function tutulaniEkle(desteId) {
+  // Masada taşıdığım (tuttuğum) kartı desteye ekler.
+  const tutulaniEkle = (desteId) => tutulanIslem({ tur: 'desteyeEkle', desteId });
+  // Tuttuğum parçayı masadan kaldıran sunucu işlemi (desteye ekle, ele al): tutuş yerelde hemen bırakılır, işlem
+  // `o` + id ile gider. Tutma cevabı gelmediyse beklenir; reddedildiyse bir şey gönderilmez. Hatada parça yerine döner.
+  function tutulanIslem(o) {
     const t = tutus;
     if (!t) return;
     secim = yeniSecim();
@@ -69,7 +74,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     Promise.resolve(t.sozu).then(async (tuttu) => {
       if (!tuttu) { yerel(t.id, null); return; }
       if (kapali) return;
-      const r = await ag.islem({ tur: 'desteyeEkle', id: t.id, desteId });
+      const r = await ag.islem({ ...o, id: t.id });
       yerel(t.id, null);
       if (r && r.error) {
         bildir(r.error);
@@ -205,7 +210,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     if (dokunuslar.size > 1) return;
     const b = bilgi(e);
     if (secim.durum === 'tasiyor') {
-      if (b.id && b.id !== secim.id && turu(b.id) === 'deste') { tutulaniEkle(b.id); return; } // desteye tıkla: en üste ekle
+      // Taşıdığım KART desteye tıklanınca en üste eklenir; deste/pul/zar/resim taşırken normal bırakma (birleşme) olur.
+      if (b.id && b.id !== secim.id && turu(secim.id) === 'kart' && turu(b.id) === 'deste') { tutulaniEkle(b.id); return; }
       if (b.masa) olay({ tur: 'bas', x: b.masa[0], z: b.masa[1] }); // bırakmayı bekler
       return;
     }
@@ -339,10 +345,15 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   function hedefEylemi(e, id) {
     const k = kisayolBul(e, turu(id));
     if (!k) return false;
+    // Tuş basılı tutulunca yinelenen olay çekme/karıştırma/atma/ekleme işlemlerini çoğaltmaz.
+    if (e.repeat && k.eylem !== 'menu' && k.eylem !== 'cevir') return true;
     switch (k.eylem) {
       case 'cek': ag.islem({ tur: 'cek', id, hedef: 'el', adet: k.tus === '0' ? 10 : Number(k.tus) }).then(hata); break;
       case 'cekBir': ag.islem({ tur: 'cek', id, hedef: 'el', adet: 1 }).then(hata); break;
-      case 'elineAl': ag.islem({ tur: 'elineAl', id }).then(hata); break;
+      case 'elineAl':
+        if (tutus && tutus.id === id) tutulanIslem({ tur: 'elineAl' }); // taşıdığım kart ele geçince tutuş bitmeli
+        else ag.islem({ tur: 'elineAl', id }).then(hata);
+        break;
       case 'karistir': ag.islem({ tur: 'karistir', id }).then(hata); break;
       case 'cevir': ag.islem({ tur: 'cevir', id }).then(hata); break;
       case 'menu': hud.menu(id, imlec[0], imlec[1]); break;
@@ -350,7 +361,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
         ag.islem({ tur: 'zar', id }).then((r) => { if (hata(r) && !r.error) bildir(`Zar: ${r.deger}`); });
         break;
       case 'desteyeEkle': {
-        if (secim.id && secim.id !== id && secim.durum !== 'bos') tutulaniEkle(id);
+        if (secim.id && secim.id !== id && secim.durum !== 'bos' && turu(secim.id) === 'kart') tutulaniEkle(id);
         else {
           const secili = seciliEl();
           if (!secili) return false;
@@ -383,6 +394,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       case 'dondur': kamera((c) => dondur(c, k.tus === 'q' ? -15 : 15)); break;
       case 'kameraGec': kameraGec(); break;
       case 'zarlar':
+        if (e.repeat) break;
         ag.islem({ tur: 'zarlar' }).then((r) => {
           if (hata(r) && !r.error) bildir(zarOzeti(r));
         });
@@ -390,6 +402,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       case 'liste': if (typeof hud.kisayollar === 'function') hud.kisayollar(); break;
       case 'iptal':
         if (typeof hud.kisayollarKapat === 'function') hud.kisayollarKapat();
+        if (typeof hud.seciliTemizle === 'function') hud.seciliTemizle();
         iptal();
         break;
       default: return;

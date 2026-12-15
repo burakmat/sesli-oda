@@ -689,13 +689,17 @@ test('serbest: zarlarAt masadaki bütün zarları atar, değerler 1-6, toplam do
   const r2 = S.zarlarAt(st, 'Ali', seeded(8), new Set([ek.idler[0]]));
   assert.deepEqual(r2.degerler.map((z) => z.id), ek.idler.slice(1));
   assert.equal(ogeBul(st, ek.idler[0]).atis, 1);
+  assert.equal(r.atlanan, 0);
+  assert.equal(r2.atlanan, 1);
   assert.equal(S.zarlarAt(st, 'Ali', seeded(8), new Set(ek.idler)).error, 'Masada zar yok.');
 });
 test('serbest: zarlarAt en çok 20 zar atar', () => {
   const st = S.create();
   for (let i = 0; i < 4; i++) S.ekle(st, 'Ali', { tur: 'zar', adet: 6 }, seeded(i + 1));
   assert.equal(st.items.length, 24);
-  assert.equal(S.zarlarAt(st, 'Ali', seeded(3)).degerler.length, 20);
+  const r = S.zarlarAt(st, 'Ali', seeded(3));
+  assert.equal(r.degerler.length, 20);
+  assert.equal(r.atlanan, 4);
 });
 test('serbest: ekle zar adet 1-6, tek istek; geçersiz adet ve sınır aşımında hiçbiri eklenmez', () => {
   const st = S.create();
