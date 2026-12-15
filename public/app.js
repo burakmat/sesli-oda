@@ -1396,6 +1396,7 @@ function showPage(page) {
   $('nav-radio').classList.toggle('active', page === 'radio');
   for (const [id, p] of [['nav-room', 'room'], ['nav-games', 'games'], ['nav-radio', 'radio']]) $(id).setAttribute('aria-selected', String(page === p));
   $('games').hidden = page !== 'games';
+  if (page !== 'games') masaModule?.then((m) => m.kapat()); // Masa açıkken başka sayfaya geçilince dinleme ve çizim durur
   $('radio').hidden = page !== 'radio';
   renderFrame();
   if (page === 'radio') openRadioPage();
@@ -2147,8 +2148,8 @@ $('card-form').onsubmit = async (e) => {
 // Masa (3D serbest masa, public/masa/): ilk açılışta yüklenir; three.js onunla birlikte gelir.
 let masaModule = null;
 const loadMasa = () => (masaModule ||= import('/masa/masa.mjs'));
-// Odadaki adlar: önce ben, sonra diğerleri bağlanma sırasıyla (Masa koltuk düzeni için kararlı sıra).
-const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) => p.name)].filter(Boolean))];
+// Odadaki adlar, her istemcide aynı sırada (Türkçe alfabetik): Masa koltukları bu ortak sıraya göre dizilir.
+const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
 
 // 'home' oyun değil: bütün oyunların kartları (Oyunlar sayfasının girişi)
 function showGame(name) {

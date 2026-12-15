@@ -219,3 +219,21 @@ test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır'
   ag.kapat();
   assert.equal(s.kayitli(), 0);
 });
+
+test('hud: elImza yalnız kimlik, kart kodu ya da seçim değişince değişir', async () => {
+  const { elImza } = await yukle('hud');
+  const el = [{ id: 'b1', kod: { r: 5, s: 'H' } }, { id: 'b2', kod: { j: 1 } }];
+  assert.equal(elImza(el), elImza(el.map((b) => ({ ...b, konum: [1, 2, 3], acik: true }))));
+  assert.notEqual(elImza(el), elImza(el.slice(1)));
+  assert.notEqual(elImza(el), elImza([{ id: 'b1', kod: { r: 6, s: 'H' } }, el[1]]));
+  assert.notEqual(elImza(el), elImza(el, 'b1'));
+  assert.equal(elImza([]), elImza(null));
+});
+
+test('masa: halka ben\'den sonrakileri ortak halka sırasıyla dizer', async () => {
+  const { halka } = await yukle('masa');
+  const ortak = ['Ali', 'Ayşe', 'Veli', 'Zeynep'];
+  assert.deepEqual(halka(ortak, 'Veli'), ['Zeynep', 'Ali', 'Ayşe']);
+  assert.deepEqual(halka(ortak, 'Ali'), ['Ayşe', 'Veli', 'Zeynep']);
+  assert.deepEqual(halka(ortak, 'Yok'), ortak);
+});

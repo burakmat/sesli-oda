@@ -33,6 +33,11 @@ export function kartAdi(kod) {
   return `${SIMGE[kod.s] || '?'}${DEGER[kod.r] || kod.r}`;
 }
 
+// El istakasının yeniden kurulup kurulmayacağını belirler: kimlik, kart kodu ve seçili kart aynıysa aynı imza çıkar.
+export function elImza(liste, secili = null) {
+  return JSON.stringify([secili, (liste || []).map((b) => [b.id, b.kod ? (b.kod.j ? `j${b.kod.j}` : `${b.kod.r}${b.kod.s}`) : null])]);
+}
+
 // Dosyayı uzun kenarı en çok 2048 px, JPEG olacak biçimde küçültür; ArrayBuffer döner (olmazsa null).
 async function kucult(dosya) {
   const bmp = await createImageBitmap(dosya);
@@ -54,7 +59,7 @@ async function kucult(dosya) {
 
 // kap: .masa-hud öğesi. Seçenekler: ag, cizim, kamera { al(), koy(k) }, ben, toast(metin), oturanlar(),
 // yonetici() -> bool, bul(id) -> sunucu görünümündeki bileşen.
-export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar = () => [], yonetici = () => false, bul = () => null }) {
+export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, oturanlar = () => [], yonetici = () => false, bul = () => null }) {
   kap.replaceChildren();
   const dinleyiciler = [];
   const dinle = (hedef, olay, f, oz) => {
@@ -63,6 +68,7 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
   };
   const tuval = () => kap.parentElement?.querySelector('canvas');
   const odak = () => tuval()?.focus({ preventScroll: true });
+  const ben = () => (typeof benAl === 'function' ? benAl() : benAl);
   let durumSon = { kilit: false, bilesenler: [] };
   let elSon = [];
   let secili = null;
@@ -108,6 +114,11 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
     };
     pulSecici.append(b);
   });
+  dinle(document, 'pointerdown', (e) => {
+    if (pulSecici.hidden || pulSecici.contains(e.target) || pulDugme.contains(e.target)) return;
+    pulSecici.hidden = true;
+    pulDugme.setAttribute('aria-expanded', 'false');
+  }, true);
   const dosya = h('input', undefined, undefined, { type: 'file', accept: 'image/*', hidden: '' });
   dosya.onchange = async () => {
     const f = dosya.files?.[0];
@@ -237,7 +248,7 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
   }
   function dagitAc(id) {
     dagitKapat();
-    const adlar = [...new Set([ben, ...oturanlar()].filter(Boolean))];
+    const adlar = [...new Set([ben(), ...oturanlar()].filter(Boolean))];
     const kutu = h('div', 'masa-dagit', undefined, { role: 'dialog', 'aria-label': 'Kart dağıt' });
     kutu.append(h('strong', undefined, 'Kart dağıt'));
     const liste = h('div', 'masa-dagit-liste');
@@ -278,6 +289,8 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
   istaka.hidden = true;
   let hayalet = null;
   let yenile = false; // sürükleme sırasında gelen güncelleme sürükleme bitince çizilir
+  let basili = 0;     // istakada basılı işaretçi sayısı (düğme değiştirilmez)
+  let imza = null;
 
   function masayaKoy(id, acik, x, z) {
     if (x === undefined) { x = Math.round((Math.random() * 2 - 1) * 12); z = 24; }
@@ -286,6 +299,7 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
 
   function kartDugmesi(b) {
     const d = h('button', 'masa-el-kart', undefined, { type: 'button', 'aria-label': kartAdi(b.kod), 'aria-pressed': String(secili === b.id) });
+    d.dataset.id = b.id;
     d.append(h('span', 'masa-gizli', kartAdi(b.kod)));
     const [u0, v0, u1, v1] = uv(b.kod);
     // Yüzde tabanlı: kart boyu CSS'ten gelir (dar ekranda küçülür).
@@ -297,6 +311,7 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
     d.onpointerdown = (e) => {
       if (e.button !== 0) return;
       basla = { x: e.clientX, y: e.clientY, surukleniyor: false };
+      basili++;
       try { d.setPointerCapture(e.pointerId); } catch (x) { /* yok say */ }
     };
     d.onpointermove = (e) => {
@@ -314,7 +329,11 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
       basla = null;
       hayalet?.remove();
       hayalet = null;
-      if (!b0 || e.type === 'pointercancel') return;
+      if (b0) basili = Math.max(0, basili - 1);
+      if (!b0 || e.type === 'pointercancel') {
+        if (yenile) { yenile = false; elCiz(); }
+        return;
+      }
       if (b0.surukleniyor) {
         if (yenile) { yenile = false; elCiz(); }
         // Masanın üstüne bırakıldıysa açık olarak o noktaya konur.
@@ -344,11 +363,26 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
   }
 
   function elCiz() {
-    if (hayalet) { yenile = true; return; }
+    if (secili && !elSon.some((b) => b.id === secili)) secili = null;
+    const yeni = elImza(elSon, secili);
+    if (yeni === imza) return; // değişen yok: düğmelere dokunulmaz (basılı/odaktaki düğme kaybolmasın)
+    if (hayalet || basili) { yenile = true; return; }
+    imza = yeni;
+    const odakId = istaka.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     istaka.hidden = !elSon.length;
     istaka.replaceChildren(...elSon.map(kartDugmesi));
-    if (secili && !elSon.some((b) => b.id === secili)) secili = null;
+    if (odakId) [...istaka.children].find((d) => d.dataset.id === odakId)?.focus({ preventScroll: true });
   }
+  // Sürükleme izi ve yarım kalmış basış temizlenir (sekme gizlenince, oda/sekme değişince).
+  function sifirla() {
+    hayalet?.remove();
+    hayalet = null;
+    basili = 0;
+    menuKapat();
+    dagitKapat();
+    if (yenile) { yenile = false; elCiz(); }
+  }
+  dinle(document, 'visibilitychange', () => { if (document.hidden) sifirla(); });
 
   // İstaka yüzleri atlas'tan: bir kez çizilir, CSS değişkeniyle bütün kartlara verilir.
   function atlasHazirla() {
@@ -369,6 +403,7 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
   const hud = {
     toast,
     menu,
+    sifirla,
     el(liste) {
       elSon = Array.isArray(liste) ? liste : [];
       elCiz();
@@ -386,6 +421,7 @@ export function kur(kap, { ag, cizim, kamera, ben, toast = () => {}, oturanlar =
       menuKapat();
       dagitKapat();
       hayalet?.remove();
+      hayalet = null;
       for (const f of dinleyiciler.splice(0)) f();
       if (atlasUrl) URL.revokeObjectURL(atlasUrl);
       atlasUrl = null;

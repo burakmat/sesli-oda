@@ -19,6 +19,15 @@ let kam = { ...HAZIR.koltugum };
 let cizimIstegi = 0;
 let yenidenSayac = 0;
 
+// Koltuk halkası: oda adları herkeste aynı sıralı listedir; ben'den sonrakiler halka sırasıyla dizilir,
+// böylece her istemcide komşuluk aynı kalır (layout ben'i alt kenara koyar, ötekileri bu sırayla dizer).
+export function halka(adlar, ben) {
+  const liste = [...new Set((adlar || []).filter(Boolean))];
+  const i = liste.indexOf(ben);
+  if (i < 0) return liste;
+  return [...liste.slice(i + 1), ...liste.slice(0, i)];
+}
+
 const dar = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
 
 // Dar ekranda eğim ve yön üstten görünüme kilitli (yalnız kaydır/yaklaştır).
@@ -40,7 +49,8 @@ function ciz() {
   if (!acik || !kurulum) return;
   const { cizim, hud, secenek } = kurulum;
   const d = gorunum();
-  const s = layout(d, { ben: secenek.ad(), oturanlar: secenek.oturanlar() });
+  const ben = secenek.ad();
+  const s = layout(d, { ben, oturanlar: halka(secenek.oturanlar(), ben) });
   cizim.guncelle({ masa: s.masa });
   for (const [id, by] of tutulan) cizim.kaldir(id, !!by);
   hud.el(s.el);
@@ -116,8 +126,8 @@ async function kurulumYap(kap, secenek) {
   hudKap.classList.remove('hata');
   const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi });
   const hud = hudKur(hudKap, {
-    ag, cizim, kamera: { al: kameraAl, koy: kameraKoy }, ben: secenek.ad(),
-    toast: secenek.toast, oturanlar: secenek.oturanlar,
+    ag, cizim, kamera: { al: kameraAl, koy: kameraKoy }, ben: () => (kurulum ? kurulum.secenek : secenek).ad(),
+    toast: (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); }, oturanlar: secenek.oturanlar,
     yonetici: secenek.yonetici || (() => false),
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
   });
@@ -153,8 +163,15 @@ export async function ac(kap, secenek) {
   });
   secenek.socket.io?.off?.('reconnect', yenidenBaglandi);
   secenek.socket.io?.on?.('reconnect', yenidenBaglandi);
-  await sunucuAc(bu);
-  if (bu === oturum && acik) { ciz(); kurulum.canvas.focus({ preventScroll: true }); }
+  window.addEventListener('resize', boyutDegisti);
+  window.addEventListener('orientationchange', boyutDegisti);
+  const tamam = await sunucuAc(bu);
+  if (tamam && bu === oturum && acik) { ciz(); kurulum.canvas.focus({ preventScroll: true }); }
+}
+
+// Dar ekranda yön değişince/yeniden boyutlanınca kamera üstten görünüme geri kilitlenir.
+function boyutDegisti() {
+  if (acik && dar()) kameraKoy(kam);
 }
 
 // Sekmeden çıkınca: dinleme ve çizim durur, Cizim ve HUD yerinde kalır.
@@ -163,11 +180,18 @@ export function kapat() {
   const k = kurulum;
   acik = false;
   if (cizimIstegi) { cancelAnimationFrame(cizimIstegi); cizimIstegi = 0; }
-  kontrol?.coz();
+  kontrol?.coz(); // tutulan parçanın bırakılışı masa:kapat'tan önce gider
   kontrol = null;
   yerelKonum.clear();
   tutulan.clear();
+  durum = { surum: 0, kilit: false, bilesenler: [] }; // eski odanın masası/eli bir daha görünmesin
+  window.removeEventListener('resize', boyutDegisti);
+  window.removeEventListener('orientationchange', boyutDegisti);
   if (k) {
+    k.hud.sifirla();
+    k.cizim.guncelle({ masa: [] });
+    k.hud.el([]);
+    k.hud.durum(durum);
     k.secenek.socket.io?.off?.('reconnect', yenidenBaglandi);
     k.ag.kapat();
   }

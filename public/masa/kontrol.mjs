@@ -21,9 +21,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   };
 
   let secim = yeniSecim();
-  let tutmaSozu = null;       // ag.tut sonucu (Promise<boolean>)
-  let ozgun = null;           // tutulan parçanın başlangıç konumu
-  let son = null;             // tutulan parçanın yerel son konumu [x, z]
+  let tutus = null;           // elimdeki parça { id, ozgun: {x, z}|null, son: [x, z]|null, tuttu, sozu }; her tutuş ayrı nesne
+  let kapali = false;         // coz() sonrası toast ve ağ çağrısı yok
   let ustteki = null;         // imlecin altındaki parça (klavye için)
   let imlec = [0, 0];
   const dokunuslar = new Map(); // pointerId -> { x, y, tur }
@@ -31,6 +30,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   let ikili = null;           // iki parmak { cx, cy, uzak, aci }
   let uzunBasma = null;       // { sayac, id, x, y }
 
+  const bildir = (m) => { if (!kapali) hud.toast(m); };
   const kamera = (f) => kameraKoy(f(kameraAl()));
   const parcaMi = (id) => typeof id === 'string' && !id.startsWith('el:');
 
@@ -45,46 +45,57 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   }
 
   // Tutulan parçayı bırakmadan yerine döndür: yerel konum silinir, sunucuya özgün yerde bırakılır.
+  // Tutma cevabı henüz gelmediyse gelince bırakılır (kapanırken sunucu zaten kilidi düşürür).
   function geriAl(id) {
-    const o = ozgun;
+    const t = tutus;
+    if (!t || t.id !== id) return;
+    tutus = null;
     yerel(id, null);
     cizim.kaldir(id, false);
-    const hazir = tutmaSozu;
-    tutmaSozu = null; ozgun = null; son = null;
-    if (hazir && o) hazir.then((tuttu) => { if (tuttu) ag.birak(id, o.x, o.z); });
+    if (!t.ozgun) return;
+    if (t.tuttu) ag.birak(id, t.ozgun.x, t.ozgun.z);
+    else t.sozu.then((tuttu) => { if (tuttu && !kapali) ag.birak(id, t.ozgun.x, t.ozgun.z); });
   }
 
   function eylemUygula(eylem) {
     if (!eylem) return;
     if (eylem.tur === 'tut') {
       const p = bul(eylem.id);
-      ozgun = p ? { x: p.x, z: p.z } : null;
-      son = null;
-      const kimlik = eylem.id;
-      tutmaSozu = ag.tut(kimlik).then((r) => {
-        if (r && !r.error) { cizim.kaldir(kimlik, true); return true; }
-        if (secim.id === kimlik) secim = yeniSecim();
-        yerel(kimlik, null);
-        cizim.kaldir(kimlik, false);
-        tutmaSozu = null; ozgun = null; son = null;
-        hud.toast((r && r.error) || 'Bağlantı yok, tekrar dene.');
+      const t = { id: eylem.id, ozgun: p ? { x: p.x, z: p.z } : null, son: null, tuttu: false, sozu: null };
+      tutus = t;
+      t.sozu = ag.tut(t.id).then((r) => {
+        if (kapali) return false;
+        if (r && !r.error) {
+          t.tuttu = true;
+          if (tutus === t) cizim.kaldir(t.id, true);
+          return true;
+        }
+        // Geç gelen hata yalnız bu tutuşa aittir; çoktan bırakılmış/değişmiş tutuşa dokunmaz.
+        if (tutus === t) {
+          secim = yeniSecim();
+          yerel(t.id, null);
+          cizim.kaldir(t.id, false);
+          tutus = null;
+        }
+        bildir((r && r.error) || 'Bağlantı yok, tekrar dene.');
         return false;
       });
     } else if (eylem.tur === 'tasi') {
-      son = [eylem.x, eylem.z];
+      if (tutus && tutus.id === eylem.id) tutus.son = [eylem.x, eylem.z];
       yerel(eylem.id, eylem.x, eylem.z);
       ag.tasi(eylem.id, eylem.x, eylem.z);
     } else if (eylem.tur === 'birak') {
       const { id, x, z } = eylem;
-      const hazir = tutmaSozu;
-      tutmaSozu = null; ozgun = null; son = null;
+      const t = tutus;
+      tutus = null;
       cizim.kaldir(id, false);
-      Promise.resolve(hazir).then(async (tuttu) => {
-        if (hazir && !tuttu) return;
+      Promise.resolve(t && t.sozu).then(async (tuttu) => {
+        if (t && !tuttu) return;
+        if (kapali) return;
         yerel(id, x, z);
         const r = await ag.birak(id, x, z);
         yerel(id, null); // sunucu görünümü (ya da geri alınmış hâli) geçerli
-        if (r && r.error) hud.toast(r.error);
+        if (r && r.error) bildir(r.error);
       });
     } else if (eylem.tur === 'geriAl') {
       geriAl(eylem.id);
@@ -213,7 +224,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     if (secim.durum === 'bos') return;
     const b = bilgi(e);
     // Masanın dışında bırakılırsa son bilinen konumda bırakılır.
-    const yer = b.masa || son || (ozgun ? [ozgun.x, ozgun.z] : [0, 0]);
+    const yer = b.masa || (tutus && (tutus.son || (tutus.ozgun && [tutus.ozgun.x, tutus.ozgun.z]))) || [0, 0];
     olay({ tur: 'birak', x: yer[0], z: yer[1] });
   }
   dinle(canvas, 'pointerup', kaldirildi);
@@ -247,7 +258,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       case '3': kameraKoy({ ...HAZIR.elim }); break;
       case 'f': case 'F': {
         const id = hedef();
-        if (id) ag.islem({ tur: 'cevir', id }).then((r) => { if (r && r.error) hud.toast(r.error); });
+        if (id) ag.islem({ tur: 'cevir', id }).then((r) => { if (r && r.error) bildir(r.error); });
         break;
       }
       case 'm': case 'M': {
@@ -266,7 +277,9 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       uzunBasmayiIptal();
       for (const f of kapat.splice(0)) f();
       dokunuslar.clear();
-      if (secim.id) geriAl(secim.id);
+      // Bırakma ağa masa:kapat'tan önce gider (masa.mjs kapat sırası); sonra toast ve ağ çağrısı kalmaz.
+      if (tutus) geriAl(tutus.id);
+      kapali = true;
       secim = yeniSecim();
     },
   };

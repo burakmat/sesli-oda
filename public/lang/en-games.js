@@ -893,7 +893,7 @@ I18N.add({
   "Eline al": "Pick up to hand",
   "Karıştır": "Shuffle",
   "Bir kart çek (ele)": "Draw a card (to hand)",
-  "Masaya aç": "Deal to table",
+  "Masaya aç": "Draw to table",
   "Dağıt…": "Deal…",
   "At": "Roll",
   "Masaya koy (açık)": "Place on table (face up)",
