@@ -2177,11 +2177,11 @@ function openGame(name) {
   if (name === 'kodadi') window.renderKodadi?.(); // public/kodadi.js
   if (name === 'yapboz') window.renderYapboz?.(); // public/yapboz.js
   else window.leaveYapboz?.(); // açık yapboz kapanır, tutulan parça serbest kalır
-  if (name === 'masa') {
+  if (name === 'masa' && !$('games').hidden) { // gizli sayfada (geçmişte geri) açılmaz
     loadMasa()
       .then((m) => m.ac($('game-masa'), { socket, ad: () => myName, oturanlar: masaOturanlar, toast, yonetici: () => canManage(curRoom) }))
       .catch(() => toast('Masa yüklenemedi.'));
-  } else masaModule?.then((m) => m.kapat()); // public/masa/masa.mjs: tutulan parça serbest kalır, çizim durur
+  } else if (name !== 'masa') masaModule?.then((m) => m.kapat()); // public/masa/masa.mjs: tutulan parça serbest kalır, çizim durur
   if (name === 'besharf') window.renderBesharf?.(); // public/besharf.js
   if (['blackjack', 'arasinda', 'poker', 'pisti', 'batak', 'kemal'].includes(name)) window.renderKart?.(name); // public/kart.js
   if (name === 'okuma') renderOkuma(); // public/okuma.js

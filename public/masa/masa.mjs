@@ -177,6 +177,7 @@ function boyutDegisti() {
 // Sekmeden çıkınca: dinleme ve çizim durur, Cizim ve HUD yerinde kalır.
 export function kapat() {
   oturum++;
+  if (!acik) return; // zaten kapalı: ağ çağrısı ve kare yok
   const k = kurulum;
   acik = false;
   if (cizimIstegi) { cancelAnimationFrame(cizimIstegi); cizimIstegi = 0; }

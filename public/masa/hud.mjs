@@ -374,15 +374,18 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (odakId) [...istaka.children].find((d) => d.dataset.id === odakId)?.focus({ preventScroll: true });
   }
   // Sürükleme izi ve yarım kalmış basış temizlenir (sekme gizlenince, oda/sekme değişince).
-  function sifirla() {
+  function temizle() {
     hayalet?.remove();
     hayalet = null;
     basili = 0;
-    menuKapat();
-    dagitKapat();
     if (yenile) { yenile = false; elCiz(); }
   }
-  dinle(document, 'visibilitychange', () => { if (document.hidden) sifirla(); });
+  function sifirla() {
+    temizle();
+    menuKapat();
+    dagitKapat();
+  }
+  dinle(document, 'visibilitychange', () => { if (document.hidden) temizle(); }); // menü ve Dağıt penceresi açık kalır
 
   // İstaka yüzleri atlas'tan: bir kez çizilir, CSS değişkeniyle bütün kartlara verilir.
   function atlasHazirla() {

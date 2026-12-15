@@ -73,10 +73,11 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
         // Geç gelen hata yalnız bu tutuşa aittir; çoktan bırakılmış/değişmiş tutuşa dokunmaz.
         if (tutus === t) {
           secim = yeniSecim();
-          yerel(t.id, null);
-          cizim.kaldir(t.id, false);
           tutus = null;
         }
+        // Tutuş bu arada bırakılmış olsa da yerel konum bu parçada kalmamalı.
+        yerel(t.id, null);
+        cizim.kaldir(t.id, false);
         bildir((r && r.error) || 'Bağlantı yok, tekrar dene.');
         return false;
       });
@@ -90,7 +91,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       tutus = null;
       cizim.kaldir(id, false);
       Promise.resolve(t && t.sozu).then(async (tuttu) => {
-        if (t && !tuttu) return;
+        if (t && !tuttu) { yerel(id, null); return; } // tutma reddedildi: yerel bırakma konumu silinir, parça sunucudaki yerine döner
         if (kapali) return;
         yerel(id, x, z);
         const r = await ag.birak(id, x, z);

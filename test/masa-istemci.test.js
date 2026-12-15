@@ -237,3 +237,42 @@ test('masa: halka ben\'den sonrakileri ortak halka sırasıyla dizer', async () 
   assert.deepEqual(halka(ortak, 'Ali'), ['Ayşe', 'Veli', 'Zeynep']);
   assert.deepEqual(halka(ortak, 'Yok'), ortak);
 });
+
+test('kontrol: tutma reddedilince hızlı sürükleme yerel konumu temizlenir, ağa bırakma gitmez', async () => {
+  const { bagla } = await yukle('kontrol');
+  const olaylar = {};
+  const tuval = { addEventListener: (o, f) => { olaylar[o] = f; }, removeEventListener() {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {} };
+  let nokta = [0, 0];
+  const yerelGecmis = [];
+  const bildirimler = [];
+  const birakmalar = [];
+  let tutCoz;
+  const ag = {
+    tut: () => new Promise((r) => { tutCoz = r; }),
+    tasi() {},
+    birak: (...a) => { birakmalar.push(a); return Promise.resolve({}); },
+    islem: () => Promise.resolve({}),
+  };
+  const kontrol = bagla(tuval, {
+    cizim: { isin: () => ({ id: 'b1', masa: nokta }), vurgula() {}, kaldir() {} },
+    ag,
+    hud: { toast: (m) => bildirimler.push(m), menu() {} },
+    kameraAl: () => ({}),
+    kameraKoy() {},
+    bul: () => ({ id: 'b1', tur: 'zar', x: 1, z: 1 }),
+    yerel: (id, x, z) => yerelGecmis.push([id, x ?? null, z ?? null]),
+  });
+  const olay = (tur, x, y) => ({ type: tur, button: 0, pointerType: 'mouse', pointerId: 1, clientX: x, clientY: y, ctrlKey: false, preventDefault() {} });
+  nokta = [1, 1];
+  olaylar.pointerdown(olay('pointerdown', 10, 10));
+  nokta = [30, 30];
+  olaylar.pointermove(olay('pointermove', 40, 40));
+  olaylar.pointerup(olay('pointerup', 40, 40)); // tut cevabından önce bırakıldı
+  tutCoz({ error: 'Bu parçayı başkası tutuyor.' });
+  await bekle(20);
+  assert.ok(yerelGecmis.some(([, x]) => x === 30)); // sürüklerken yerel konum verildi
+  assert.deepEqual(yerelGecmis.at(-1), ['b1', null, null]); // ... ve sonunda silindi
+  assert.deepEqual(birakmalar, []);
+  assert.deepEqual(bildirimler, ['Bu parçayı başkası tutuyor.']);
+  kontrol.coz();
+});
