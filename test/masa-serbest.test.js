@@ -48,6 +48,7 @@ test('serbest: 20 resim sınırı', () => {
 test('serbest: kirp masa dışını sınıra çeker, sayı olmayanı reddeder', () => {
   assert.deepEqual(S.kirp(500, -500), [100, -60]);
   assert.deepEqual(S.kirp(12.345, 3), [12.3, 3]);
+  assert.ok(Object.is(S.kirp(-0.01, 0)[0], 0) && Object.is(S.kirp(-0.01, 0)[1], 0)); // -0 değil
   assert.equal(S.kirp(NaN, 0), null);
   assert.equal(S.kirp('5', 0), null);
   assert.equal(S.kirp(Infinity, 0), null);
@@ -88,4 +89,317 @@ test('serbest: kart görünümü kapalıyken değeri vermez, elde yalnız sahibi
   assert.deepEqual(v[1].kod, { r: 9, s: 'S' });
   assert.deepEqual(v[2], { id: 'b3', tur: 'kart', sahip: 'Ali', kod: null });
   assert.deepEqual(S.view(st, 'Ali').bilesenler[2], { id: 'b3', tur: 'kart', sahip: 'Ali', kod: { r: 2, s: 'C' } });
+});
+
+const YOK = { error: 'Bu parça bulunamadı.' };
+const yeniDeste = (st, x = 0, z = 0, joker = false, r = seeded(9)) => S.ekle(st, 'Ali', { tur: 'deste', x, z, joker }, r).id;
+const ogeBul = (st, id) => st.items.find((b) => b.id === id);
+
+test('serbest: joker deste {j:1} ve {j:2} içerir', () => {
+  const st = S.create();
+  S.ekle(st, 'Ali', { tur: 'deste', joker: true }, seeded(1));
+  const kodlar = st.items[0].kartlar.map((k) => JSON.stringify(k));
+  assert.ok(kodlar.includes('{"j":1}') && kodlar.includes('{"j":2}'));
+});
+test('serbest: tasi konumu kırpar; olmayan/eldeki/bozuk konum hata', () => {
+  const st = S.create();
+  const p = S.ekle(st, 'Ali', { tur: 'pul', renk: 1 }).id;
+  assert.deepEqual(S.tasi(st, 'Ali', p, 500, -500), {});
+  assert.deepEqual([ogeBul(st, p).x, ogeBul(st, p).z], [100, -60]);
+  assert.deepEqual(S.tasi(st, 'Ali', p, NaN, 0), { error: 'Geçersiz konum.' });
+  assert.deepEqual(S.tasi(st, 'Ali', 'b99', 0, 0), YOK);
+  const d = yeniDeste(st);
+  const k = S.cek(st, 'Ali', d, 'el').id;
+  assert.deepEqual(S.tasi(st, 'Ali', k, 0, 0), YOK);
+});
+test('serbest: kart destenin üstüne bırakılınca desteye girer, uzaksa masada kalır', () => {
+  const st = S.create(); const r = seeded(3);
+  const d = S.ekle(st, 'Ali', { tur: 'deste', x: 0, z: 0 }, r).id;
+  const k = S.cek(st, 'Ali', d, { x: 30, z: 0 }).id;
+  assert.deepEqual(S.birak(st, 'Ali', k, 4, 0), { birlesti: d });
+  assert.equal(S.view(st, 'Ali').bilesenler.find((b) => b.id === d).adet, 52);
+  const k2 = S.cek(st, 'Ali', d, { x: 30, z: 0 }).id;
+  assert.deepEqual(S.birak(st, 'Ali', k2, 7, 0), {});
+  assert.ok(ogeBul(st, k2));
+  assert.deepEqual(S.birak(st, 'Ali', 'b99', 0, 0), YOK);
+});
+test('serbest: bırakılan kart en yakın desteye girer; deste deste üstüne birleşir', () => {
+  const st = S.create();
+  const a = yeniDeste(st, 0, 0), b = yeniDeste(st, 8, 0);
+  const k = S.cek(st, 'Ali', a, { x: 30, z: 30 }).id;
+  assert.deepEqual(S.birak(st, 'Ali', k, 5, 0), { birlesti: b }); // b'ye 3, a'ya 5
+  assert.equal(ogeBul(st, b).kartlar.length, 53);
+  const ustKod = ogeBul(st, b).kartlar.at(-1);
+  assert.equal(S.birak(st, 'Ali', a, 9, 0).birlesti, b);
+  assert.equal(ogeBul(st, a), undefined);
+  assert.equal(ogeBul(st, b).kartlar.length, 104);
+  assert.ok(ustKod);
+  const z = S.ekle(st, 'Ali', { tur: 'zar', x: 50, z: 50 }).id;
+  assert.deepEqual(S.birak(st, 'Ali', z, 8, 0), {}); // zar birleşmez
+});
+test('serbest: açık deste çevrilince sıra tersine döner, üst kart görünür', () => {
+  const st = S.create();
+  const d = yeniDeste(st);
+  const ilk = ogeBul(st, d).kartlar[0], son = ogeBul(st, d).kartlar.at(-1);
+  assert.deepEqual(S.cevir(st, 'Ali', d), {});
+  assert.equal(ogeBul(st, d).acik, true);
+  assert.deepEqual(S.view(st, 'Veli').bilesenler[0].ust, ilk);
+  S.cevir(st, 'Ali', d);
+  assert.equal(ogeBul(st, d).acik, false);
+  assert.deepEqual(ogeBul(st, d).kartlar.at(-1), son);
+  const k = S.cek(st, 'Ali', d, { x: 20, z: 0 }).id;
+  assert.equal(ogeBul(st, k).acik, false);
+  S.cevir(st, 'Ali', k);
+  assert.equal(ogeBul(st, k).acik, true);
+  const p = S.ekle(st, 'Ali', { tur: 'pul', renk: 0 }).id;
+  assert.ok('error' in S.cevir(st, 'Ali', p));
+  const e = S.cek(st, 'Ali', d, 'el').id;
+  assert.deepEqual(S.cevir(st, 'Ali', e), YOK);
+  assert.deepEqual(S.cevir(st, 'Ali', 'b99'), YOK);
+});
+test('serbest: karıştır yalnız desteyi karıştırır ve kapatır', () => {
+  const st = S.create();
+  const d = yeniDeste(st);
+  S.cevir(st, 'Ali', d);
+  const once = JSON.stringify(ogeBul(st, d).kartlar);
+  assert.deepEqual(S.karistir(st, 'Ali', d, seeded(77)), {});
+  assert.notEqual(JSON.stringify(ogeBul(st, d).kartlar), once);
+  assert.equal(ogeBul(st, d).kartlar.length, 52);
+  assert.equal(ogeBul(st, d).acik, false);
+  const p = S.ekle(st, 'Ali', { tur: 'pul', renk: 0 }).id;
+  assert.ok('error' in S.karistir(st, 'Ali', p));
+  assert.deepEqual(S.karistir(st, 'Ali', 'b99'), YOK);
+});
+test('serbest: cek elde/masada; son kart çekilince deste silinir; boş deste hata', () => {
+  const st = S.create();
+  const d = yeniDeste(st, 5, 5);
+  const ust = ogeBul(st, d).kartlar.at(-1);
+  const e = S.cek(st, 'Ali', d, 'el').id;
+  assert.deepEqual(ogeBul(st, e).kod, ust);
+  assert.equal(ogeBul(st, e).sahip, 'Ali');
+  assert.deepEqual(S.view(st, 'Veli').bilesenler.find((b) => b.id === e), { id: e, tur: 'kart', sahip: 'Ali', kod: null });
+  const m = S.cek(st, 'Ali', d, { x: 1, z: 2 }).id;
+  assert.equal(ogeBul(st, m).sahip, null);
+  assert.deepEqual([ogeBul(st, m).x, ogeBul(st, m).z], [1, 2]);
+  assert.ok('error' in S.cek(st, 'Ali', d, { x: 'a', z: 0 }));
+  ogeBul(st, d).kartlar.length = 1;
+  S.cek(st, 'Ali', d, 'el');
+  assert.equal(ogeBul(st, d), undefined);
+  assert.deepEqual(S.cek(st, 'Ali', d, 'el'), YOK);
+  st.items.push({ id: 'b900', tur: 'deste', kartlar: [], x: 0, z: 0, aci: 0, acik: false });
+  assert.deepEqual(S.cek(st, 'Ali', 'b900', 'el'), { error: 'Deste boş.' });
+});
+test('serbest: dağıt herkese n kart verir; yetmezse hata ve hiçbir şey değişmez', () => {
+  const st = S.create();
+  const d = yeniDeste(st);
+  assert.deepEqual(S.dagit(st, 'Ali', d, ['Ali', 'Veli', 'Can'], 5), {});
+  for (const ad of ['Ali', 'Veli', 'Can']) assert.equal(st.items.filter((b) => b.sahip === ad).length, 5);
+  assert.equal(ogeBul(st, d).kartlar.length, 37);
+  const once = JSON.stringify(st);
+  assert.deepEqual(S.dagit(st, 'Ali', d, ['Ali', 'Veli', 'Can'], 13), { error: 'Yeterli kart yok.' });
+  assert.equal(JSON.stringify(st), once);
+  assert.ok('error' in S.dagit(st, 'Ali', d, ['Ali', 'Ali'], 1));
+  assert.ok('error' in S.dagit(st, 'Ali', d, [], 1));
+  assert.ok('error' in S.dagit(st, 'Ali', d, ['Ali'], 14));
+  assert.ok('error' in S.dagit(st, 'Ali', d, ['Ali'], 0));
+  assert.deepEqual(S.dagit(st, 'Ali', 'b99', ['Ali'], 1), YOK);
+  // deste tam bitince silinir
+  const st2 = S.create();
+  const d2 = yeniDeste(st2);
+  ogeBul(st2, d2).kartlar.length = 4;
+  S.dagit(st2, 'Ali', d2, ['Ali', 'Veli'], 2);
+  assert.equal(ogeBul(st2, d2), undefined);
+});
+test('serbest: elineAl ve masayaKoy', () => {
+  const st = S.create();
+  const d = yeniDeste(st);
+  const k = S.cek(st, 'Ali', d, { x: 10, z: 10 }).id;
+  assert.deepEqual(S.elineAl(st, 'Veli', k), {});
+  assert.equal(ogeBul(st, k).sahip, 'Veli');
+  assert.deepEqual(S.elineAl(st, 'Ali', k), YOK); // başkasının elinde
+  assert.deepEqual(S.masayaKoy(st, 'Ali', k, 0, 0, true), YOK); // kendi eli değil
+  assert.ok('error' in S.masayaKoy(st, 'Veli', k, 'x', 0, true));
+  assert.deepEqual(S.masayaKoy(st, 'Veli', k, 500, 0, true), {});
+  const b = ogeBul(st, k);
+  assert.deepEqual([b.sahip, b.acik, b.x], [null, true, 100]);
+  const p = S.ekle(st, 'Ali', { tur: 'pul', renk: 0 }).id;
+  assert.deepEqual(S.elineAl(st, 'Ali', p), YOK);
+  assert.deepEqual(S.masayaKoy(st, 'Ali', 'b99', 0, 0, false), YOK);
+});
+test('serbest: zar 1-6 arası ve atış sayacı artar', () => {
+  const st = S.create();
+  const z = S.ekle(st, 'Ali', { tur: 'zar' }, seeded(4)).id;
+  assert.equal(ogeBul(st, z).atis, 0);
+  const r = seeded(11);
+  for (let i = 0; i < 100; i++) {
+    const { deger } = S.zarAt(st, 'Ali', z, r);
+    assert.ok(Number.isInteger(deger) && deger >= 1 && deger <= 6);
+    assert.equal(ogeBul(st, z).deger, deger);
+  }
+  assert.equal(ogeBul(st, z).atis, 100);
+  assert.equal(S.zarAt(st, 'Ali', z, () => 0.999999).deger, 6);
+  assert.equal(S.zarAt(st, 'Ali', z, () => 0).deger, 1);
+  const p = S.ekle(st, 'Ali', { tur: 'pul', renk: 0 }).id;
+  assert.deepEqual(S.zarAt(st, 'Ali', p), YOK);
+});
+test('serbest: sil, temizle', () => {
+  const st = S.create();
+  const uuid = (i) => '123e4567-e89b-12d3-a456-4266141740' + String(i).padStart(2, '0');
+  const t = S.ekle(st, 'Ali', { tur: 'tahta', resim: 'card-img/' + uuid(1) }).id;
+  S.ekle(st, 'Ali', { tur: 'tahta', resim: 'card-img/' + uuid(2) });
+  const d = yeniDeste(st);
+  const k = S.cek(st, 'Ali', d, 'el').id;
+  assert.deepEqual(S.sil(st, 'Veli', k), YOK); // başkasının eli
+  assert.ok(ogeBul(st, k));
+  assert.deepEqual(S.sil(st, 'Ali', k), {});
+  assert.deepEqual(S.sil(st, 'Ali', t), { resim: 'card-img/' + uuid(1) });
+  assert.deepEqual(S.sil(st, 'Ali', t), YOK);
+  assert.deepEqual(S.temizle(st), { resimler: ['card-img/' + uuid(2)] });
+  assert.equal(st.items.length, 0);
+});
+test('serbest: ayrılanın eli ortada kapalı desteye toplanır', () => {
+  const st = S.create();
+  const d = yeniDeste(st, 50, 50);
+  S.dagit(st, 'Ali', d, ['Ali', 'Veli'], 3);
+  const alininKodlari = st.items.filter((b) => b.sahip === 'Ali').map((b) => b.kod);
+  assert.deepEqual(S.ayrildi(st, 'Ali'), {});
+  assert.equal(st.items.filter((b) => b.sahip === 'Ali').length, 0);
+  assert.equal(st.items.filter((b) => b.sahip === 'Veli').length, 3);
+  const yeni = st.items.at(-1);
+  assert.deepEqual([yeni.tur, yeni.x, yeni.z, yeni.acik, yeni.kartlar.length], ['deste', 0, 0, false, 3]);
+  assert.deepEqual(yeni.kartlar.slice().sort((a, b) => a.r - b.r || a.s.localeCompare(b.s)),
+    alininKodlari.slice().sort((a, b) => a.r - b.r || a.s.localeCompare(b.s)));
+  const n = st.items.length;
+  S.ayrildi(st, 'Ali'); S.ayrildi(st, 'Hiç');
+  assert.equal(st.items.length, n);
+});
+test('serbest: çekme ve dağıtma 300 sınırını aşmaz', () => {
+  const st = S.create();
+  const d = yeniDeste(st);
+  for (let i = 0; i < 298; i++) S.ekle(st, 'Ali', { tur: 'pul', renk: 0 });
+  assert.equal(st.items.length, 299);
+  assert.ok(S.cek(st, 'Ali', d, 'el').id);
+  assert.match(S.cek(st, 'Ali', d, 'el').error, /300/);
+  assert.match(S.dagit(st, 'Ali', d, ['Ali'], 1).error, /300/);
+});
+test('serbest: decode bozuk ve fazla bileşeni atar, çökmez', () => {
+  for (const bad of [null, 'x', 42, {}, [], [{ tur: 'uzaylı' }], [{ tur: 'kart', kod: { r: 99, s: 'Z' }, x: 0, z: 0 }],
+    { items: 'x' }, { items: [null, 1, 'a', [], { id: 'b1' }] }, { items: [{ id: 'b1', tur: 'deste', kartlar: 'x', x: 0, z: 0 }] }]) {
+    assert.doesNotThrow(() => S.decode(bad));
+    const st = S.decode(bad);
+    assert.ok(Array.isArray(st.items) && st.seq >= 1);
+  }
+  const many = { seq: 1, kilit: false, items: Array.from({ length: 400 }, (_, i) => ({ id: `b${i + 1}`, tur: 'pul', renk: 1, x: 0, z: 0 })) };
+  assert.equal(S.decode(many).items.length, 300);
+  assert.match(S.ekle(S.decode(many), 'Ali', { tur: 'zar' }).error, /300/);
+});
+test('serbest: decode geçerlileri tutar, bozukları atar, seq en büyük id\'den sonra', () => {
+  const st = S.decode({ seq: 2, kilit: true, items: [
+    { id: 'b5', tur: 'pul', renk: 3, x: 1, z: 1 },
+    { id: 'b6', tur: 'pul', renk: 9, x: 1, z: 1 }, // bozuk renk
+    { id: 'b7', tur: 'kart', kod: { j: 2 }, x: 0, z: 0, aci: 0, acik: true, sahip: null },
+    { id: 'b8', tur: 'zar', deger: 7, x: 0, z: 0 }, // bozuk değer
+    { id: 'b9', tur: 'pul', renk: 1, x: 'a', z: 0 }, // bozuk konum
+    { id: 'b5', tur: 'pul', renk: 1, x: 0, z: 0 }, // yinelenen id
+    { id: 'b10', tur: 'tahta', resim: '../x', x: 0, z: 0 },
+  ] });
+  assert.deepEqual(st.items.map((b) => b.id), ['b5', 'b7']);
+  assert.equal(st.kilit, true);
+  assert.equal(st.seq, 8);
+  assert.equal(S.ekle(st, 'Ali', { tur: 'zar' }).id, 'b8');
+});
+test('serbest: decode en çok 20 resim alır', () => {
+  const uuid = (i) => '123e4567-e89b-12d3-a456-4266141740' + String(i).padStart(2, '0');
+  const items = Array.from({ length: 30 }, (_, i) => ({ id: 'b' + (i + 1), tur: 'tahta', resim: 'card-img/' + uuid(i), x: 0, z: 0, aci: 0 }));
+  assert.equal(S.decode({ seq: 1, items }).items.length, 20);
+});
+
+// Gizlilik: her görünümde açık kodların sayısı, st'ye göre o kişiye açık olması gerekenle birebir aynı olmalı.
+function gizliSizmaz(st, adlar) {
+  for (const ad of adlar) {
+    const v = S.view(st, ad);
+    const json = JSON.stringify(v);
+    let beklenen = 0;
+    for (const b of st.items) {
+      const g = v.bilesenler.find((x) => x.id === b.id);
+      if (!g) assert.fail(`${ad}: görünümde yok ${b.id}`);
+      if (b.tur === 'kart') {
+        const acikOlmali = b.sahip ? b.sahip === ad : b.acik;
+        if (acikOlmali) { beklenen++; if (JSON.stringify(g.kod) !== JSON.stringify(b.kod)) assert.fail(`${ad}: kod yanlış ${b.id}`); }
+        else if (g.kod !== null) assert.fail(`${ad}: sızdı ${b.id}`);
+      } else if (b.tur === 'deste') {
+        if ('kartlar' in g) assert.fail(`${ad}: deste kartları sızdı ${b.id}`);
+        if (b.acik) { beklenen++; if (JSON.stringify(g.ust) !== JSON.stringify(b.kartlar.at(-1))) assert.fail(`${ad}: üst yanlış ${b.id}`); }
+        else if (g.ust !== null) assert.fail(`${ad}: kapalı deste üstü sızdı ${b.id}`);
+      }
+    }
+    if (v.bilesenler.length !== st.items.length) assert.fail(`${ad}: bileşen sayısı`);
+    const sayilan = (json.match(/"r":\d+/g) || []).length + (json.match(/"j":\d/g) || []).length;
+    if (sayilan !== beklenen) assert.fail(`${ad}: JSON'da ${sayilan} kod var, ${beklenen} olmalı`);
+  }
+}
+
+const adlar = ['Ali', 'Veli', 'Can'];
+function rastgeleIslem(st, r, uuidSay) {
+  const ad = adlar[Math.floor(r() * 3)];
+  const id = () => (st.items.length && r() < 0.95 ? st.items[Math.floor(r() * st.items.length)].id : 'b999');
+  const of = (tur) => { const l = st.items.filter((b) => b.tur === tur); return l.length ? l[Math.floor(r() * l.length)].id : 'b999'; };
+  const xy = () => [Math.floor(r() * 80) - 40, Math.floor(r() * 40) - 20];
+  switch (Math.floor(r() * 14)) {
+    case 0: return S.ekle(st, ad, { tur: ['deste', 'zar', 'pul', 'tahta'][Math.floor(r() * 4)], joker: r() < 0.3, renk: 1, resim: 'card-img/123e4567-e89b-12d3-a456-4266141740' + String(uuidSay.n++ % 100).padStart(2, '0'), x: xy()[0], z: xy()[1] }, r);
+    case 1: return S.cek(st, ad, of('deste'), r() < 0.5 ? 'el' : { x: xy()[0], z: xy()[1] });
+    case 2: { const [x, z] = r() < 0.5 ? [0, 0] : xy(); return S.birak(st, ad, id(), x, z); }
+    case 3: return S.cevir(st, ad, id());
+    case 4: return S.karistir(st, ad, of('deste'), r);
+    case 5: return S.dagit(st, ad, of('deste'), adlar.slice(0, 1 + Math.floor(r() * 3)), 1 + Math.floor(r() * 13));
+    case 6: return S.elineAl(st, ad, of('kart'));
+    case 7: return S.masayaKoy(st, ad, of('kart'), xy()[0], xy()[1], r() < 0.5);
+    case 8: return S.zarAt(st, ad, of('zar'), r);
+    case 9: return S.sil(st, ad, id());
+    case 10: return r() < 0.3 ? S.ayrildi(st, ad) : S.tasi(st, ad, id(), xy()[0], xy()[1]);
+    case 11: return S.cek(st, ad, of('deste'), 'el');
+    case 12: return S.cevir(st, ad, of('deste'));
+    default: return S.masayaKoy(st, ad, of('kart'), 0, 0, false);
+  }
+}
+
+test('serbest: 500 rastgele işlem boyunca hiçbir görünüm gizli kart sızdırmaz', () => {
+  for (const tohum of [1, 2, 3]) {
+    const st = S.create(); const r = seeded(tohum * 101); const uuidSay = { n: 0 };
+    for (let i = 0; i < 4; i++) S.ekle(st, 'Ali', { tur: 'deste', joker: i % 2 === 1 }, r);
+    gizliSizmaz(st, adlar);
+    let kartAdim = 0;
+    for (let i = 0; i < 500; i++) {
+      rastgeleIslem(st, r, uuidSay);
+      gizliSizmaz(st, adlar);
+      if (st.items.some((b) => b.tur === 'kart' && b.sahip)) kartAdim++;
+    }
+    assert.ok(kartAdim > 50, 'test elde kart durumlarını gerçekten sınamalı');
+  }
+});
+test('serbest: gizliSizmaz sızıntıyı gerçekten yakalar (kendini sınar)', () => {
+  const st = S.create();
+  const d = yeniDeste(st);
+  S.dagit(st, 'Ali', d, ['Ali', 'Veli'], 2);
+  assert.doesNotThrow(() => gizliSizmaz(st, adlar));
+  const gercek = S.view;
+  try {
+    S.view = (s, ad) => { const v = gercek(s, ad); v.bilesenler.forEach((b) => { if (b.tur === 'kart' && b.sahip) b.kod = s.items.find((i) => i.id === b.id).kod; }); return v; };
+    assert.throws(() => gizliSizmaz(st, adlar), /sızdı/);
+    S.view = (s, ad) => { const v = gercek(s, ad); v.bilesenler.forEach((b) => { if (b.tur === 'deste') b.kartlar = s.items.find((i) => i.id === b.id).kartlar; }); return v; };
+    assert.throws(() => gizliSizmaz(st, adlar), /kartları sızdı/);
+  } finally { S.view = gercek; }
+});
+test('serbest: encode → decode aynı görünümü verir', () => {
+  for (const tohum of [5, 6]) {
+    const st = S.create(); const r = seeded(tohum); const uuidSay = { n: 0 };
+    for (let i = 0; i < 3; i++) S.ekle(st, 'Ali', { tur: 'deste' }, r);
+    for (let i = 0; i < 300; i++) rastgeleIslem(st, r, uuidSay);
+    st.kilit = tohum === 5;
+    const veri = JSON.parse(JSON.stringify(S.encode(st)));
+    const st2 = S.decode(veri);
+    for (const ad of adlar) assert.deepEqual(S.view(st2, ad), S.view(st, ad));
+    assert.deepEqual(S.encode(st2), S.encode(st));
+    assert.ok(st2.seq >= st.seq);
+  }
 });
