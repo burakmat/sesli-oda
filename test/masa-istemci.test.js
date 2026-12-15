@@ -100,7 +100,20 @@ test('girdi: tekerlek eşlemesi', async () => {
   assert.deepEqual(tekerlek({ deltaX: 3, deltaY: 5, shiftKey: true }), { tur: 'dondur', d: 3 });
   assert.deepEqual(tekerlek({ deltaX: 0, deltaY: 5, shiftKey: true }), { tur: 'dondur', d: 5 });
   assert.deepEqual(tekerlek({ deltaX: 2, deltaY: 3 }), { tur: 'kaydir', dx: 2, dy: 3 });
-  assert.deepEqual(tekerlek({ deltaX: 1, deltaY: 2, deltaMode: 1 }), { tur: 'kaydir', dx: 16, dy: 32 });
+  // Fare tekerleği: satır kipi ya da tam sayı >= 50 dikey adım yakınlaştırır; küçük/kesirli touchpad deltası kaydırır.
+  const notch = tekerlek({ deltaX: 0, deltaY: 100 });
+  assert.equal(notch.tur, 'yakinlastir');
+  assert.ok(notch.oran < 1 && notch.oran > 0.5, String(notch.oran));
+  assert.ok(tekerlek({ deltaX: 0, deltaY: -100 }).oran > 1);
+  const satir = tekerlek({ deltaX: 1, deltaY: 2, deltaMode: 1 });
+  assert.equal(satir.tur, 'yakinlastir');
+  assert.ok(satir.oran < 1);
+  assert.deepEqual(tekerlek({ deltaX: 0, deltaY: 12.5 }), { tur: 'kaydir', dx: 0, dy: 12.5 });
+  assert.deepEqual(tekerlek({ deltaX: 0, deltaY: 30 }), { tur: 'kaydir', dx: 0, dy: 30 });
+  assert.deepEqual(tekerlek({ deltaX: 4, deltaY: 120 }), { tur: 'kaydir', dx: 4, dy: 120 });
+  assert.deepEqual(tekerlek({ deltaX: 0, deltaY: 120.5 }), { tur: 'kaydir', dx: 0, dy: 120.5 });
+  assert.equal(tekerlek({ deltaX: 0, deltaY: 100, shiftKey: true }).tur, 'dondur');
+  assert.equal(tekerlek({ deltaX: 0, deltaY: 100, ctrlKey: true }).tur, 'yakinlastir');
 });
 
 test('girdi: secimOlay kuralları 1-7', async () => {

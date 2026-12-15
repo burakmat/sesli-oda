@@ -336,7 +336,7 @@ app.get('/card-img/:id', async (req, res) => {
   let img = cardImages.get(req.params.id);
   if (!img) {
     img = await store.getFile(`cards/${req.params.id}`);
-    if (!img || !IMAGE_TYPES[img.type]) return res.status(404).end();
+    if (!img || !Object.hasOwn(IMAGE_TYPES, img.type)) return res.status(404).end();
     cardImages.set(req.params.id, img);
   }
   res.set({ 'Content-Type': img.type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' });
@@ -716,7 +716,7 @@ function dropImage(room, image) {
 
 // Gelen resmi saklar; adresini, uygun değilse null döner.
 function keepImage(data, type, max = CARD_IMAGE_MAX_BYTES) {
-  if (!Buffer.isBuffer(data) || data.length > max || !IMAGE_TYPES[type]?.(data)) return null;
+  if (!Buffer.isBuffer(data) || data.length > max || !(Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data))) return null;
   const imageId = crypto.randomUUID();
   cardImages.set(imageId, { buf: data, type });
   store.putFile(`cards/${imageId}`, data, type);
@@ -895,6 +895,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
     // kayıtlar ev sahibinin canlı durumu silinene kadar kalır (fazla susturma yönünde; kabul).
     if (!quiet && !rooms.get(user.home) && !merge.partnerOf(user.home)) sweepMutes(user.home);
     // (Yönetici susturması hesaba bağlıdır; hiçbir süpürme ona dokunmaz.)
+    masa.ayrildi(roomCode, user.name); // oda boşalıp düşse de elindeki kartlar masaya döner
     const current = rooms.get(roomCode);
     if (!current) return;
     if (!quiet) postSystem(current, `${user.name} ayrıldı`, { event: 'leave' });
@@ -915,7 +916,6 @@ function leaveRoom(socket, { grace, quiet = false }) {
     duvar.left(current, user.name);
     kodadi.left(current, user.name);
     kartGames.left(current, user.name);
-    masa.ayrildi(roomCode, user.name); // elindeki kartlar masaya kapalı deste olarak döner
     for (const game of Object.keys(current.lobbies)) leaveLobby(current, game, user.name);
   };
   if (grace) {
@@ -1479,7 +1479,7 @@ io.on('connection', (socket) => {
     if (typeof ack !== 'function') return;
     if (!code) return ack({ error: 'Odada değilsin.' });
     if (Date.now() - lastImage < IMAGE_COOLDOWN) return ack({ error: 'Biraz bekle, çok hızlı gönderiyorsun.' });
-    if (!Buffer.isBuffer(data) || data.length > IMAGE_MAX_BYTES || !IMAGE_TYPES[type]?.(data)) {
+    if (!Buffer.isBuffer(data) || data.length > IMAGE_MAX_BYTES || !(Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data))) {
       return ack({ error: 'Bu dosya gönderilemedi (desteklenmeyen tür ya da çok büyük).' });
     }
     lastImage = Date.now();

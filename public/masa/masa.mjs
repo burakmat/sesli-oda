@@ -96,6 +96,11 @@ async function sunucuAc(bu) {
   return true;
 }
 
+// Uygulamanın odaya yeniden girişi tamamlanınca (app.js) çağrılır: Masa açıksa masa yeniden eşitlenir.
+export function yenidenEsitle() {
+  if (acik && kurulum) yenidenBaglandi();
+}
+
 // Bağlantı koptuktan sonra yeniden girişi (odaya) beklemek için birkaç kez dener.
 function yenidenBaglandi() {
   const bu = oturum;
@@ -117,7 +122,25 @@ async function kurulumYap(kap, secenek) {
   const canvas = kap.querySelector('canvas');
   const hudKap = kap.querySelector('.masa-hud');
   const { kur } = await import('./cizim.mjs');
-  const cizim = await kur(canvas, {});
+  let cizim = await kur(canvas, {});
+  if (cizim.yavas) {
+    // Yazılım WebGL: kullanıcıya düz görünüm önerilir; kabul ederse yavaşlığı bilerek, düz kaliteyle açılır.
+    await new Promise((bitti) => {
+      const not = document.createElement('div');
+      const p = document.createElement('p');
+      p.textContent = 'Bu bilgisayarda 3D masa yavaş çalışabilir. Düz görünümle açmayı dene.';
+      const dugme = document.createElement('button');
+      dugme.type = 'button';
+      dugme.className = 'btn';
+      dugme.textContent = 'Düz görünüm';
+      dugme.addEventListener('click', bitti, { once: true });
+      not.append(p, dugme);
+      hudKap.replaceChildren(not);
+      hudKap.classList.add('hata');
+    });
+    hudKap.replaceChildren();
+    cizim = await kur(canvas, { kalite: 'duz', yavasKabul: true });
+  }
   if (cizim.error) {
     hudKap.textContent = cizim.error;
     hudKap.classList.add('hata');

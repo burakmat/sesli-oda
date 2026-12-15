@@ -1,6 +1,6 @@
 // Masa kontrolleri: işaretçi, tekerlek, Safari gesture ve klavye olaylarını kamera ve ağ eylemlerine bağlar.
 // Seçim durum makinesi girdi.mjs'te (saf); burada yalnız olayları ona verir, eylemleri uygular.
-import { HAZIR, dondur, kaydir, yaklas } from './kamera.mjs';
+import { HAZIR, dondur, kaydir, sinirla, yaklas } from './kamera.mjs';
 import { secimOlay, tekerlek, yeniSecim } from './girdi.mjs';
 
 const UZUN_BASMA_MS = 500;
@@ -8,6 +8,7 @@ const UZUN_BASMA_ESIK = 8; // px: bundan çok kıpırdarsa uzun basma sayılmaz
 const SURUKLE_PX = 4;      // boş yerde bunun üstü kıpırdama = kaydırma
 const ADIM = 40;           // klavye ok adımı (ekran px'i)
 const DONDUR_HIZ = 0.3;    // tekerlek ⇧ + kaydırma: px başına derece
+const EGIM_HIZ = 0.3;      // orta tuş sürükleme: dikey px başına eğim derecesi
 
 // canvas: tabindex=0 olan tuval.
 // Seçenekler: cizim (isin/vurgula/kaldir), ag, hud (toast/menu), kameraAl()/kameraKoy(k), oturanlar() (kullanılmaz,
@@ -29,6 +30,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   let hareket = null;         // tek işaretçi boş yer kaydırması { id, x, y, sayac }
   let ikili = null;           // iki parmak { cx, cy, uzak, aci }
   let uzunBasma = null;       // { sayac, id, x, y }
+  let fare = null;            // orta/sağ tuş sürüklemesi { id, dugme, x, y, bx, by, kaydi, menu }
+  let sagKaydi = false;       // sağ tuşla kaydırıldı: ardından gelen contextmenu bastırılır
 
   const bildir = (m) => { if (!kapali) hud.toast(m); };
   const kamera = (f) => kameraKoy(f(kameraAl()));
@@ -143,6 +146,16 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
 
   // ---- İşaretçi ----
   dinle(canvas, 'pointerdown', (e) => {
+    sagKaydi = false;
+    if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)) {
+      // Orta tuş: döndür + eğ. Sağ tuş: 4 px'ten çok kıpırdarsa kaydır, kıpırdamazsa menü (pointerup'ta).
+      if (fare) return;
+      e.preventDefault();
+      canvas.focus({ preventScroll: true });
+      try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* yok say */ }
+      fare = { id: e.pointerId, dugme: e.button, x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, kaydi: false, menu: null };
+      return;
+    }
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (e.pointerType === 'mouse' && e.ctrlKey) return; // Mac: ctrl + tık = bağlam menüsü
     canvas.focus({ preventScroll: true });
@@ -177,6 +190,18 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
 
   dinle(canvas, 'pointermove', (e) => {
     imlec = [e.clientX, e.clientY];
+    if (fare && e.pointerId === fare.id) {
+      const dx = e.clientX - fare.x, dy = e.clientY - fare.y;
+      if (fare.dugme === 2) {
+        if (!fare.kaydi && Math.hypot(e.clientX - fare.bx, e.clientY - fare.by) <= SURUKLE_PX) return;
+        fare.kaydi = true;
+        kamera((k) => kaydir(k, -dx, -dy));
+      } else {
+        kamera((k) => sinirla({ ...dondur(k, dx * DONDUR_HIZ), egim: k.egim + dy * EGIM_HIZ }));
+      }
+      fare.x = e.clientX; fare.y = e.clientY;
+      return;
+    }
     const d = dokunuslar.get(e.pointerId);
     if (d) { d.x = e.clientX; d.y = e.clientY; }
     if (ikili && dokunuslar.size >= 2) {
@@ -210,7 +235,17 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     if (b.masa) olay({ tur: 'hareket', x: b.masa[0], z: b.masa[1] });
   });
 
+  function fareBitti(e) {
+    const f = fare;
+    fare = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* yok say */ }
+    if (f.dugme !== 2) return;
+    if (f.kaydi) sagKaydi = true; // (Windows: contextmenu bırakınca gelir; kaydırma sonrası menü açılmaz)
+    else if (f.menu && e.type !== 'pointercancel') hud.menu(f.menu.id, f.menu.x, f.menu.y);
+  }
+
   function kaldirildi(e) {
+    if (fare && e.pointerId === fare.id) return fareBitti(e);
     const vardi = dokunuslar.delete(e.pointerId);
     try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* yok say */ }
     if (!vardi) return;
@@ -235,8 +270,11 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   // Sağ tık / iki parmak tık: bileşen menüsü.
   dinle(canvas, 'contextmenu', (e) => {
     e.preventDefault();
+    if (sagKaydi) { sagKaydi = false; return; }
     if (secim.durum !== 'bos') iptal();
     const b = bilgi(e);
+    // Sağ tuş basılıyken (Mac: basınca gelir) menü, kıpırdamadan bırakılınca açılır.
+    if (fare && fare.dugme === 2) { fare.menu = b.id ? { id: b.id, x: e.clientX, y: e.clientY } : null; return; }
     if (b.id) hud.menu(b.id, e.clientX, e.clientY);
   });
 
@@ -278,6 +316,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       uzunBasmayiIptal();
       for (const f of kapat.splice(0)) f();
       dokunuslar.clear();
+      fare = null;
       // Bırakma ağa masa:kapat'tan önce gider (masa.mjs kapat sırası); sonra toast ve ağ çağrısı kalmaz.
       if (tutus) geriAl(tutus.id);
       kapali = true;

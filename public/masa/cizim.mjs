@@ -144,14 +144,30 @@ const KART_FS = `
 // Not: antialias WebGL bağlamı oluşturulurken sabitlenir; sonradan kalite() ile değişmez (yalnız piksel oranı,
 // gölge ve ortografik kamera değişir).
 // resimUrl (yalnız geliştirme aracı için): resim -> adres; verilmezse yalnız 'card-img/<uuid>' yüklenir.
-export async function kur(canvas, { kalite, resimUrl } = {}) {
+// Tarayıcı yalnız yazılım (yavaş) WebGL veriyorsa true: katı bağlam alınamaz, gevşek bağlam alınır.
+function yavasMi() {
+  const dene = (tur, seceneklerle) => {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext(tur, seceneklerle ? { failIfMajorPerformanceCaveat: true } : undefined);
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return !!gl;
+    } catch (e) { return false; }
+  };
+  if (dene('webgl2', true) || dene('webgl', true)) return false;
+  return dene('webgl2', false) || dene('webgl', false);
+}
+
+// yavasKabul: yavaş (yazılım) WebGL'i kullanıcı kabul etti; yoksa { yavas: true } döner (çağıran "Düz görünüm" önerir).
+export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {}) {
   let renderer;
+  if (!yavasKabul && yavasMi()) return { yavas: true };
   try {
     const gecerli = KALITELER[kalite] ? kalite : null;
     let kayitli = null;
     try { kayitli = localStorage.getItem('masa-kalite'); } catch (e) { kayitli = null; }
     const ilk = gecerli || (KALITELER[kayitli] ? kayitli : null);
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: ilk ? KALITELER[ilk].aa : true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: ilk ? KALITELER[ilk].aa : true, powerPreference: 'default', failIfMajorPerformanceCaveat: !yavasKabul });
   } catch (e) {
     return { error: 'Bu tarayıcıda 3D masa açılamıyor.' };
   }

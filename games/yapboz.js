@@ -170,7 +170,7 @@ function create({ io, getRoom, postSystem, store, IMAGE_TYPES = {}, IMAGE_MAX_BY
         ({ w, h } = art);
         name = art.name;
       } else {
-        if (!Buffer.isBuffer(data) || data.length > IMAGE_MAX_BYTES || type !== 'image/jpeg' || !IMAGE_TYPES[type]?.(data)) {
+        if (!Buffer.isBuffer(data) || data.length > IMAGE_MAX_BYTES || type !== 'image/jpeg' || !(Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data))) {
           return reply(ack, { error: 'Bu dosya kullanılamadı (desteklenmeyen tür ya da çok büyük).' });
         }
         const size = jpegSize(data);

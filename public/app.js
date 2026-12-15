@@ -842,6 +842,7 @@ async function rejoin() {
   if (moved) resetRoomState();
   setRoomInfo(res);
   applyJoin(res);
+  if (!moved) masaModule?.then((m) => m.yenidenEsitle()); // açık Masa yeniden eşitlenir
   if (moved) showRoomView();
   if (!micOn) socket.emit('mute', true);
   if (recorder) socket.emit('rec', true);

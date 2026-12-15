@@ -18,6 +18,9 @@ const YOK = 'Bu parça bulunamadı.';
 const TUTULU = 'Bu parçayı başkası tutuyor.';
 const KILITLI = 'Masa kilitli; yalnız oda sahibi değiştirebilir.';
 const HIZLI = 'Biraz bekle, çok hızlı.';
+const YUKLEME_HIZLI = 'Biraz bekle, çok hızlı yüklüyorsun.';
+// Tahta resmi yükleme aralığı (soket başına); testler MASA_UPLOAD_COOLDOWN_MS ile değiştirir.
+const UPLOAD_COOLDOWN = process.env.MASA_UPLOAD_COOLDOWN_MS != null ? Number(process.env.MASA_UPLOAD_COOLDOWN_MS) : 2000;
 
 function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
   const tables = new Map();   // oda kodu -> serbest masa durumu
@@ -92,6 +95,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
   function bind(socket, codeOf) {
     let lastMove = 0;
     let lastZar = 0;
+    let lastUpload = 0;
     const stamps = [];
     const ctx = () => {
       const code = codeOf();
@@ -234,6 +238,12 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       const spec = { tur: msg.tur, renk: msg.renk, joker: msg.joker === true, x: msg.x, z: msg.z };
       let resim = null;
       if (msg.tur === 'tahta') {
+        // Sınırlar resim saklanmadan önce bakılır; dolu masaya boşuna yazılmaz.
+        const st0 = tableOf(c.code);
+        if (st0.items.length >= S.LIMIT.BILESEN) return fail(ack, `Masada en fazla ${S.LIMIT.BILESEN} parça olabilir.`);
+        if (st0.items.filter((b) => b.tur === 'tahta').length >= S.LIMIT.RESIM) return fail(ack, `Masaya en fazla ${S.LIMIT.RESIM} resim eklenebilir.`);
+        if (Date.now() - lastUpload < UPLOAD_COOLDOWN) return fail(ack, YUKLEME_HIZLI);
+        lastUpload = Date.now();
         resim = keepImage(msg.data, msg.type, IMAGE_MAX);
         if (!resim) return fail(ack, 'Bu resim eklenemedi (desteklenmeyen tür ya da çok büyük).');
         spec.resim = resim;

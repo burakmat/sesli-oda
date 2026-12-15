@@ -320,6 +320,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         basla.surukleniyor = true;
         hayalet = d.cloneNode(true);
         hayalet.classList.add('masa-hayalet');
+        // Hayalet body'ye eklenir; --atlas istakada tanımlı olduğundan kendi üzerine de yazılır.
+        hayalet.style.setProperty('--atlas', istaka.style.getPropertyValue('--atlas'));
         document.body.append(hayalet);
       }
       if (hayalet) { hayalet.style.left = e.clientX + 'px'; hayalet.style.top = e.clientY + 'px'; }

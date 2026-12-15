@@ -906,6 +906,8 @@ I18N.add({
   "Bağlantı yok, tekrar dene.": "No connection, try again.",
   "Masa yüklenemedi.": "The table could not be loaded.",
   "Bu tarayıcıda 3D masa açılamıyor.": "The 3D table can't be opened in this browser.",
+  "Bu bilgisayarda 3D masa yavaş çalışabilir. Düz görünümle açmayı dene.": "The 3D table may run slowly on this computer. Try opening it in flat view.",
+  "Düz görünüm": "Flat view",
   "Joker": "Joker",
   "Masa açık değil.": "The table isn't open.",
   "Bu parça bulunamadı.": "That piece wasn't found.",

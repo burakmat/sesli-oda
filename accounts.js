@@ -297,7 +297,7 @@ function setup(app, { imageTypes, onProfile, online, onRevoke = () => {} }) {
     const a = accountByToken(bearer(req));
     if (!a) return fail(res, 401, 'Oturum kapanmış.');
     const type = req.get('content-type');
-    if (!Buffer.isBuffer(req.body) || !imageTypes[type]?.(req.body)) return fail(res, 400, 'Bu resim kullanılamadı.');
+    if (!Buffer.isBuffer(req.body) || !(Object.hasOwn(imageTypes, type) && imageTypes[type](req.body))) return fail(res, 400, 'Bu resim kullanılamadı.');
     const version = Date.now();
     try {
       if (!(await store.putFile(avatarPath(a.key), req.body, type))) throw new Error('yüklenemedi');
@@ -334,7 +334,7 @@ function setup(app, { imageTypes, onProfile, online, onRevoke = () => {} }) {
     if (!accounts.get(key)?.avatar) return res.status(404).end();
     if (!avatarCache.has(key)) {
       const file = await store.getFile(avatarPath(key));
-      if (!file || !imageTypes[file.type]) return res.status(404).end();
+      if (!file || !Object.hasOwn(imageTypes, file.type)) return res.status(404).end();
       avatarCache.set(key, file);
     }
     const { buf, type } = avatarCache.get(key);

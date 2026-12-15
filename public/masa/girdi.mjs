@@ -2,8 +2,14 @@
 export function tekerlek({ deltaX = 0, deltaY = 0, deltaMode = 0, ctrlKey = false, shiftKey = false }) {
   const k = deltaMode === 1 ? 16 : 1;
   const dx = deltaX * k, dy = deltaY * k;
-  if (ctrlKey) return { tur: 'yakinlastir', oran: Math.exp(-dy * 0.01) };
+  if (ctrlKey) return { tur: 'yakinlastir', oran: Math.exp(-dy * 0.01) }; // kıstırma
   if (shiftKey) return { tur: 'dondur', d: dx || dy };
+  // Fare tekerleği: satır/sayfa kipi ya da yalnız dikey, tam sayı ve >= 50 adım. Touchpad iki parmak kaydırması
+  // (kesirli ya da küçük deltalar, yatay bileşen) kaydırır.
+  if (deltaMode !== 0 || (deltaX === 0 && Number.isInteger(deltaY) && Math.abs(deltaY) >= 50)) {
+    const adim = Math.max(-3, Math.min(3, deltaMode === 0 ? deltaY / 100 : deltaY));
+    return { tur: 'yakinlastir', oran: Math.exp(-adim * 0.15) };
+  }
   return { tur: 'kaydir', dx, dy };
 }
 

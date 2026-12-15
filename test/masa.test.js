@@ -13,7 +13,7 @@ const TUTULU = 'Bu parçayı başkası tutuyor.';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 before(async () => {
-  srv = await startServer({ env: { REJOIN_GRACE_MS: '200' } });
+  srv = await startServer({ env: { REJOIN_GRACE_MS: '200', MASA_UPLOAD_COOLDOWN_MS: '0' } });
   const r = await http(srv.url, 'POST', '/auth/register', { body: { name: 'Msahip', password: 'hesap-sifre' } });
   assert.equal(r.status, 200, JSON.stringify(r.json));
 });
@@ -318,4 +318,94 @@ test('tahta resmi: PNG kabul edilir ve sunulur; sahte PNG reddedilir', async () 
   // Silinince resim gider.
   assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'sil', id: r.id }), {});
   assert.equal((await fetch(`${srv.url}/${t.resim}`)).status, 404);
+});
+
+test('resim türü Object.prototype adlarıyla (constructor, toString) kabul edilmez', async () => {
+  const { ali } = await ikili();
+  const msg = 'Bu resim eklenemedi (desteklenmeyen tür ya da çok büyük).';
+  for (const type of ['constructor', 'toString', 'valueOf', 'toLocaleString', '__proto__']) {
+    assert.deepEqual(await ack(ali, 'masa:ekle', { tur: 'tahta', data: Buffer.from('kotu bayt'), type }), { error: msg }, type);
+  }
+});
+
+test('tahta yükleme aralığı: ikincisi bekletilir', async () => {
+  const kendi = await startServer({ env: { REJOIN_GRACE_MS: '200', MASA_UPLOAD_COOLDOWN_MS: '1500' } });
+  const s = await client(kendi.url, 'Yukleyen');
+  try {
+    assert.equal((await http(kendi.url, 'POST', '/auth/register', { body: { name: 'Msahip', password: 'hesap-sifre' } })).status, 200);
+    const r = await http(kendi.url, 'POST', '/rooms', { token: ADMIN, body: { name: 'Masa yukleme', owner: 'Msahip' } });
+    const j = await ack(s, 'join', { token: s.token, clientId: 'yukleyen1', room: r.json.room.id });
+    assert.equal(j.error, undefined, JSON.stringify(j));
+    await ack(s, 'masa:ac');
+    assert.ok((await ack(s, 'masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' })).id);
+    assert.deepEqual(await ack(s, 'masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' }), { error: 'Biraz bekle, çok hızlı yüklüyorsun.' });
+    await new Promise((r2) => setTimeout(r2, 1600));
+    assert.ok((await ack(s, 'masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' })).id);
+  } finally {
+    s.close();
+    await kendi.stop();
+  }
+});
+
+test('20 tahtada yükleme resim saklanmadan reddedilir', async () => {
+  const { ali, veli } = await ikili();
+  let son;
+  for (let i = 0; i < 20; i++) {
+    son = await ack(ali, 'masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' });
+    assert.ok(son.id, JSON.stringify(son));
+    if (i % 8 === 7) await new Promise((r) => setTimeout(r, 1100)); // masa hız sınırı
+  }
+  const durum = (await ack(veli, 'masa:ac')).durum;
+  const resimler = durum.bilesenler.filter((b) => b.tur === 'tahta').map((b) => b.resim);
+  assert.equal(resimler.length, 20);
+  const once = await Promise.all(resimler.map((r) => fetch(`${srv.url}/${r}`).then((x) => x.status)));
+  assert.ok(once.every((x) => x === 200));
+  await new Promise((r) => setTimeout(r, 1100));
+  const r = await ack(ali, 'masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' });
+  assert.match(r.error, /en fazla 20 resim/);
+  const sonra = (await ack(veli, 'masa:ac')).durum.bilesenler.filter((b) => b.tur === 'tahta');
+  assert.equal(sonra.length, 20);
+});
+
+test('oda boşalıp düşse de son ayrılanın eli masaya döner', async () => {
+  const id = await oda();
+  const ali = await girdi(id, 'Ali');
+  const veli = await girdi(id, 'Veli');
+  await ack(ali, 'masa:ac');
+  await ack(veli, 'masa:ac');
+  const { id: deste } = await ack(ali, 'masa:ekle', { tur: 'deste' });
+  assert.deepEqual(await ack(ali, 'masa:islem', { tur: 'dagit', id: deste, kisiler: ['Ali', 'Veli'], n: 2 }), {});
+  await new Promise((r) => { ali.once('disconnect', r); ali.close(); });
+  await new Promise((r) => { veli.once('disconnect', r); veli.close(); });
+  await new Promise((r) => setTimeout(r, 700)); // yenileme payı (200 ms) doldu, oda düştü
+  const veli2 = await girdi(id, 'Veli');
+  const d = (await ack(veli2, 'masa:ac')).durum;
+  assert.equal(bul(d, 'el:Ali'), undefined, JSON.stringify(d));
+  assert.equal(bul(d, 'el:Veli'), undefined);
+  const desteler = d.bilesenler.filter((b) => b.tur === 'deste');
+  assert.ok(desteler.length >= 1 && desteler.every((b) => b.acik === false), JSON.stringify(d));
+});
+
+test('sınır dolu masaya yükleme keepImage çağrılmadan reddedilir (birim)', async () => {
+  let saklanan = 0;
+  const users = new Map([['s1', { name: 'Ali' }]]);
+  const handlers = {};
+  const sock = { id: 's1', data: {}, on: (e, f) => { handlers[e] = f; }, join() {}, leave() {}, emit() {} };
+  const io = { to: () => ({ emit() {} }), sockets: { sockets: new Map([['s1', sock]]) } };
+  const masa = require('../games/masa').create({
+    io, getRoom: () => ({ users }), store: { save() {} },
+    keepImage: () => { saklanan++; return 'card-img/00000000-0000-4000-8000-000000000000'; }, forgetImage() {}, canManage: () => false,
+  });
+  masa.bind(sock, () => 'oda');
+  const call = (e, m) => new Promise((r) => handlers[e](m, r));
+  await call('masa:ac');
+  // Yükleme aralığı yüzünden 20 resim art arda eklenemez; masayı doğrudan 20 tahtayla yükle.
+  masa.load('oda', require('../games/masa/serbest').encode({
+    ...require('../games/masa/serbest').create(),
+    items: Array.from({ length: 20 }, (_, i) => ({ id: 'b' + i, tur: 'tahta', resim: 'card-img/00000000-0000-4000-8000-00000000000' + (i % 10), x: 0, z: 0, aci: 0 })),
+    seq: 20,
+  }));
+  const r = await call('masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png' });
+  assert.match(r.error, /en fazla 20 resim/);
+  assert.equal(saklanan, 0);
 });
