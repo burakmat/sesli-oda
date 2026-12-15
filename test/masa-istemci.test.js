@@ -152,6 +152,73 @@ test('girdi: secimOlay kuralları 1-7', async () => {
   assert.deepEqual(q.secim, bos); assert.equal(q.eylem, null);
 });
 
+// ---------- el-secim.mjs: el istakası seçimi ----------
+test('el-secim: tık seçer, aynı karta tık seçimi kaldırır, başka karta tık seçimi taşır; tık kartı asla oynamaz', async () => {
+  const { yeniElSecim, elOlay } = await yukle('el-secim');
+  let r = elOlay(yeniElSecim(), { tur: 'kartTik', id: 'a' });
+  assert.deepEqual(r, { durum: { secili: 'a' }, eylem: null });
+  r = elOlay(r.durum, { tur: 'kartTik', id: 'b' });
+  assert.deepEqual(r, { durum: { secili: 'b' }, eylem: null });
+  r = elOlay(r.durum, { tur: 'kartTik', id: 'b' });
+  assert.deepEqual(r, { durum: { secili: null }, eylem: null });
+  // Bozuk/eksik girdi: durum korunur.
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'kartTik' }), { durum: { secili: 'a' }, eylem: null });
+  assert.deepEqual(elOlay(undefined, { tur: 'bilinmez' }), { durum: { secili: null }, eylem: null });
+  assert.deepEqual(elOlay({ secili: 'a' }, null), { durum: { secili: 'a' }, eylem: null });
+});
+
+test('el-secim: seçiliyken masaya tık oraya açık koyar, Alt+tık kapalı; masa dışı tık ve Esc seçimi kaldırır', async () => {
+  const { elOlay } = await yukle('el-secim');
+  const s = { secili: 'a' };
+  assert.deepEqual(elOlay(s, { tur: 'masaTik', x: 12.5, z: -3, alt: false }),
+    { durum: { secili: null }, eylem: { tur: 'masayaKoy', id: 'a', x: 12.5, z: -3, acik: true } });
+  assert.deepEqual(elOlay(s, { tur: 'masaTik', x: 1, z: 2, alt: true }).eylem, { tur: 'masayaKoy', id: 'a', x: 1, z: 2, acik: false });
+  // Konumu olmayan masa tıklaması (masanın dışı) koymaz, seçimi kaldırır.
+  assert.deepEqual(elOlay(s, { tur: 'masaTik', x: null, z: null }), { durum: { secili: null }, eylem: null });
+  assert.deepEqual(elOlay(s, { tur: 'masaTik', x: NaN, z: 1 }), { durum: { secili: null }, eylem: null });
+  assert.deepEqual(elOlay(s, { tur: 'bosTik' }), { durum: { secili: null }, eylem: null });
+  assert.deepEqual(elOlay(s, { tur: 'esc' }), { durum: { secili: null }, eylem: null });
+  // Seçim yokken masa tıklaması el için bir şey değildir.
+  assert.deepEqual(elOlay({ secili: null }, { tur: 'masaTik', x: 1, z: 1 }), { durum: { secili: null }, eylem: null });
+});
+
+test('el-secim: seçiliyken desteye tık desteye ekler; seçim yokken bir şey yapmaz', async () => {
+  const { elOlay } = await yukle('el-secim');
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'desteTik', id: 'd1' }),
+    { durum: { secili: null }, eylem: { tur: 'desteyeEkle', id: 'a', desteId: 'd1' } });
+  assert.deepEqual(elOlay({ secili: null }, { tur: 'desteTik', id: 'd1' }), { durum: { secili: null }, eylem: null });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'desteTik' }), { durum: { secili: 'a' }, eylem: null });
+});
+
+test('el-secim: Enter seçili (ya da odaktaki) kartı masanın ortasına açık koyar, Shift+Enter kapalı', async () => {
+  const { elOlay, ORTA } = await yukle('el-secim');
+  assert.deepEqual(ORTA, { x: 0, z: 0 });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'enter', shift: false }),
+    { durum: { secili: null }, eylem: { tur: 'masayaKoy', id: 'a', x: 0, z: 0, acik: true } });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'enter', shift: true }).eylem, { tur: 'masayaKoy', id: 'a', x: 0, z: 0, acik: false });
+  // Odaktaki kart (klavye) seçili olmasa da oynanır; başka seçili kart varsa seçimi kalır.
+  assert.deepEqual(elOlay({ secili: null }, { tur: 'enter', id: 'b' }),
+    { durum: { secili: null }, eylem: { tur: 'masayaKoy', id: 'b', x: 0, z: 0, acik: true } });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'enter', id: 'b' }).durum, { secili: 'a' });
+  assert.deepEqual(elOlay({ secili: null }, { tur: 'enter' }), { durum: { secili: null }, eylem: null });
+});
+
+test('el-secim: sürükle-bırak açık koyar ve yalnız o kart seçiliyse seçimi kaldırır; masa dışına bırakma bir şey yapmaz', async () => {
+  const { elOlay } = await yukle('el-secim');
+  assert.deepEqual(elOlay({ secili: null }, { tur: 'surukleBirak', id: 'a', x: 5, z: 6 }),
+    { durum: { secili: null }, eylem: { tur: 'masayaKoy', id: 'a', x: 5, z: 6, acik: true } });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'surukleBirak', id: 'a', x: 5, z: 6 }).durum, { secili: null });
+  assert.deepEqual(elOlay({ secili: 'b' }, { tur: 'surukleBirak', id: 'a', x: 5, z: 6 }).durum, { secili: 'b' });
+  assert.deepEqual(elOlay({ secili: 'b' }, { tur: 'surukleBirak', id: 'a', x: null, z: null }), { durum: { secili: 'b' }, eylem: null });
+});
+
+test('el-secim: el değişince seçim korunur; seçili kart elden çıkarsa seçim temizlenir', async () => {
+  const { elOlay } = await yukle('el-secim');
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'elDegisti', idler: ['x', 'a', 'y'] }), { durum: { secili: 'a' }, eylem: null });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'elDegisti', idler: ['x', 'y'] }), { durum: { secili: null }, eylem: null });
+  assert.deepEqual(elOlay({ secili: 'a' }, { tur: 'elDegisti' }), { durum: { secili: null }, eylem: null });
+});
+
 test('uv: arka yüz, kartlar ve 55 hücre ayrık, [0,1] içinde', async () => {
   const { uv } = await yukle('bilesen/yuzler');
   const gecerli = (u) => Array.isArray(u) && u.length === 4 && u.every((v) => v >= 0 && v <= 1) && u[0] < u[2] && u[1] < u[3];
