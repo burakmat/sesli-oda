@@ -43,7 +43,7 @@ export function halka(adlar, ben) {
   return [...liste.slice(i + 1), ...liste.slice(0, i)];
 }
 
-const dar = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+const dar = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px), (max-height: 500px)').matches;
 
 // Dikey (en < boy) tuvalde koltuk halkası daralır: yan koltuklar ekrana kartlar okunur boyda sığar (ortak.mjs HALKA).
 export const halkaSec = (en, boy) => (en > 0 && boy > 0 && en / boy < 1 ? { x: 50, z: HALKA.z } : HALKA);
