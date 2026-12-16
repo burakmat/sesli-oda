@@ -3981,17 +3981,17 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 }
 
 /* ---------- Masa (public/masa/): 3D serbest masa ---------- */
-/* Geniş ekranda masa sayfaya sığar: üst çubuk + oyun başlığı (~94px) ve alt boşluklar (~42px) düşülür; istaka kaydırmadan görünür. */
 .masa { position: relative; width: 100%; height: clamp(360px, calc(100dvh - var(--topbar-h, 68px) - var(--share-h, 0px) - 136px), 900px); border-radius: var(--radius, 12px); overflow: hidden; background: var(--surface); }
 .masa[hidden] { display: none; }
 .masa:fullscreen { height: 100dvh; border-radius: 0; }
+/* Geniş ekranda masa sayfaya sığar (üst çubuk, oyun başlığı ve alt boşluklar düşülür); dar ekranda sabit alt çubuk
+   (--dock-h, shell.css) masanın altını örtmez: istaka kaydırmadan görünür. Yatay telefonda masa iki çubuk arasına sığar;
+   rahat oyun için Tam ekran. */
 @media (max-width: 999px) {
-  /* Sabit alt çubuk (--dock-h, shell.css) masanın altını örtmesin: istaka kaydırmadan görünür (.kelime-scroll gibi). */
   .masa { height: clamp(320px, calc(100dvh - 150px - var(--dock-h, 0px)), 900px); }
   .masa:fullscreen { height: 100dvh; }
 }
 @media (max-width: 999px) and (max-height: 500px) {
-  /* Yatay telefon: masa üst ve alt çubuk arasına sığar (istaka alt çubuğun üstünde); rahat oyun için Tam ekran. */
   .masa { height: max(180px, calc(100dvh - 150px - var(--dock-h, 0px))); }
   .masa:fullscreen { height: 100dvh; }
 }
@@ -4071,103 +4071,4 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .masa-el-yuz, .masa-arac { transition: none; }
-}
-
-/* Masa: kurallı oyun lobileri. "Oyun başlat" paneli (#masa-lobiler-kap) sol altta bir düğme; açılınca yukarı doğru
-   büyür, uzunsa kendi içinde kayar. Lobi kutuları sade (simgesiz) gösterilir. */
-.masa-lobiler { position: absolute; left: 8px; bottom: 8px; z-index: 3; width: max-content; max-width: min(380px, calc(100% - 16px)); max-height: calc(100% - 72px); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border-strong); border-radius: 12px; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
-.masa-lobiler[hidden] { display: none; }
-.masa-lobiler[open] { width: min(380px, calc(100% - 16px)); }
-.masa-lobiler > summary { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: var(--control-h-sm, 32px); padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 14px; background: inherit; border-radius: 11px; list-style: none; }
-.masa-lobiler > summary::-webkit-details-marker { display: none; }
-.masa-lobiler > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
-.masa-lobiler[open] > summary::before { transform: rotate(45deg); }
-.masa-lobiler > summary:hover { color: var(--accent); }
-#masa-lobiler { display: grid; gap: 8px; padding: 0 8px 8px; }
-.masa-lobiler .lobby { gap: var(--space-2); padding: var(--space-3); }
-.masa-lobiler .lobby[hidden] { display: none; }
-.masa-lobiler .lobby.hero { justify-items: stretch; text-align: left; padding: var(--space-3); background: var(--surface-2); border-color: var(--border); }
-.masa-lobiler .lobby.hero .lobby-hero-icon { display: none; }
-.masa-lobiler .lobby.hero .lobby-title { margin: 0; font-size: 15px; }
-.masa-lobiler .lobby.hero .lobby-actions { justify-content: flex-start; }
-.masa-lobiler .lobby.hero button.lobby-start { min-height: var(--control-h-sm, 32px); padding: 0 var(--space-3); font-size: 14px; }
-.masa-lobiler .lobby-desc { font-size: 12px; }
-.masa-lobiler .lobby-player { width: 56px; }
-.masa-lobiler .lobby-player .avatar { width: 32px; height: 32px; font-size: 13px; }
-
-/* Masa: kurallı oyun HUD'u (public/masa/kural-hud.mjs). Kök konumlanmaz; panel sol üstte, istaka serbest masanınkiyle
-   aynı yerde. Kapalı istaka kartı soluk ama okunur. Durum renkleri oyunlardaki gibi: sırası gelen başkası --live,
-   sıra sende (oynanabilir kartlar, kalan süren) --accent-2. */
-.masa-kural { display: contents; }
-.masa-kural[hidden] { display: none; }
-.masa-kural-panel { position: absolute; top: 8px; left: 8px; z-index: 2; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 110px); overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: 13px; pointer-events: auto; }
-.masa-kural-ust { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.masa-kural-baslik { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
-.masa-kural-sira { flex: 1; min-width: 0; color: var(--muted); }
-.masa-kural-sure { padding: 0 8px; border: 1px solid var(--accent-2); border-radius: 10px; color: var(--accent-2); font-weight: 700; font-variant-numeric: tabular-nums; }
-.masa-kural-sure[hidden] { display: none; }
-.masa-kural-ac { display: none; }
-.masa-kural-ogeler { display: grid; gap: 8px; }
-.masa-kural-ogeler:empty { display: none; }
-.masa-kural-skor { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.masa-kural-skor th, .masa-kural-skor td { padding: 3px 6px; border-top: 1px solid var(--border); text-align: left; font-weight: 400; }
-.masa-kural-skor tr:first-child > * { border-top: 0; }
-.masa-kural-skor th { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.masa-kural-skor tr.sira > th { box-shadow: inset 3px 0 var(--live); }
-.masa-kural-skor tr.sira.ben > th { box-shadow: inset 3px 0 var(--accent-2); }
-.masa-kural-skor tr.ben > th { font-weight: 600; }
-.masa-kural-puan { text-align: right; font-weight: 600; }
-.masa-kural-skor .masa-kural-ek { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
-.masa-kural-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.masa-kural-secim > strong { flex: 0 0 100%; font-size: 12px; color: var(--muted); }
-.masa-kural-secim > button { min-width: var(--control-h-sm, 32px); }
-/* Seçim şeridi (ihale, koz): istakanın hemen üstünde, ortada tek sıra; sığmazsa yatay kayar. */
-.masa-kural-serit { position: absolute; left: 8px; right: 8px; bottom: 94px; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
-.masa-kural-serit[hidden] { display: none; }
-.masa-kural-serit > .masa-kural-secim { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: 13px; pointer-events: auto; scrollbar-width: thin; }
-.masa-kural-serit > .masa-kural-secim > strong { flex: none; white-space: nowrap; }
-.masa-kural-serit > .masa-kural-secim > button { flex: none; }
-.masa-kural-bilgi { margin: 0; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); }
-.masa-kural-sonuc { display: grid; gap: 6px; }
-.masa-kural-sonuc[hidden] { display: none; }
-.masa-kural-ogeler:not(:empty) + .masa-kural-sonuc:not([hidden]) { padding-top: 8px; border-top: 1px solid var(--border); }
-.masa-kural-sonuc-baslik { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
-.masa-kural-neden { color: var(--muted); font-size: 12px; }
-.masa-kural-siralama { display: grid; gap: 2px; margin: 0; padding-left: 22px; font-variant-numeric: tabular-nums; }
-.masa-kural-siralama > li > b { float: right; font-weight: 600; }
-.masa-kural-siralama > li.ben { font-weight: 600; }
-.masa-kural-siralama > li.kazanan { color: var(--accent); }
-.masa-kural-eylem { display: flex; flex-wrap: wrap; gap: 6px; }
-.masa-kural-alt { display: flex; justify-content: flex-end; }
-.masa-kural-alt[hidden] { display: none; }
-.masa-kural-el:focus { outline: none; }
-.masa-kural-el:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-.masa-kural-el .masa-el-kart:disabled { opacity: 1; cursor: default; }
-.masa-kural-el .masa-el-kart:disabled > .masa-el-yuz { filter: brightness(.72) saturate(.75); }
-.masa-kural-el .masa-el-kart:disabled:hover > .masa-el-yuz { transform: none; }
-.masa-kural-el.sira .masa-el-kart:not(:disabled) > .masa-el-yuz { box-shadow: 0 0 0 2px var(--accent-2), 0 0 10px color-mix(in srgb, var(--accent-2) 70%, transparent), 0 4px 10px rgb(0 0 0 / .45); }
-.masa-kural-el.sira .masa-el-kart:not(:disabled):focus-visible > .masa-el-yuz { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent), 0 0 14px var(--accent), 0 6px 12px rgb(0 0 0 / .45); }
-
-@media (max-width: 600px), (max-height: 500px) {
-  /* Dar ekran: "Oyun başlat" sol üstte (alt çekmece ve istakadan uzak), açılınca en çok yarı yükseklik; kurallı
-     panel üstte tam genişlikte ve kısa. */
-  .masa-lobiler { top: 8px; bottom: auto; left: 8px; max-width: calc(100% - 64px); max-height: 55%; }
-  .masa-lobiler[open] { width: calc(100% - 64px); }
-  /* Panel: üst satır hep görünür; skor ve bilgiler Skor düğmesiyle açılır (başta kapalı). En çok çeyrek yükseklik,
-     sonuçta daha uzun. Seçim şeridi istakanın üstünde. */
-  .masa-kural-panel { left: 4px; top: 4px; width: calc(100% - 8px); max-height: 25%; gap: 6px; padding: 6px 8px; font-size: 12px; }
-  .masa-kural-panel.bitti { max-height: calc(100% - 84px); }
-  .masa-kural-panel.ozet > .masa-kural-ogeler, .masa-kural-panel.ozet > .masa-kural-alt { display: none; }
-  .masa-kural-ust { flex-wrap: nowrap; align-items: center; }
-  .masa-kural-sira { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .masa-kural-ac { display: inline-flex; flex: none; min-height: 28px; padding: 0 10px; font-size: 12px; }
-  .masa-kural-ac::after { content: ''; width: 6px; height: 6px; margin-left: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
-  .masa-kural-ac[aria-expanded="true"]::after { transform: translateY(1px) rotate(-135deg); }
-  .masa-kural-serit { left: 4px; right: 4px; bottom: 70px; }
-  .masa-kural-serit > .masa-kural-secim { padding: 4px 6px; font-size: 12px; }
-  .masa-kural-baslik { font-size: 14px; }
-  .masa-kural-sonuc-baslik { font-size: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .masa-lobiler > summary::before { transition: none; }
 }

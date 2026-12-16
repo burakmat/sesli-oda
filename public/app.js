@@ -2151,64 +2151,6 @@ let masaModule = null;
 const loadMasa = () => (masaModule ||= import('/masa/masa.mjs'));
 // Odadaki adlar, her istemcide aynı sırada (Türkçe alfabetik): Masa koltukları bu ortak sıraya göre dizilir.
 const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
-// Masa'nın kurallı oyunu (games/masa/kural.js): { key, game } ya da null. Giriş yükünden ve masa:gorunum'dan gelir;
-// geldiği an (alindi) burada damgalanır: Masa modülü sonradan yüklense de kalan süre ve dağıtım beklemesi doğru kalır.
-let masaOyun = null;
-socket.on('masa:gorunum', ({ key, game } = {}) => {
-  if (typeof key !== 'string') return;
-  const onceki = masaOyun?.key ?? null;
-  if (game) masaOyun = { key, game, alindi: Date.now() };
-  else if (masaOyun?.key === key) masaOyun = null;
-  // Görünüm bilgisayarlarla saniyede bir gelebilir: lobiler yalnız oyun başlayınca/kapanınca (ya da anahtar
-  // değişince) yeniden çizilir; yoksa açık lobi kutuları her görünümde baştan kurulur, odak ve tıklama kaybolur.
-  if ((masaOyun?.key ?? null) !== onceki) {
-    for (const g of Object.keys(LOBBY)) if (g.startsWith('masa:')) renderLobby(g);
-    masaLobiPaneli();
-  }
-  masaModule?.then((m) => m.oyunGeldi(masaOyun));
-});
-// Kurallı oyunların lobileri (giriş yükündeki masaOyunlar): her oyuna bir kez LOBBY kaydı ve Masa'daki
-// "Oyun başlat" panelinde bir lobi kutusu. Lobi anahtarı 'masa:<anahtar>', sekmesi Masa.
-function masaLobileriKur(liste) {
-  for (const { key, title, aciklama, ayar } of Array.isArray(liste) ? liste : []) {
-    const game = 'masa:' + key;
-    if (typeof key !== 'string' || LOBBY[game]) continue;
-    LOBBY[game] = {
-      title: 'Masa: ' + title, tab: 'masa', running: () => Boolean(masaOyun), last: () => (masaOyun?.key === key ? masaOyun.game : null),
-      hint: aciklama,
-      opts: ayar && ((lobby, host) => {
-        const row = document.createElement('div');
-        row.className = 'lobby-opts';
-        row.append(kelimeSmall(ayar.etiket));
-        for (const v of ayar.degerler || []) {
-          const b = lobbyButton(String(v), 'sm' + (lobby.opts[ayar.anahtar] === v ? ' active' : ''), () => lobbyEmit('lobby:opts', game, { [ayar.anahtar]: v }));
-          b.disabled = !host;
-          row.append(b);
-        }
-        return [row];
-      }),
-      // İki Masa lobisi aynı sekmeyi paylaşır: sekmedeki "lobi açık" noktası herhangi biri açıksa yanar.
-      anyOpen: () => Object.keys(lobbies).some((k) => k.startsWith('masa:')),
-    };
-    $('masa-lobiler').append(Object.assign(document.createElement('div'), { id: `lobby-${game}`, className: 'lobby' }));
-  }
-}
-// "Oyun başlat" paneli: kurallı oyun varken gizli; bir Masa lobisi açılınca kendiliğinden açılır (kapatırsan
-// lobi değişse de kapalı kalır), oyun başlayınca kapanır; oyun kapatılınca hâlâ açık bir lobi varsa yeniden açılır.
-let masaLobiVardi = false;
-function masaLobiPaneli() {
-  const kap = $('masa-lobiler-kap');
-  const kayitli = Object.keys(LOBBY).some((k) => k.startsWith('masa:'));
-  const lobiVar = Object.keys(lobbies).some((k) => k.startsWith('masa:'));
-  kap.hidden = !kayitli || Boolean(masaOyun);
-  if (masaOyun) {
-    kap.open = false;
-    masaLobiVardi = false; // oyun kapatılınca hâlâ açık bir lobi varsa panel yeniden açılır
-    return;
-  }
-  if (lobiVar && !masaLobiVardi) kap.open = true;
-  masaLobiVardi = lobiVar;
-}
 
 // 'home' oyun değil: bütün oyunların kartları (Oyunlar sayfasının girişi)
 function showGame(name) {
@@ -2238,7 +2180,7 @@ function openGame(name) {
   else window.leaveYapboz?.(); // açık yapboz kapanır, tutulan parça serbest kalır
   if (name === 'masa' && !$('games').hidden) { // gizli sayfada (geçmişte geri) açılmaz
     loadMasa()
-      .then((m) => m.ac($('game-masa'), { socket, ad: () => myName, oturanlar: masaOturanlar, toast, yonetici: () => canManage(curRoom), oyun: () => masaOyun }))
+      .then((m) => m.ac($('game-masa'), { socket, ad: () => myName, oturanlar: masaOturanlar, toast, yonetici: () => canManage(curRoom) }))
       .catch(() => toast('Masa yüklenemedi.'));
   } else if (name !== 'masa') masaModule?.then((m) => m.kapat()); // public/masa/masa.mjs: tutulan parça serbest kalır, çizim durur
   if (name === 'besharf') window.renderBesharf?.(); // public/besharf.js
@@ -4368,7 +4310,7 @@ function renderLobby(game) {
   const lobby = lobbies[game];
   box.replaceChildren();
   box.hidden = def.running();
-  $(`game-tab-${def.tab}`).classList.toggle('lobby-open', (def.anyOpen ? def.anyOpen() : Boolean(lobby)) && box.hidden === false);
+  $(`game-tab-${def.tab}`).classList.toggle('lobby-open', Boolean(lobby) && box.hidden === false);
   $(`game-tab-${def.tab}`).classList.toggle('game-running', box.hidden); // oyunlar sayfasındaki "Oynanıyor" rozeti
   if (box.hidden) return;
 
@@ -4537,7 +4479,6 @@ function memoryLobbyOpts(lobby, host) {
 
 function renderLobbies() {
   for (const game of Object.keys(LOBBY)) renderLobby(game);
-  masaLobiPaneli();
 }
 
 socket.on('lobbies', (state) => {
@@ -8210,9 +8151,6 @@ function applyJoin(res) {
   window.setYapboz?.(res.yapboz); // public/yapboz.js
   window.setBesharf?.(res.besharf); // public/besharf.js
   window.setKart?.(res.kart); // public/kart.js
-  masaLobileriKur(res.masaOyunlar);
-  masaOyun = res.masaOyun ? { ...res.masaOyun, alindi: Date.now() } : null;
-  masaModule?.then((m) => m.oyunGeldi(masaOyun));
   setRadio(res.radio);
   lobbies = res.lobbies || {};
   renderLobbies();
@@ -8370,7 +8308,6 @@ function resetRoomState() {
   setMantik(null);
   setDaktilo(null);
   window.setKart?.(null);
-  masaOyun = null;
   window.setXox?.(null);
   window.setDorttas?.(null);
   window.setYapboz?.(null);

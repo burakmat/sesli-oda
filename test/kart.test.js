@@ -289,29 +289,3 @@ test('sunucu: blackjack tek başına başlar, listede olmayan ayar alınmaz, bah
   const after = (await bet).game;
   assert.equal(after.chips.Cem, 950, 'dağıtım sırasındaki 10 bahsi alınmadı');
 });
-test('oturum: görünüm sırası gelene legal verir, geçersiz hamle hata döner, iki örnek ayrı yuvada', () => {
-  const { create } = require('../games/kart/oturum');
-  const pisti = require('../games/kart/pisti');
-  const giden = [];
-  const io = { to: (id) => ({ emit: (olay, yuk) => giden.push({ id, olay, yuk }) }) };
-  const room = { code: 'r1', users: new Map([['s1', { name: 'Ali' }]]) };
-  const rooms = new Map([['r1', room]]);
-  const ortak = { io, rooms, postSystem() {}, rand: () => 1000, BOT: 'Bot 🤖' };
-  const a = create({ ...ortak, motorlar: { pisti }, yuva: 'kart', olay: 'kart', sure: { pisti: 30000 } });
-  const b = create({ ...ortak, motorlar: { pisti }, yuva: 'masaOyun', olay: 'masa:gorunum', sure: { pisti: 30000 }, lobiOnek: 'masa:', etiket: (m) => `Masa: ${m.title}` });
-  b.start(room, 'pisti', 'Ali', ['Ali'], {});
-  assert.equal(room.kart?.pisti ?? null, null);
-  const g = room.masaOyun.pisti;
-  assert.deepEqual(Object.keys(b.lobbyGames(10)), ['masa:pisti']);
-  assert.equal(b.lobbyGames(10)['masa:pisti'].label, 'Masa: Pişti');
-  assert.equal(giden.at(-1).olay, 'masa:gorunum');
-  g.hold = null; // dağıtım beklemesini atla
-  const sira = g.players[g.turn];
-  const v = b.viewFor(g, sira);
-  if (sira === 'Ali') assert.equal(v.legal.length, 4);
-  assert.deepEqual(b.viewFor(g, 'Veli').legal, []);
-  assert.deepEqual(b.act(room, 'Ali', { key: 'pisti', id: g.id, a: { type: 'play', i: 99 } }), { error: 'Bu hamle şu an yapılamaz.' });
-  assert.deepEqual(b.act(room, 'Ali', { key: 'pisti', id: g.id + 1, a: { type: 'play', i: 0 } }), { error: 'Bu hamle şu an yapılamaz.' });
-  b.clear('r1');
-  a.clear('r1');
-});

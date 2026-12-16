@@ -130,9 +130,6 @@ I18N.add({
   // ---- Lobi ----
   "Bu oyunun lobisi zaten açık.": "This game's lobby is already open.",
   "Bu oyun sürüyor; bitince yeni lobi kurulabilir.": "This game is running; a new lobby can be created when it ends.",
-  "Masada bir oyun sürüyor; bitince yeni lobi kurulabilir.": "A game is running at the table; a new lobby can be created when it ends.",
-  "Masada oyun sürüyor; serbest masa oyun bitince geri gelir.": "A game is running at the table; the free table comes back when it ends.",
-  "Bu hamle şu an yapılamaz.": "That move can't be made right now.",
   "{0} {1} lobisi kurdu; katılmak isteyen girsin.": "{0} created a {1} lobby; join if you want to play.",
   "Lobi dolu (en fazla {0} kişi).": "The lobby is full (at most {0} players).",
   "Anlatıcı {0} oldu.": "{0} is the describer now.",

@@ -19,12 +19,10 @@ const TUTULU = 'Bu parçayı başkası tutuyor.';
 const KILITLI = 'Masa kilitli; yalnız oda sahibi değiştirebilir.';
 const HIZLI = 'Biraz bekle, çok hızlı.';
 const YUKLEME_HIZLI = 'Biraz bekle, çok hızlı yüklüyorsun.';
-const OYUN_VAR = 'Masada oyun sürüyor; serbest masa oyun bitince geri gelir.';
 // Tahta resmi yükleme aralığı (soket başına); testler MASA_UPLOAD_COOLDOWN_MS ile değiştirir.
 const UPLOAD_COOLDOWN = process.env.MASA_UPLOAD_COOLDOWN_MS != null ? Number(process.env.MASA_UPLOAD_COOLDOWN_MS) : 2000;
 
-// oyunVar(code): odada kurallı Masa oyunu sürüyor mu (games/masa/kural.js); sürerken serbest masa değiştirilemez.
-function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar = () => false }) {
+function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
   const tables = new Map();   // oda kodu -> serbest masa durumu
   const held = new Map();     // oda kodu -> Map<id, { sid, ad, at }>
   const opened = new Map();   // soket id -> { code, ad }
@@ -148,7 +146,6 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
     socket.on('masa:tut', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
-      if (oyunVar(c.code)) return fail(ack, OYUN_VAR);
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
       const id = obj(msg) ? msg.id : null;
@@ -165,7 +162,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
       if (!c || !obj(msg)) return;
       const h = typeof msg.id === 'string' ? heldOf(c.code).get(msg.id) : null;
       if (!h || h.sid !== socket.id) return;
-      if (kilitli(c.code) || oyunVar(c.code)) return; // oyun başlamadan tutulan parça da oyun sürerken kımıldamaz
+      if (kilitli(c.code)) return;
       if (Date.now() - lastMove < MOVE_GAP) return;
       const st = tableOf(c.code);
       if (S.tasi(st, c.ad, msg.id, msg.x, msg.z).error) return;
@@ -177,16 +174,8 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
     socket.on('masa:birak', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
-      const id = obj(msg) ? msg.id : null;
-      if (oyunVar(c.code)) {
-        // Oyun başlamadan tutulan parça: tutuş düşer, parça sunucudaki yerinde kalır (kilitli dalı gibi).
-        if (heldOf(c.code).get(id)?.sid === socket.id) {
-          release(c.code, id);
-          socket.emit('masa:durum', viewOf(c.code, c.ad));
-        }
-        return fail(ack, OYUN_VAR);
-      }
       if (hizli()) return fail(ack, HIZLI);
+      const id = obj(msg) ? msg.id : null;
       if (kilitli(c.code)) {
         // Masa kilitlendi: tutuş düşer, parça sunucudaki yerinde kalır; tutan kendi görünümüyle düzelir.
         if (heldOf(c.code).get(id)?.sid === socket.id) {
@@ -208,7 +197,6 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
     socket.on('masa:islem', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
-      if (oyunVar(c.code)) return fail(ack, OYUN_VAR);
       if (!obj(msg) || !ISLEMLER.includes(msg.tur)) return fail(ack, YOK);
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
@@ -253,7 +241,6 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
     socket.on('masa:ekle', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
-      if (oyunVar(c.code)) return fail(ack, OYUN_VAR);
       if (!obj(msg)) return fail(ack, 'Geçersiz parça.');
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
@@ -282,7 +269,6 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
     socket.on('masa:yonet', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
-      if (oyunVar(c.code)) return fail(ack, OYUN_VAR);
       if (!obj(msg) || !['kilit', 'temizle'].includes(msg.tur)) return fail(ack, YOK);
       if (!canManage(c.code, socket)) return fail(ack, 'Bunu yalnız oda sahibi yapabilir.');
       const st = tableOf(c.code);

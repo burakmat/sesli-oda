@@ -10,17 +10,13 @@ const SURUKLE_PX = 4;      // boş yerde bunun üstü kıpırdama = kaydırma
 const ADIM = 40;           // klavye ok adımı (ekran px'i)
 const DONDUR_HIZ = 0.3;    // tekerlek ⇧ + kaydırma: px başına derece
 const EGIM_HIZ = 0.3;      // orta tuş sürükleme: dikey px başına eğim derecesi
-const KAMERA_EYLEMLERI = ['kaydir', 'yaklas', 'dondur', 'kameraGec', 'iptal']; // yalnizKamera'da açık kalan tuş eylemleri
 
 // canvas: tabindex=0 olan tuval.
 // Seçenekler: cizim (isin/vurgula/kaldir), ag, hud (toast/menu; isteğe bağlı secili(), elOlay(olay), ipucu(o), kisayollar()),
 // kameraAl()/kameraKoy(k),
 // oturanlar() (kullanılmaz, ileride koltuk görseli için), bul(id) -> { id, tur, x, z } | null (sunucunun bildiği son konum),
 // yerel(id, x, z) yerel yer değiştirme (x === null: kaldır).
-// yalnizKamera (kurallı oyun): parçalar tutulmaz/taşınmaz, parçanın üstünden sürükleme de kamerayı kaydırır; hedef
-// kısayolları, menü, Shift+R ve '?' listesi kapalı. Kamera tuşları ve hareketleri aynen çalışır.
-// hazir(): kurallı oyunun oturtulmuş kamerası ya da null; verilirse C tuşu hazır açılar yerine ona döner.
-export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {}, yalnizKamera = false, hazir = () => null }) {
+export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {} }) {
   const kapat = [];
   const dinle = (hedef, olay, f, secenek) => {
     hedef.addEventListener(olay, f, secenek);
@@ -219,14 +215,14 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       return;
     }
     if (dokunuslar.size > 1) return;
-    const b = yalnizKamera ? { id: null, masa: null } : bilgi(e); // yalnız kamera: her yer boş yer sayılır
+    const b = bilgi(e);
     if (secim.durum === 'tasiyor') {
       // Taşıdığım KART desteye tıklanınca en üste eklenir; deste/pul/zar/resim taşırken normal bırakma (birleşme) olur.
       if (b.id && b.id !== secim.id && turu(secim.id) === 'kart' && turu(b.id) === 'deste') { tutulaniEkle(b.id); return; }
       if (b.masa) olay({ tur: 'bas', x: b.masa[0], z: b.masa[1] }); // bırakmayı bekler
       return;
     }
-    if (!yalnizKamera && seciliEl()) {
+    if (seciliEl()) {
       // Elde seçili kart: karar bırakınca verilir; kıpırdarsa kamera kayar (tık sayılmaz).
       hareket = { id: e.pointerId, x: e.clientX, y: e.clientY, kaydi: false, elTik: true };
       ipucu(null);
@@ -286,7 +282,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       kamera((k) => kaydir(k, -dx, -dy));
       return;
     }
-    if (dokunuslar.size > 1 || yalnizKamera) return; // yalnız kamera: vurgu ve ipucu yok
+    if (dokunuslar.size > 1) return;
     const b = bilgi(e);
     if (secim.durum === 'bos') {
       // Elde seçili kart varken yalnız deste vurgulanır (tık desteye ekler; başka parçaya tık kartı oraya koyar).
@@ -345,7 +341,6 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   dinle(canvas, 'contextmenu', (e) => {
     e.preventDefault();
     if (sagKaydi) { sagKaydi = false; return; }
-    if (yalnizKamera) return;
     if (secim.durum !== 'bos') iptal();
     const b = bilgi(e);
     // Sağ tuş basılıyken (Mac: basınca gelir) menü, kıpırdamadan bırakılınca açılır.
@@ -362,8 +357,6 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       && Math.abs(z.uzaklik - k.uzaklik) < 0.01 && Math.abs(z.egim - k.egim) < 0.01 && Math.abs(z.yon - k.yon) < 0.01;
   };
   function kameraGec() {
-    const h = hazir();
-    if (h) return kameraKoy({ ...h, hedef: [...h.hedef] });
     const k = kameraAl();
     const i = KAMERA_ADLARI.findIndex((ad) => hazirMi(k, HAZIR[ad]));
     kameraKoy({ ...HAZIR[KAMERA_ADLARI[(i + 1) % KAMERA_ADLARI.length]] });
@@ -404,12 +397,13 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
   dinle(canvas, 'keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     // Tuttuğum parça önce, sonra imlecin altındaki: taşırken F kartı çevirir, K altındaki desteyi karıştırır.
-    const adaylar = yalnizKamera ? [] : [...new Set([secim.id, altindaki()].filter(Boolean))];
+    const altinda = altindaki();
+    const adaylar = [...new Set([secim.id, altinda].filter(Boolean))];
     for (const id of adaylar) {
       if (hedefEylemi(e, id)) { e.preventDefault(); return; }
     }
     const k = kisayolBul(e, null);
-    if (!k || (yalnizKamera && !KAMERA_EYLEMLERI.includes(k.eylem))) return;
+    if (!k) return;
     switch (k.eylem) {
       case 'kaydir': {
         const yon = { ArrowLeft: [-ADIM, 0], ArrowRight: [ADIM, 0], ArrowUp: [0, -ADIM], ArrowDown: [0, ADIM] }[k.tus];
