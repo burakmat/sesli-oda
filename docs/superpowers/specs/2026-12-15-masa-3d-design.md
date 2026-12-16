@@ -102,7 +102,7 @@ Tarayıcı                                             Sunucu
    step(g) -> bool                   // otomatik adım (dağıtım, tur sonu)
    delay(g) -> ms
    ```
-   Var olan `games/kart/*.js` motorları `sarmala(motor)` ile kayda girer: `kip: 'kurallı'` ekler, `dealKey/dealCount`'u (dağıtım animasyonu için) görünüme taşır, Kemal'e `now` geçirir.
+   Var olan `games/kart/*.js` motorları `sarmala(motor, { aciklama, ayar })` ile kayda girer: motoru kopyalar ve `meta`'ya `kip: 'kurallı'`, `aciklama`, `ayar` ekler (başka bir şey değiştirmez). Dağıtım beklemesi (`dealKey/dealCount`), süre ve bot gecikmesi `games/kart/oturum.js` oturum yöneticisinde işlenir.
    Motor dosyaları değişmez; 2D sürümleri aynı motorlarla çalışmayı sürdürür.
 2. **Sahne yerleşimi** `public/masa/sahne/<anahtar>.mjs` — yalnız tarayıcıda. Görünümü bildirimsel bir sahne
    tanımına çevirir ve masadaki etkileşimi hamleye çevirir:
@@ -124,13 +124,13 @@ Tarayıcı                                             Sunucu
 `games/masa/kural.js` içinde:
 ```js
 const OYUNLAR = {
-  pisti: sarmala(require('../kart/pisti')),
-  batak: sarmala(require('../kart/batak')),
+  pisti: sarmala(require('../kart/pisti'), { aciklama: '...', ayar: { anahtar: 'target', etiket: 'Hedef:' } }),
+  batak: sarmala(require('../kart/batak'), { aciklama: '...', ayar: { anahtar: 'rounds', etiket: 'El:' } }),
   // ...
 };
 ```
-Kurallı oyunun ağ olayları: `masa:hamle` (hamle, ack ile), `masa:oyun` (`{ tur: 'bitir' | 'kapat' | 'tekrar', key }`),
-`masa:gorunum` (`{ key, game }`, kişiye özel görünüm).
+Kurallı oyunun ağ olayları: istemciden sunucuya `masa:hamle` (hamle, ack ile) ve `masa:oyun`
+(`{ tur: 'bitir' | 'kapat' | 'tekrar', key }`); sunucudan istemciye `masa:gorunum` (`{ key, game }`, kişiye özel görünüm).
 Bu liste otomatik olarak lobiye (`LOBBY_GAMES`) `masa:<anahtar>` girdileri üretir, oyun seçici kartlarını ve
 `enterRoom` yükünü besler, odadan çıkışta temizliği yapar.
 
@@ -311,7 +311,7 @@ etkileşimde 60 fps, en kötü durumda 30 fps.
 
 1. **Kural modülü**: `games/masa/oyunlar/<anahtar>.js` — §5.1 arayüzü. Saf; `Math.random` değil `g.rnd`,
    `Date.now` değil `now` kullanır; ağ ve DOM bilmez. Gizli bilgiyi `view` dışında hiçbir yoldan dışarı vermez.
-2. **Sahne yerleşimi**: `public/masa/sahne/<anahtar>.js` — `layout`, `drop`, `click`; HUD pencereleri (oylama,
+2. **Sahne yerleşimi**: `public/masa/sahne/<anahtar>.mjs` — `layout`, `click`, `baslik` (`drop` yalnız oyun gerektirirse); HUD pencereleri (oylama,
    seçim, ipucu) için `hud` tanımları. Yalnız var olan bileşen türleri.
 3. **Kayıt**: `games/masa/kural.js` içindeki `OYUNLAR`'a bir satır (süre için `SURE`'ye de). Lobi, seçici kartı, giriş yükü, temizlik otomatik; olaylar `masa:hamle`, `masa:oyun`, `masa:gorunum`.
 4. **Dil**: `public/lang/en-games.js` içine İngilizce metinler (oyun adı ve HUD metinleri).
@@ -337,7 +337,7 @@ oyun (Rengârenk) ~400-700 satır kural + ~250 satır sahne + testler.
 |---|---|---|
 | 0. Deneme (spike) | Boş masa + 100 kart, istek üzerine çizim, touchpad hareketleri | Mac (Safari, Chrome, Firefox) touchpad'de kıstırma/kaydırma/döndürme çalışıyor; sesli sohbet + YouTube açıkken boşta GPU ~0, etkileşimde ≥30 fps (tümleşik GPU'lu bir dizüstü) |
 | 1. Çekirdek + Serbest masa | çizim, kontrol, ağ, bileşen takımı, serbest kip, kayıt | 4 kişi aynı masada deste karıştırıp dağıtıyor, zar atıyor; kapalı kart ağda görünmüyor |
-| 2. Kural eklentileri | `games/masa.js`, kart motoru sarmalayıcı, Pişti + Batak sahneleri, Rengârenk | Yeni oyun eklemek §11 dışında dosyaya dokunmuyor |
+| 2. Kural eklentileri | `games/masa/kural.js`, kart motoru sarmalayıcı, Pişti + Batak sahneleri, Rengârenk | Yeni oyun eklemek §11 dışında dosyaya dokunmuyor |
 | 3. Sosyal oyunlar | Kod Adı sahnesi, Gölge Meclis | 7 kişilik Gölge Meclis oynanıyor, gizlilik testleri geçiyor |
 | 4. Geleneksel | Okey, Tavla, Kızma Birader | — |
 
