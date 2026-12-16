@@ -819,3 +819,61 @@ test('oyuncu: renk sırası palete, çerçeve haritası ve lejant', async () => 
   const et = o.elEtiketleri([{ sahip: 'Veli', adet: 7, x: 0, z: -68 }, { sahip: 'Ayse', adet: 0, x: 0, z: 68 }, { sahip: 'X', adet: 1, x: NaN, z: 0 }], renkler);
   assert.deepEqual(et, [{ anahtar: 'Veli', ad: 'Veli', adet: 7, renk: o.OYUNCU_RENKLERI[1], x: 0, z: -68 + o.ETIKET_ICERI }]);
 });
+
+test('setler: kayıt, yüz atlası ve uv; bilinmeyen set kartı iskambil arkasına düşer', async () => {
+  const st = await yukle('bilesen/setler');
+  const yz = await yukle('bilesen/yuzler');
+  const veri = require('../public/masa/setler.json');
+  st.setleriYukle(veri);
+  assert.deepEqual(st.setListesi().map((s) => s.id), ['meclis', 'vampir', 'renkli']);
+  assert.equal(st.setHucreSayisi(), Object.keys(veri.arkalar).length + Object.keys(veri.kartlar).length);
+  assert.equal(st.setKarti('mc-sadik').ad, 'Sadık');
+  assert.equal(st.setKarti('toString'), null);
+  // Hücreler: önce arkalar, sonra kartlar; kod ile arka farklı hücre.
+  assert.equal(st.setHucresi({ arka: 'mc-rol' }), 0);
+  assert.equal(st.setHucresi({ kod: { k: 'mc-sadik' } }), Object.keys(veri.arkalar).length);
+  assert.equal(st.setHucresi({ kod: { k: 'yok' } }), -1);
+  assert.equal(st.setHucresi({ kod: { r: 5, s: 'S' } }), -1);
+  // Set atlası 4096'yı aşmaz; uv kutuları [0,1] içinde ve ayrık.
+  const o = yz.setAtlasOlcu();
+  assert.ok(o.h <= 4096 && o.sutun * o.satir >= st.setHucreSayisi());
+  const kutular = [...Object.keys(veri.arkalar).map((a) => yz.yuzUv(null, a)), ...Object.keys(veri.kartlar).map((k) => yz.yuzUv({ k }))];
+  for (const y of kutular) {
+    assert.equal(y.atlas, 1);
+    assert.ok(y.uv.every((v) => v >= 0 && v <= 1) && y.uv[0] < y.uv[2] && y.uv[1] < y.uv[3]);
+  }
+  for (let i = 1; i < kutular.length; i++) {
+    const [a, b] = [kutular[i - 1].uv, kutular[i].uv];
+    assert.ok(a[2] <= b[0] || a[3] <= b[1] || b[3] <= a[1], `hücre ${i}`);
+  }
+  // İskambil ve bilinmeyen: ilk atlas (bilinmeyen set kartı ve bilinmeyen arka = iskambil arka yüzü).
+  assert.deepEqual(yz.yuzUv({ r: 14, s: 'S' }), { atlas: 0, uv: yz.uv({ r: 14, s: 'S' }) });
+  assert.deepEqual(yz.yuzUv({ k: 'yok' }), { atlas: 0, uv: yz.uv(null) });
+  assert.deepEqual(yz.yuzUv(null, 'yok'), { atlas: 0, uv: yz.uv(null) });
+  assert.deepEqual(yz.yuzUv(null), { atlas: 0, uv: yz.uv(null) });
+  // Çok hücrede sütun artar, yükseklik 4096'da kalır.
+  assert.ok(yz.setAtlasOlcu(500).h <= 4096 && yz.setAtlasOlcu(500).sutun > 8);
+});
+
+test('setler: layout arka yüzü taşır; başkasının elinde set kartları arka sayısı kadar, elde set kartları iskambilden sonra', async () => {
+  const st = await yukle('bilesen/setler');
+  st.setleriYukle(require('../public/masa/setler.json'));
+  const { layout } = await yukle('sahne/serbest');
+  const { kartAdi, elImza } = await yukle('hud');
+  const durum = { bilesenler: [
+    { id: 'b1', tur: 'deste', x: 0, z: 0, acik: false, adet: 7, ust: null, arka: 'mc-rol' },
+    { id: 'b2', tur: 'kart', x: 5, z: 5, acik: false, kod: null, arka: 'mc-yasa' },
+    { id: 'el:Ali', tur: 'el', sahip: 'Ali', adet: 3, arkalar: { 'mc-rol': 1, 'mc-uye': 1 } },
+    { id: 'b3', tur: 'kart', sahip: 'Ben', kod: { k: 'mc-hain' } },
+    { id: 'b4', tur: 'kart', sahip: 'Ben', kod: { r: 3, s: 'S' } },
+    { id: 'b5', tur: 'kart', sahip: 'Ben', kod: { k: 'mc-uye-hain' } },
+  ] };
+  const s = layout(durum, { ben: 'Ben', oturanlar: ['Ben', 'Ali'] });
+  assert.equal(s.masa.find((b) => b.id === 'b1').arka, 'mc-rol');
+  assert.equal(s.masa.find((b) => b.id === 'b2').arka, 'mc-yasa');
+  assert.deepEqual(s.masa.filter((b) => b.sahip === 'Ali').map((b) => b.arka), [undefined, 'mc-rol', 'mc-uye']);
+  assert.deepEqual(s.el.map((b) => b.id), ['b4', 'b3', 'b5']);
+  assert.equal(kartAdi({ k: 'mc-hain' }), 'Hain');
+  assert.equal(kartAdi({ k: 'yok' }), '?');
+  assert.notEqual(elImza([{ id: 'x', kod: { k: 'mc-hain' } }]), elImza([{ id: 'x', kod: { k: 'mc-sadik' } }]));
+});

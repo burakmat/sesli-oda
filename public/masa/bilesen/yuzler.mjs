@@ -1,4 +1,6 @@
 // Kart yüzü/arka yüz doku atlası. uv() saftır (Node'da test edilir); atlas() yalnız tarayıcıda çağrılır.
+// Set kartları (setler.mjs) ikinci atlastadır: setAtlas(); yuzUv() hangi atlas ve hücre olduğunu söyler.
+import { setHucresi, setHucreSayisi, setHucreleri } from './setler.mjs';
 // Düzen: 8 sütun x 7 satır = 56 hücre; 0 = arka yüz, 1-2 = joker, 3..54 = S, H, D, C x 2..14.
 export const ATLAS = 2048;
 export const SUTUN = 8;
@@ -134,6 +136,118 @@ export function atlas(renkler = {}) {
     g.clip();
     g.scale(hw / KW, hh / KH);
     if (kod) yuzCiz(g, kod, r); else arkaCiz(g, r);
+    g.restore();
+  });
+  return c;
+}
+
+// ---- Set kartları atlası ----
+// Hücreler kart oranında (250 : 349); genişlik 2048, yükseklik satır sayısına göre (en çok 4096).
+export function setAtlasOlcu(n = setHucreSayisi()) {
+  let sutun = 8;
+  const hh = (s) => Math.floor((ATLAS / s) * (KH / KW));
+  while (Math.ceil(Math.max(1, n) / sutun) * hh(sutun) > 4096) sutun++;
+  const satir = Math.max(1, Math.ceil(Math.max(1, n) / sutun));
+  return { sutun, satir, hw: ATLAS / sutun, hh: hh(sutun), w: ATLAS, h: satir * hh(sutun) };
+}
+
+// Kartın atlası ve uv kutusu: { atlas: 0 | 1, uv: [u0, v0, u1, v1] }. Set kartı (kod.k) ya da kapalı set kartı (arka)
+// set atlasındadır; bilinmeyen set kartı iskambil arka yüzüne düşer.
+export function yuzUv(kod, arka) {
+  const i = setHucresi({ kod, arka });
+  if (i < 0) return { atlas: 0, uv: uv(kod && kod.k === undefined ? kod : null) };
+  const o = setAtlasOlcu();
+  const sx = i % o.sutun, sy = Math.floor(i / o.sutun);
+  const ku = 4 / o.w, kv = 4 / o.h;
+  return { atlas: 1, uv: [sx / o.sutun + ku, 1 - ((sy + 1) * o.hh) / o.h + kv, (sx + 1) / o.sutun - ku, 1 - (sy * o.hh) / o.h - kv] };
+}
+
+// Uzun ad yazısını sığdırır (yazı tipi küçülür).
+function sigdir(g, metin, x, y, en, boy) {
+  let b = boy;
+  do { g.font = `bold ${b}px sans-serif`; b -= 2; } while (b > 14 && g.measureText(metin).width > en);
+  g.fillText(metin, x, y);
+}
+
+function setYuzCiz(g, c) {
+  const yazi = c.yazi || '#ffffff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (c.deger !== undefined) {
+    // Sayı kartı: kağıt zemin, renkli kenar, ortada büyük sayı, köşelerde küçük sayı.
+    g.fillStyle = '#f6f3ea';
+    g.fillRect(0, 0, KW, KH);
+    g.strokeStyle = c.renk;
+    g.lineWidth = 14;
+    yuvarlak(g, 14, 14, KW - 28, KH - 28, 16);
+    g.stroke();
+    g.fillStyle = c.renk;
+    yuvarlak(g, 46, 74, KW - 92, KH - 148, 60);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 120px sans-serif';
+    g.fillText(c.deger, KW / 2, KH / 2 + 6);
+    g.fillStyle = c.renk;
+    g.font = 'bold 44px sans-serif';
+    g.fillText(c.deger, 46, 48);
+    g.save();
+    g.translate(KW, KH);
+    g.rotate(Math.PI);
+    g.fillText(c.deger, 46, 48);
+    g.restore();
+    return;
+  }
+  g.fillStyle = c.renk || '#444';
+  g.fillRect(0, 0, KW, KH);
+  g.strokeStyle = 'rgba(255,255,255,.55)';
+  g.lineWidth = 4;
+  yuvarlak(g, 14, 14, KW - 28, KH - 28, 14);
+  g.stroke();
+  g.fillStyle = yazi;
+  if (c.alt) {
+    g.globalAlpha = 0.8;
+    g.font = 'bold 24px sans-serif';
+    g.fillText(c.alt.toLocaleUpperCase('tr'), KW / 2, 46);
+    g.globalAlpha = 1;
+  }
+  if (c.simge) {
+    g.font = '118px sans-serif';
+    g.fillText(c.simge, KW / 2, KH / 2 - 6);
+    // Köşe simgesi: elde kartlar üst üste binince görünen sol şeritte kart tanınsın.
+    g.font = '40px sans-serif';
+    g.fillText(c.simge, 44, 92);
+  }
+  sigdir(g, c.ad || '', KW / 2, KH - 56, KW - 40, 40);
+}
+
+function setArkaCiz(g, a) {
+  arkaCiz(g, { arka: a.renk || '#222', vurgu: a.vurgu || '#ccc' });
+  if (a.yazi) {
+    g.fillStyle = a.renk || '#222';
+    yuvarlak(g, 40, KH / 2 + 62, KW - 80, 48, 12);
+    g.fill();
+    g.fillStyle = a.vurgu || '#ccc';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    sigdir(g, a.yazi, KW / 2, KH / 2 + 87, KW - 100, 30);
+  }
+}
+
+export function setAtlas() {
+  const hucreler = setHucreleri();
+  const o = setAtlasOlcu(hucreler.length);
+  const c = document.createElement('canvas');
+  c.width = o.w;
+  c.height = o.h;
+  const g = c.getContext('2d');
+  hucreler.forEach((h, i) => {
+    g.save();
+    g.translate((i % o.sutun) * o.hw, Math.floor(i / o.sutun) * o.hh);
+    g.beginPath();
+    g.rect(0, 0, o.hw, o.hh);
+    g.clip();
+    g.scale(o.hw / KW, o.hh / KH);
+    if (h.kart) setYuzCiz(g, h.kart); else setArkaCiz(g, h.arka);
     g.restore();
   });
   return c;

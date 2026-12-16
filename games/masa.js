@@ -278,7 +278,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!obj(msg)) return fail(ack, 'Geçersiz parça.');
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
-      const spec = { tur: msg.tur, renk: msg.renk, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet };
+      const spec = { tur: msg.tur, renk: msg.renk, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet, set: msg.set, kisi: msg.kisi };
       let resim = null;
       if (msg.tur === 'tahta') {
         // Sınırlar resim saklanmadan önce bakılır; dolu masaya boşuna yazılmaz.

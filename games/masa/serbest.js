@@ -4,6 +4,7 @@
 // view() çıktısına ASLA girmez; view() kişiye özel üretilir. Hatalar { error } ile döner, st yerinde değişir.
 
 const { deck, shuffle, SUITS } = require('../kart/cards');
+const { setKartiMi, arkaOf, setParcalari } = require('./setler');
 
 const LIMIT = { BILESEN: 300, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
 const MASA = { x: 100, z: 60 }; // konum aralığı [-x, x] × [-z, z]
@@ -35,6 +36,7 @@ function ekle(st, ad, spec, rnd = Math.random) {
   if (!yer) return { error: 'Geçersiz konum.' };
   const [x, z] = yer;
   if (spec.tur === 'zar') return ekleZar(st, spec, rnd);
+  if (spec.tur === 'set') return ekleSet(st, spec, rnd);
   const id = 'b' + st.seq;
   let it;
   switch (spec.tur) {
@@ -80,15 +82,38 @@ function ekleZar(st, spec, rnd) {
   return adet > 1 ? { id: idler[0], idler } : { id: idler[0] };
 }
 
+// Hazır seti kurar (setler.js): desteler karışık, yerleri setin verdiği konumlar (masaya kırpılır).
+// Sınır aşılırsa hiçbir parça eklenmez. Dönüş { id, idler, kisi }.
+function ekleSet(st, spec, rnd) {
+  const r = setParcalari(spec.set, spec.kisi);
+  if (r.error) return r;
+  if (st.items.length + r.parcalar.length > LIMIT.BILESEN) return sinirDolu();
+  const idler = [];
+  for (const p of r.parcalar) {
+    const [x, z] = kirp(p.x, p.z);
+    const id = 'b' + st.seq++;
+    if (p.tur === 'kart') st.items.push({ id, tur: 'kart', kod: p.kod, x, z, aci: 0, acik: p.acik, sahip: null });
+    else st.items.push({ id, tur: 'deste', kartlar: p.acik ? p.kodlar : shuffle(p.kodlar, rnd), x, z, aci: 0, acik: p.acik });
+    idler.push(id);
+  }
+  return { id: idler[0], idler, kisi: r.kisi };
+}
+
 // Bir bileşenin `ad` kişisi için görünümü; gizli bilgi burada elenir.
+// Set kartının arka yüzü (arka) kapalıyken de görünür: masada hangi desteden olduğu zaten bellidir.
 function bilesenGorunum(b, ad) {
   if (b.tur === 'kart') {
     // Başkasının elindeki kartlar tek tek yayınlanmaz (kimlik/sıra izi bırakmasın); view() 'el' özetini ekler.
     if (b.sahip) return { id: b.id, tur: 'kart', sahip: b.sahip, kod: b.sahip === ad ? b.kod : null };
-    return { id: b.id, tur: 'kart', x: b.x, z: b.z, aci: b.aci, acik: b.acik, kod: b.acik ? b.kod : null };
+    const g = { id: b.id, tur: 'kart', x: b.x, z: b.z, aci: b.aci, acik: b.acik, kod: b.acik ? b.kod : null };
+    const arka = b.acik ? null : arkaOf(b.kod);
+    if (arka) g.arka = arka;
+    return g;
   }
   if (b.tur === 'deste') {
     const g = { id: b.id, tur: 'deste', x: b.x, z: b.z, aci: b.aci, acik: b.acik, adet: b.kartlar.length, ust: b.acik ? b.kartlar.at(-1) || null : null };
+    const arka = b.acik ? null : arkaOf(b.kartlar.at(-1));
+    if (arka) g.arka = arka;
     if (b.karisma) g.karisma = b.karisma;
     return g;
   }
@@ -97,12 +122,22 @@ function bilesenGorunum(b, ad) {
 
 function view(st, ad) {
   const bilesenler = [];
-  const eller = new Map(); // başkalarının eli: sahip -> kart sayısı
+  const eller = new Map(); // başkalarının eli: sahip -> { adet, arkalar: { arka: sayı } }
   for (const b of st.items) {
-    if (b.tur === 'kart' && b.sahip && b.sahip !== ad) eller.set(b.sahip, (eller.get(b.sahip) || 0) + 1);
-    else bilesenler.push(bilesenGorunum(b, ad));
+    if (b.tur === 'kart' && b.sahip && b.sahip !== ad) {
+      const e = eller.get(b.sahip) || { adet: 0, arkalar: {} };
+      e.adet++;
+      const arka = arkaOf(b.kod);
+      if (arka) e.arkalar[arka] = (e.arkalar[arka] || 0) + 1;
+      eller.set(b.sahip, e);
+    } else bilesenler.push(bilesenGorunum(b, ad));
   }
-  for (const [sahip, adet] of eller) bilesenler.push({ id: 'el:' + sahip, tur: 'el', sahip, adet });
+  // Set kartlarının arka yüzleri sayıyla (sırasız): elde kaç tane hangi desteden kart olduğu fiziksel masada da görünür.
+  for (const [sahip, e] of eller) {
+    const g = { id: 'el:' + sahip, tur: 'el', sahip, adet: e.adet };
+    if (Object.keys(e.arkalar).length) g.arkalar = Object.fromEntries(Object.entries(e.arkalar).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    bilesenler.push(g);
+  }
   return { kilit: !!st.kilit, bilesenler };
 }
 
@@ -293,8 +328,8 @@ function ayrildi(st, ad, rnd = Math.random) {
 const encode = (st) => JSON.parse(JSON.stringify({ seq: st.seq, kilit: !!st.kilit, items: st.items }));
 
 const kodGecerli = (k) => !!k && typeof k === 'object' && (
-  (Number.isInteger(k.r) && k.r >= 2 && k.r <= 14 && SUITS.includes(k.s)) || (k.j === 1 || k.j === 2));
-const kodTemiz = (k) => (k.j ? { j: k.j } : { r: k.r, s: k.s });
+  (Number.isInteger(k.r) && k.r >= 2 && k.r <= 14 && SUITS.includes(k.s)) || (k.j === 1 || k.j === 2) || setKartiMi(k.k));
+const kodTemiz = (k) => (setKartiMi(k.k) ? { k: k.k } : k.j ? { j: k.j } : { r: k.r, s: k.s });
 const aciTemiz = (a) => (typeof a === 'number' && Number.isFinite(a) ? a : 0);
 
 // Tek bileşeni doğrular; bozuksa null.

@@ -1,7 +1,8 @@
 // Masa HTML üst katmanı: araç çubuğu, bileşen menüsü, dağıt penceresi, el istakası.
 // Kullanıcıdan gelen hiçbir metin innerHTML'e girmez; hepsi textContent ile yazılır.
 import { HAZIR } from './kamera.mjs';
-import { atlas, uv } from './bilesen/yuzler.mjs';
+import { atlas, setAtlas, yuzUv } from './bilesen/yuzler.mjs';
+import { setKarti, setListesi } from './bilesen/setler.mjs';
 import { listeGruplari, zarOzeti } from './kisayollar.mjs';
 import { elOlay as elKarar, yeniElSecim } from './el-secim.mjs';
 
@@ -33,13 +34,14 @@ const dugme = (metin, onclick, sinif = 'sm', oz = {}) => {
 // Kart adı (istaka etiketi): dilden bağımsız simge + değer.
 export function kartAdi(kod) {
   if (!kod) return '';
+  if (kod.k !== undefined) return setKarti(kod.k)?.ad || '?';
   if (kod.j) return 'Joker';
   return `${SIMGE[kod.s] || '?'}${DEGER[kod.r] || kod.r}`;
 }
 
 // El istakasının yeniden kurulup kurulmayacağını belirler: kimlik, kart kodu ve seçili kart aynıysa aynı imza çıkar.
 export function elImza(liste, secili = null) {
-  return JSON.stringify([secili, (liste || []).map((b) => [b.id, b.kod ? (b.kod.j ? `j${b.kod.j}` : `${b.kod.r}${b.kod.s}`) : null])]);
+  return JSON.stringify([secili, (liste || []).map((b) => [b.id, b.kod ? (b.kod.k !== undefined ? `k:${b.kod.k}` : b.kod.j ? `j${b.kod.j}` : `${b.kod.r}${b.kod.s}`) : null])]);
 }
 
 // Dosyayı uzun kenarı en çok 2048 px, JPEG olacak biçimde küçültür; ArrayBuffer döner (olmazsa null).
@@ -146,6 +148,44 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     }
   };
   parca.append(pulDugme, pulSecici, dugme('Tahta resmi', () => dosya.click()), dosya);
+
+  // Hazır setler: seçilen set masaya kurulur; kişi sayısına göre adet değişen setlerde kişi seçilir
+  // (varsayılan masadakilerin sayısı, setin aralığına kırpılır).
+  const setDugme = dugme('Setler', () => {
+    const ac = setSecici.hidden;
+    if (ac) setSeciciDoldur();
+    setSecici.hidden = !ac;
+    setDugme.setAttribute('aria-expanded', String(ac));
+  }, 'sm', { 'aria-expanded': 'false', 'aria-haspopup': 'true' });
+  const setSecici = h('div', 'masa-set-secici', undefined, { role: 'group', 'aria-label': 'Hazır setler' });
+  setSecici.hidden = true;
+  const setKapat = () => { setSecici.hidden = true; setDugme.setAttribute('aria-expanded', 'false'); };
+  function setSeciciDoldur() {
+    const masada = new Set([ben(), ...oturanlar()].filter(Boolean)).size;
+    setSecici.replaceChildren(...setListesi().map((st) => {
+      const satir = h('div', 'masa-set');
+      const bilgi = h('div', 'masa-set-bilgi');
+      bilgi.append(h('strong', undefined, st.ad), h('span', undefined, st.aciklama));
+      satir.append(bilgi);
+      let kisi = null;
+      if (st.kisi) {
+        kisi = h('select', 'masa-set-kisi', undefined, { 'aria-label': 'Kişi sayısı' });
+        for (let n = st.kisi[0]; n <= st.kisi[1]; n++) kisi.append(Object.assign(h('option', undefined, `${n} kişi`), { value: String(n) }));
+        kisi.value = String(Math.min(st.kisi[1], Math.max(st.kisi[0], masada)));
+        satir.append(kisi);
+      }
+      satir.append(dugme('Kur', () => {
+        setKapat();
+        ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined }).then(sonuc);
+      }, 'sm'));
+      return satir;
+    }));
+  }
+  dinle(document, 'pointerdown', (e) => {
+    if (setSecici.hidden || setSecici.contains(e.target) || setDugme.contains(e.target)) return;
+    setKapat();
+  }, true);
+  if (setListesi().length) parca.append(setDugme, setSecici);
 
   const gorunum = h('div', 'masa-grup');
   const kamDugmeleri = [['ustten', 'Üstten'], ['koltugum', 'Koltuğum'], ['elim', 'Elim']];
@@ -418,7 +458,9 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     const d = h('button', 'masa-el-kart', undefined, { type: 'button', 'aria-label': kartAdi(b.kod), 'aria-pressed': 'false' });
     d.dataset.id = b.id;
     const yuz = h('span', 'masa-el-yuz', undefined, { 'aria-hidden': 'true' });
-    const [u0, v0, u1, v1] = uv(b.kod);
+    const y = yuzUv(b.kod);
+    const [u0, v0, u1, v1] = y.uv;
+    if (y.atlas) { setAtlasHazirla(); yuz.classList.add('set'); }
     // Yüzde tabanlı: kart boyu CSS'ten gelir (dar ekranda küçülür).
     const fw = u1 - u0, fh = v1 - v0;
     yuz.style.backgroundSize = `${100 / fw}% ${100 / fh}%`;
@@ -452,6 +494,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         hayalet.removeAttribute('aria-pressed');
         // Hayalet body'ye eklenir; --atlas istakada tanımlı olduğundan kendi üzerine de yazılır.
         hayalet.style.setProperty('--atlas', istaka.style.getPropertyValue('--atlas'));
+        hayalet.style.setProperty('--atlas2', istaka.style.getPropertyValue('--atlas2'));
         document.body.append(hayalet);
       }
       if (hayalet) { hayalet.style.left = e.clientX + 'px'; hayalet.style.top = e.clientY + 'px'; }
@@ -539,6 +582,17 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     }, 'image/png');
   }
   atlasHazirla();
+  // Set kartları atlası: elde ilk set kartı olunca bir kez.
+  let setAtlasUrl = null, setAtlasIstendi = false;
+  function setAtlasHazirla() {
+    if (setAtlasIstendi) return;
+    setAtlasIstendi = true;
+    setAtlas().toBlob((blob) => {
+      if (!blob || yokEdildi) return;
+      setAtlasUrl = URL.createObjectURL(blob);
+      istaka.style.setProperty('--atlas2', `url(${setAtlasUrl})`);
+    }, 'image/png');
+  }
 
   // Masadakiler: kim hangi renkte (kontrol ettiği parçanın çerçevesi bu renk).
   const oyuncuKutu = h('ul', 'masa-oyuncular', undefined, { 'aria-label': 'Masadakiler' });
@@ -598,6 +652,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       for (const f of dinleyiciler.splice(0)) f();
       if (atlasUrl) URL.revokeObjectURL(atlasUrl);
       atlasUrl = null;
+      if (setAtlasUrl) URL.revokeObjectURL(setAtlasUrl);
+      setAtlasUrl = null;
       kap.replaceChildren();
     },
   };

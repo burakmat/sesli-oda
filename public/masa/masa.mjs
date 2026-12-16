@@ -7,6 +7,7 @@ import { kur as hudKur } from './hud.mjs';
 import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
 import { cerceveler, elEtiketleri, kartSayilari, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
 import { layout } from './sahne/serbest.mjs';
+import { setleriYukle } from './bilesen/setler.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
 let kuruluyor = null; // ilk kurulum sözü
@@ -160,7 +161,20 @@ function yenidenBaglandi() {
   setTimeout(dene, 500);
 }
 
+// Hazır set verisi (kart yüzleri, set listesi) bir kez yüklenir; yüklenemezse setsiz devam edilir.
+let setIstegi = null;
+function setVerisi() {
+  if (!setIstegi) {
+    setIstegi = fetch('/masa/setler.json?v=masa12')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => { if (v) setleriYukle(v); })
+      .catch(() => {});
+  }
+  return setIstegi;
+}
+
 async function kurulumYap(kap, secenek) {
+  await setVerisi();
   const canvas = kap.querySelector('canvas');
   const hudKap = kap.querySelector('.masa-hud');
   const { kur } = await import('./cizim.mjs');

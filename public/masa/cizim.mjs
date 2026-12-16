@@ -3,7 +3,7 @@
 import * as THREE from '/vendor/three.module.min.js';
 import { fark } from './fark.mjs';
 import { HAZIR, MASA, sinirla } from './kamera.mjs';
-import { atlas, uv } from './bilesen/yuzler.mjs';
+import { atlas, setAtlas, yuzUv } from './bilesen/yuzler.mjs';
 import { resimGecerli, sayac } from './bilesen/resimler.mjs';
 
 const KART_W = 6.3, KART_H = 8.8;
@@ -135,11 +135,15 @@ const KART_VS = `
     vUv = mix(uvKutu.xy, uvKutu.zw, uv);
     gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   }`;
+// u >= 1: set kartları atlası (u - 1). İki doku da örneklenir (türev/mipmap koşulsuz kalsın), biri seçilir.
 const KART_FS = `
   uniform sampler2D atlas;
+  uniform sampler2D atlas2;
   varying vec2 vUv;
   void main() {
-    gl_FragColor = texture2D(atlas, vUv);
+    vec4 a = texture2D(atlas, vUv);
+    vec4 b = texture2D(atlas2, vUv - vec2(1.0, 0.0));
+    gl_FragColor = mix(a, b, step(1.0, vUv.x));
     #include <colorspace_fragment>
   }`;
 
@@ -207,9 +211,27 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   const uvOz = new THREE.InstancedBufferAttribute(new Float32Array(KAPASITE * 4), 4);
   uvOz.setUsage(THREE.DynamicDrawUsage);
   kartGeo.setAttribute('uvKutu', uvOz);
+  // Set kartları atlası ilk set kartı görününce çizilir (kullanılmıyorsa bellek tutmaz).
+  const bosDoku = tut(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1));
+  bosDoku.needsUpdate = true;
+  let setDoku = null;
   const kartMat = tut(new THREE.ShaderMaterial({
-    uniforms: { atlas: { value: atlasDoku } }, vertexShader: KART_VS, fragmentShader: KART_FS,
+    uniforms: { atlas: { value: atlasDoku }, atlas2: { value: bosDoku } }, vertexShader: KART_VS, fragmentShader: KART_FS,
   }));
+  function setDokuHazirla() {
+    if (setDoku) return;
+    setDoku = tut(new THREE.CanvasTexture(setAtlas()));
+    setDoku.colorSpace = THREE.SRGBColorSpace;
+    setDoku.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    kartMat.uniforms.atlas2.value = setDoku;
+  }
+  // Kartın uv kutusunu yazar; set atlasındaysa u 1 kaydırılır (KART_FS).
+  function uvKoy(i, kod, arkaAd) {
+    const y = yuzUv(kod, arkaAd);
+    const r = y.uv, k = y.atlas ? 1 : 0;
+    if (k) setDokuHazirla();
+    uvOz.setXYZW(i, r[0] + k, r[1], r[2] + k, r[3]);
+  }
   const kartlar = new THREE.InstancedMesh(kartGeo, kartMat, KAPASITE);
   kartlar.frustumCulled = false;
   scene.add(kartlar);
@@ -532,7 +554,6 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
 
   function yaz(simdi) {
     let nk = 0, nd = 0, np = 0, nz = 0, ng = 0;
-    const arka = uv(null);
     // Karıştırılan deste: iki yarıya ayrılır, aradan kartlar ortaya uçar, yarılar yeniden birleşir (iki tur).
     function karismaYaz(o, simdi) {
       const { q, acil, ayir } = karismaAn(o, simdi);
@@ -545,7 +566,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         pv.set(o.k[0] + dx * ca, yy, o.k[2] - dx * sa);
         m4.compose(pv, qy, sv);
         kartlar.setMatrixAt(nk, m4);
-        uvOz.setXYZW(nk, arka[0], arka[1], arka[2], arka[3]);
+        uvKoy(nk, null, o.b.arka);
         nk++;
       };
       for (const yan of [-1, 1]) {
@@ -583,8 +604,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         let kod = null;
         if (o.tur === 'deste') kod = b.acik ? (b.ust || null) : null;
         else kod = b.acik ? b.kod : null;
-        const r = kod ? uv(kod) : arka;
-        uvOz.setXYZW(nk, r[0], r[1], r[2], r[3]);
+        uvKoy(nk, kod, kod ? null : b.arka);
         nk++;
         if (o.tur === 'deste' && nd < KAPASITE) {
           sv.set(KART_W, Math.max(0.05, y - o.kal), KART_H);
