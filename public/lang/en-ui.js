@@ -22,6 +22,12 @@ I18N.add({
   // ---- Oda listesi, hesap, istekler ----
   "Sayfalar": "Pages",
   "Odalar": "Rooms",
+  "Oda filtreleri": "Room filters",
+  "Tümü": "All",
+  "Aktif": "Occupied",
+  "Oda veya oda sahibi ara": "Search by room or owner",
+  "Eşleşen oda yok.": "No matching rooms.",
+  "Filtreleri temizle": "Clear filters",
   "Üyeler": "Members",
   "İstekler": "Requests",
   "İstekler, {0} bekliyor": "Requests, {0} waiting",

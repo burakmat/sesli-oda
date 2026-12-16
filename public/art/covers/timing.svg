@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <radialGradient id="b" r=".78" cy=".6">
-      <stop stop-color="#405bb3"/>
-      <stop offset="1" stop-color="#131744"/>
-    </radialGradient>
     <linearGradient id="paper" x2=".18" y2="1">
       <stop stop-color="#fffef4"/>
       <stop offset="1" stop-color="#ffdda3"/>
@@ -28,21 +24,7 @@
       <stop stop-color="#cb93fc"/>
       <stop offset="1" stop-color="#5844bf"/>
     </linearGradient>
-    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
-      <circle cx="2" cy="2" r="1.4" fill="#68dcfd"/>
-    </pattern>
   </defs>
-  <path fill="url(#b)" d="M0 0H480V240H0z"/>
-  <g opacity=".18">
-    <path fill="url(#dots)" d="M0 40L185 0H295L0 200ZM480 40L230 240H395L480 160Z"/>
-    <circle cx="240" cy="120" r="94" fill="#68dcfd"/>
-    <g stroke="#68dcfd" fill="none">
-      <circle cx="240" cy="120" r="105" stroke-dasharray="68 12 8 10"/>
-      <circle cx="240" cy="120" r="125"/>
-      <circle cx="240" cy="120" r="168" stroke-dasharray="35 20 7 10" stroke-width="3"/>
-    </g>
-    <path d="M0 176 L130 146 M340 106L480 72 M28 200L140 173 M357 152L463 128" stroke="#68dcfd" stroke-width="4"/>
-  </g>
   <ellipse cx="240" cy="211" rx="109" ry="10" fill="#11152c" opacity=".42"/>
   <g transform="translate(103 84) rotate(0) scale(0.86)">
     <path d="M0 -15 Q2 -1 13 0 Q1 2 0 15 Q-1 2 -13 0 Q-2 -2 0 -15" fill="#68dcfd" stroke="none" stroke-width="4"/>

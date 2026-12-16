@@ -137,7 +137,7 @@ window.Lobby = (() => {
 
   // ---------- Odalar ----------
 
-  const MAX_FACES = 5; // kartta en çok bu kadar yüz, fazlası "+N"
+  const MAX_FACES = 4; // kartta en çok bu kadar yüz, fazlası "+N"
   // Dolu oda: hesabın kendisi zaten içerideyse (ör. telefondan dizüstüne geçiş) dolu sayılmaz; sunucu girişte o
   // hesabın eski oturumunu düşürüp öyle sayar.
   // Doluluk count'la (site yöneticisi sayılmaz; yönetici dolu odaya da girer).
@@ -146,15 +146,15 @@ window.Lobby = (() => {
   // Ayar düğmesi: sahip kendi odasında, site yöneticisi her odada (şifreli, dolu ya da hiç girmediği odada da).
   const canManage = (r) => r.role === 'owner' || r.role === 'admin';
 
-  // Tema önizleme şeridi: temanın üç renginden (Theme.preview) küçük bir oda taslağı: oynatıcı, sohbet, vurgu.
+  // Bilinen temalarda odanın kendi resmi, özel temalarda renk önizlemesi.
   function preview(room) {
     const pv = el('span', 'room-pv');
     pv.setAttribute('aria-hidden', 'true');
+    pv.dataset.theme = room.theme || Theme.DEFAULT;
     const c = Theme.preview(room.theme);
     pv.style.setProperty('--pv-bg', c.bg);
-    pv.style.setProperty('--pv-surface', c.surface);
     pv.style.setProperty('--pv-accent', c.accent);
-    pv.append(el('span', 'room-pv-player'), el('span', 'room-pv-side'));
+    pv.append(el('span', 'room-theme', Theme.name(pv.dataset.theme)));
     return pv;
   }
 
@@ -185,14 +185,13 @@ window.Lobby = (() => {
     // Üst şerit: tema önizlemesi, köşelerde rozetler
     const top = el('span', 'room-top');
     top.append(preview(r));
-    const tl = el('span', 'room-badges room-badges-start');
-    if (full) tl.append(badge('', '', 'Dolu'));
-    if (r.role === 'owner') tl.append(badge('badge-accent', icon('crown'), 'Senin odan'));
-    const tr = el('span', 'room-badges room-badges-end');
-    if (r.locked) tr.append(badge('badge-lock', icon('lock'), 'Şifreli'));
-    top.append(tl, tr);
+    const badges = el('span', 'room-badges');
+    if (full) badges.append(badge('', '', 'Dolu'));
+    if (r.role === 'owner') badges.append(badge('badge-accent', icon('crown'), 'Senin odan'));
+    if (r.locked) badges.append(badge('badge-lock', icon('lock'), 'Şifreli'));
+    top.append(badges);
 
-    // Gövde: amblem, ad, sahibi, birleşik rozeti
+    // Gövde: ad, sahibi, birleşik rozeti
     const head = el('span', 'room-head');
     const text = el('span', 'room-head-text');
     text.append(el('span', 'room-name', r.name));
@@ -201,7 +200,7 @@ window.Lobby = (() => {
     owner.append(el('span', 'room-owner-name', r.owner));
     owner.title = `Sahibi: ${r.owner}`;
     text.append(owner);
-    head.append(roomEmblem(r), text);
+    head.append(text);
     const body = el('span', 'room-body');
     body.append(head);
     const partner = r.mergedWith && rooms.find((x) => x.id === r.mergedWith);
@@ -234,6 +233,7 @@ window.Lobby = (() => {
     // Erişilebilir ad görünen eylemi de içerir (ör. "Şifreyle gir").
     const label = [
       `${r.name}: ${I18N.t(action)}`,
+      Theme.name(r.theme || Theme.DEFAULT),
       r.role === 'owner' && 'Senin odan',
       `sahibi ${r.owner}`,
       r.locked && 'şifreli',
@@ -256,6 +256,29 @@ window.Lobby = (() => {
       : '';
   }
 
+  let filter = 'all';
+  const search = $('room-search');
+  const normalize = (s) => (s || '').toLocaleLowerCase('tr').replaceAll('ı', 'i');
+  function selectFilter(value) {
+    filter = value;
+    for (const button of $('room-filters').children) {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    }
+  }
+  $('room-filters').onclick = (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    selectFilter(button.dataset.filter);
+    renderRooms();
+  };
+  search.oninput = () => renderRooms();
+  $('room-clear').onclick = () => {
+    search.value = '';
+    selectFilter('all');
+    renderRooms();
+    search.focus();
+  };
+
   // Liste canlı yenilenir: klavyeyle bir kartın üstündeyken yenilense de odak aynı odada kalır.
   function renderRooms() {
     const list = $('room-list');
@@ -263,6 +286,8 @@ window.Lobby = (() => {
     const focused = active?.dataset.id ? { id: active.dataset.id, cls: active.classList.contains('room-manage') ? 'room-manage' : 'room-card' } : null;
     list.replaceChildren();
     $('room-list-error').hidden = !(rooms === null && loadError);
+    $('room-tools').hidden = !rooms?.length || (rooms.length === 1 && !search.value && filter === 'all');
+    $('room-no-match').hidden = true;
     if (rooms === null) {
       // Henüz liste yok: boş durum, özet ve "Oda aç/iste" görünmez; yükleme sürerken iskelet kartlar
       $('room-list-empty').hidden = true;
@@ -275,12 +300,20 @@ window.Lobby = (() => {
     }
     list.removeAttribute('aria-busy');
     $('room-list-empty').hidden = rooms.length > 0;
-    list.hidden = rooms.length === 0;
-    for (const r of rooms) list.append(roomItem(r));
+    const query = normalize(search.value.trim());
+    for (const r of rooms) {
+      if (filter === 'live' && !r.users.length) continue;
+      if (filter === 'open' && r.locked) continue;
+      if (query && !normalize(r.name).includes(query) && !normalize(r.owner).includes(query)) continue;
+      list.append(roomItem(r));
+    }
+    list.hidden = !list.childElementCount;
+    $('room-no-match').hidden = !rooms.length || !list.hidden;
+    list.classList.toggle('single-room', rooms.length === 1);
     if (focused) list.querySelector(`.${focused.cls}[data-id="${CSS.escape(focused.id)}"]`)?.focus();
     renderSummary();
   }
-  // İskelet kart: gerçek kartın iskeleti (önizleme şeridi, amblem, ad ve sahibi, yüzler ve eylem), aynı dış ölçü
+  // İskelet kart: gerçek kartın iskeleti (önizleme şeridi, ad ve sahibi, yüzler ve eylem), aynı dış ölçü
   function skeletonCard() {
     const card = el('div', 'room-card room-skel');
     card.setAttribute('aria-hidden', 'true');
@@ -288,7 +321,7 @@ window.Lobby = (() => {
     const head = el('span', 'room-head');
     const text = el('span', 'room-head-text');
     text.append(el('span', 'skel skel-name'), el('span', 'skel skel-owner'));
-    head.append(el('span', 'skel skel-emblem'), text);
+    head.append(text);
     const foot = el('span', 'room-foot');
     const facesBox = el('span', 'room-faces');
     facesBox.append(el('span', 'skel skel-face'), el('span', 'skel skel-face'));
@@ -766,6 +799,8 @@ window.Lobby = (() => {
     const view = pathView(location.pathname);
     target = view.room ? homeAfterReload(view.room) : null; // birleşik odada misafir kökenliyse kendi odası
     targetChecked = false;
+    selectFilter('all');
+    search.value = '';
     $('lobby-screen').hidden = false;
     $('lobby-nav-members').hidden = !isAdmin();
     $('lobby-nav').hidden = !isAdmin(); // üyede tek sayfa var: sekme şeridi gereksiz

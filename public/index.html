@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=poster2"></script>
-  <link rel="icon" href="/favicon.svg?v=cat1" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat1">
+  <script src="/i18n.js?v=rooms2"></script>
+  <link rel="icon" href="/favicon.svg?v=cat2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat2">
   <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
-  <link rel="manifest" href="/manifest.webmanifest?v=cat1">
+  <link rel="manifest" href="/manifest.webmanifest?v=cat2">
   <meta name="apple-mobile-web-app-title" content="agalar">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=184">
-  <link rel="stylesheet" href="/css/poster.css?v=6">
-  <link rel="stylesheet" href="/css/listening-room.css?v=6">
-  <link rel="stylesheet" href="/css/games.css?v=yorunge1">
-  <link rel="stylesheet" href="/css/games-radio.css?v=5">
+  <link rel="stylesheet" href="/css/shell.css?v=185">
+  <link rel="stylesheet" href="/css/poster.css?v=8">
+  <link rel="stylesheet" href="/css/listening-room.css?v=7">
+  <link rel="stylesheet" href="/css/games.css?v=worlds2">
+  <link rel="stylesheet" href="/css/games-radio.css?v=6">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -144,7 +144,7 @@
   <main id="join-screen" class="join gig-poster" hidden>
     <header class="join-mast">
       <div class="topbar-brand">
-        <img class="brand-mark" src="/agalar.svg?v=cat1" alt="">
+        <img class="brand-mark" src="/agalar.svg?v=cat2" alt="">
         <span class="agalar-word" translate="no">agalar.app</span>
       </div>
       <p class="join-status"><span class="status-dot" aria-hidden="true"></span><span id="room-status"></span></p>
@@ -211,7 +211,7 @@
   <div id="lobby-screen" class="lobby-screen gig-poster" hidden>
     <header class="topbar roomlist-topbar">
       <div class="topbar-inner">
-        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg?v=cat1" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
+        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg?v=cat2" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
         <nav id="lobby-nav" class="top-tabs" role="tablist" aria-label="Sayfalar">
           <button id="lobby-nav-rooms" class="top-tab active" role="tab" aria-selected="true"><svg class="ic"><use href="#i-home"></use></svg>Odalar</button>
           <button id="lobby-nav-members" class="top-tab" role="tab" aria-selected="false" hidden><svg class="ic"><use href="#i-users"></use></svg>Üyeler</button>
@@ -254,6 +254,21 @@
           <button type="button" id="my-request-dismiss" class="btn btn-ghost btn-icon btn-sm" aria-label="Kapat" hidden><svg class="ic"><use href="#i-x"></use></svg></button>
         </div>
 
+        <div id="room-tools" class="room-tools" hidden>
+          <div id="room-filters" class="room-filters" role="group" aria-label="Oda filtreleri">
+            <button type="button" data-filter="all" aria-pressed="true">Tümü</button>
+            <button type="button" data-filter="live" aria-pressed="false"><svg class="ic"><use href="#i-users"></use></svg>Aktif</button>
+            <button type="button" data-filter="open" aria-pressed="false"><svg class="ic"><use href="#i-unlock"></use></svg>Şifresiz</button>
+          </div>
+          <label class="room-search">
+            <svg class="ic"><use href="#i-search"></use></svg>
+            <input id="room-search" type="search" placeholder="Oda veya oda sahibi ara" aria-label="Oda veya oda sahibi ara" autocomplete="off">
+          </label>
+        </div>
+        <div id="room-no-match" class="room-no-match" role="status" hidden>
+          <span>Eşleşen oda yok.</span>
+          <button type="button" id="room-clear" class="btn btn-ghost btn-sm">Filtreleri temizle</button>
+        </div>
         <ul id="room-list" class="room-grid" aria-label="Odalar"></ul>
 
         <!-- İlk liste alınamadı (liste varken hata olursa liste kalır) -->
@@ -295,7 +310,6 @@
           <p id="members-empty" class="muted empty" hidden></p>
         </div>
       </section>
-      <div class="lobby-cat"><span class="cat-art cat-radio" aria-hidden="true"></span></div>
     </main>
 
     <!-- Hesap penceresi: profil resmi, şifre değiştirme, çıkış -->
@@ -1948,7 +1962,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=poster4"></script>
+  <script src="/app.js?v=worlds2"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1976,7 +1990,7 @@
   <script src="/kart.js?v=iskambil1"></script>
   <script src="/okuma.js?v=pratik1"></script>
   <script src="/boards.js?v=1"></script>
-  <script src="/lobby.js?v=i18n"></script>
+  <script src="/lobby.js?v=rooms2"></script>
   <script src="/pwa.js?v=1"></script>
 </body>
 </html>

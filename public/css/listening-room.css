@@ -7,11 +7,16 @@
 [data-theme=neon] { --sleeve: url('/art/listening/neon.webp'); }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-theme=gece] { --cat-motion: url('/art/listening/night.svg'); }
-  [data-theme=aydinlik] { --cat-motion: url('/art/listening/day.svg'); }
-  [data-theme=kis] { --cat-motion: url('/art/listening/winter.svg'); }
-  [data-theme=piksel] { --cat-motion: url('/art/listening/pixel.svg'); }
-  [data-theme=neon] { --cat-motion: url('/art/listening/neon.svg'); }
+  [data-theme=gece] { --cat-motion: url('/art/listening/night.svg?v=eyes2'); }
+  [data-theme=aydinlik] { --cat-motion: url('/art/listening/day.svg?v=eyes2'); }
+  [data-theme=kis] { --cat-motion: url('/art/listening/winter.svg?v=eyes2'); }
+  [data-theme=piksel] { --cat-motion: url('/art/listening/pixel.svg?v=eyes2'); }
+  [data-theme=neon] { --cat-motion: url('/art/listening/neon.svg?v=eyes2'); }
+}
+
+/* Yalnız öne çıkan kartı hareketlendir. Azaltılmış harekette --cat-motion tanımlanmaz. */
+:is(.single-room, .room-card:hover, .room-card:focus-visible) .room-pv:is([data-theme=gece], [data-theme=aydinlik], [data-theme=piksel], [data-theme=kis], [data-theme=neon]) {
+  background-image: var(--cat-motion, none), var(--sleeve);
 }
 
 /* Özel temalar kendi renk taslaklarını korur. */

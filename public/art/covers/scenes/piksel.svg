@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="tiles" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path fill="#2c174f" d="M0 0h24v24H0zm24 24h24v24H24z"/>
+    </pattern>
+    <pattern id="bricks" width="48" height="24" patternUnits="userSpaceOnUse">
+      <path fill="#371e69" d="M0 0h48v24H0z"/><path fill="#6242a7" d="M0 0h44v8H0ZM0 12h20v8H0zm24 0h24v8H24z"/>
+    </pattern>
+  </defs>
+  <path d="M0 0h480v240H0z" fill="url(#tiles)" opacity=".34"/>
+  <path d="M20 25h8v8h-8zM155 51h8v8h-8zM339 86h8v8h-8zM446 28h8v8h-8z" fill="#8fdaff"/>
+  <path fill="#ffce55" d="M68 40h12v12h12v12H80v12H68V64H56V52h12zM399 68h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/>
+  <path fill="#fc89c6" d="M0 92h40v16h24v28h48v24h24v32h220v-40h36v-28h48v-20h40v136H0Z"/>
+  <path fill="#763bc1" d="M0 104h40v16h24v28h48v24h24v32h220v-40h36v-28h48v-20h40v124H0Z"/>
+  <path fill="url(#bricks)" d="M0 157h48v24h48v24h48v24h192v-24h48v-24h48v-24h48v83H0Z"/>
+  <path stroke="#5af6ed" stroke-width="8" fill="none" d="M0 156h48v24h48v24h48v24h192v-24h48v-24h48v-24h48"/>
+</svg>

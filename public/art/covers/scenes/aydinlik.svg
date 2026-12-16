@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+  <defs>
+    <linearGradient id="air" x2="0" y2="1">
+      <stop stop-color="#57d4da" stop-opacity=".7"/><stop offset="1" stop-color="#fff5c3"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#air)" d="M0 0h480v240H0z"/>
+  <path fill="#ffffec" opacity=".23" d="M240 170 0 63V0ZM240 170 94 0h56Zm0 0L216 0h46Zm0 0L370 0h77Zm0 0L480 66v51ZM0 184v-26l240 12Z"/>
+  <circle cx="397" cy="58" r="44" fill="#ffda53" stroke="#fff6ae" stroke-width="6"/>
+  <path d="M0 96q17-23 42-18c2-60 92-51 88 8q28-6 44 20H0ZM329 119q3-24 43-22 8-39 49-28 25-55 59-25v75Z" fill="#fffdf0"/>
+  <path d="M12 120h82m276 12h70M17 133h25" stroke="#fffdf0" stroke-width="5" stroke-linecap="round"/>
+  <path d="M0 144q101 0 195 80Q352 139 480 149v91H0Z" fill="#88d5ad"/>
+  <path d="M0 207q140-58 305 16 104-53 175-40v57H0Z" fill="#3ba58d"/>
+  <path d="M0 181q90 0 173 59H0ZM480 202q-74-7-119 38h119Z" fill="#b9dd67"/>
+  <path stroke="#fff8b6" stroke-width="6" stroke-linecap="round" d="M20 209h1m17 12h2m35-10h2m21 18h1m296-6h1m38 3h2m20-13h2"/>
+</svg>

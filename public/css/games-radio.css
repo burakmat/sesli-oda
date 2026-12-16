@@ -1,11 +1,15 @@
 /* Oyun kataloğu ve radyo, yerleşik oda temaları. */
 .radio-masthead { display: none; }
 [data-theme=gece] .room {
+  --game-scene: url('/art/covers/scenes/gece.svg');
+  --game-print: drop-shadow(0 3px 4px #21143f80);
   --marquee: #514483;
   --selection: #c8bdff;
   --dial: #91e2ce;
 }
 [data-theme=aydinlik] .room {
+  --game-scene: url('/art/covers/scenes/aydinlik.svg');
+  --game-print: saturate(1.13) drop-shadow(0 3px 0 #fff8df);
   --marquee: #8fdbca;
   --selection: #64409d;
   --dial: #24695c;
@@ -306,6 +310,8 @@
 
 /* Temaya özgü baskı, çerçeve ve düğmeler. */
 [data-theme=piksel] .room {
+  --game-scene: url('/art/covers/scenes/piksel.svg');
+  --game-print: contrast(1.15) drop-shadow(5px 5px 0 #211544);
   --banner-art: linear-gradient(90deg,#140839ad,transparent 47%), url('/art/skies/islands.webp') center 40% / cover no-repeat;
   --globe-art: url('/art/skies/arcade-band.svg') left bottom / auto 95px repeat-x,
     radial-gradient(#a599e380 1px, transparent 1px) 0 0 / 16px 16px;
@@ -329,6 +335,8 @@
   & .radio-masthead, & .games.at-home .game-switch { text-shadow: 3px 3px var(--ink); color: #fff5bc; }
 }
 [data-theme=kis] .room {
+  --game-scene: url('/art/covers/scenes/kis.svg');
+  --game-print: saturate(.88) drop-shadow(0 -3px 1px #fffdef);
   --globe-art: url('/themes/kis/kar-uzak.webp') 0 0 / 430px auto;
   --banner-art: linear-gradient(90deg,#280e13a8,transparent 55%), url('/art/skies/cabin.webp') center 34% / cover no-repeat;
   & .games.at-home .game-switch::before, & .radio-masthead::before { background: var(--trim); height: 22px; bottom: 0; mask: none; opacity: 1; }
@@ -351,6 +359,8 @@
   & .game-home h3::before { clip-path: none; background: none; content: '❄' / ''; line-height: 1; color: var(--highlight); }
 }
 [data-theme=neon] .room {
+  --game-scene: url('/art/covers/scenes/neon.svg');
+  --game-print: saturate(1.45) drop-shadow(-3px 0 0 #4efff6) drop-shadow(3px 0 0 #ff55ad);
   --globe-art: radial-gradient(circle, #cde7ff80 1px, transparent 1.5px) 0 0 / 54px 54px, radial-gradient(circle, #ff77ef7d 1px, transparent 2px) 28px 24px / 92px 92px;
   --banner-art: linear-gradient(90deg,#091126ae,transparent 55%), url('/art/skies/studio.webp') center 45% / cover no-repeat;
   & .radio-globe { background: var(--globe-art), url('/art/skies/spectrum.svg') center bottom / 100% 18% no-repeat, radial-gradient(ellipse at 80% 75%,#301248,#090f28 70%); }

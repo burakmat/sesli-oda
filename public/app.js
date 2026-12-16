@@ -8683,7 +8683,8 @@ function gameIcon(key, cls) {
     cover.decoding = 'async';
     cover.draggable = false;
     cover.onerror = () => cover.remove();
-    cover.src = `/art/covers/${key}.svg`;
+    cover.onload = () => el.classList.add('cover-ready');
+    cover.src = `/art/covers/${key}.svg?v=scene1`;
     el.classList.add('illustrated');
     el.append(cover);
   }
