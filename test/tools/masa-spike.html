@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masa deneme (geçici)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #10151a; color: #e6edf3; font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #panel { position: fixed; top: 8px; left: 8px; background: rgba(0,0,0,.65); padding: 8px 10px; border-radius: 6px; min-width: 300px; pointer-events: none; white-space: pre; }
+  #araclar { position: fixed; top: 8px; right: 8px; display: flex; gap: 6px; }
+  button { font: inherit; padding: 4px 8px; }
+</style>
+</head>
+<body>
+<canvas id="tuval"></canvas>
+<div id="panel"></div>
+<div id="araclar">
+  <button id="karistir">Karıştır (1 sn animasyon)</button>
+  <button id="kalite">Piksel oranı: 1.5</button>
+  <button id="sifirla">Kamerayı sıfırla</button>
+</div>
+<script type="module">
+// Masa deneme sayfası: performans ve touchpad kapısı (atılacak kod).
+import * as THREE from '../../public/vendor/three.module.min.js';
+
+const KART_SAYISI = 300;
+const MASA_YARI = 8; // masa yarı genişliği
+
+const tuval = document.getElementById('tuval');
+const panel = document.getElementById('panel');
+
+// ---- Çizici ----
+const cizici = new THREE.WebGLRenderer({ canvas: tuval, antialias: true });
+let pikselOrani = 1.5;
+function boyutla() {
+  cizici.setPixelRatio(Math.min(window.devicePixelRatio || 1, pikselOrani));
+  cizici.setSize(window.innerWidth, window.innerHeight, false);
+  kamera.aspect = window.innerWidth / window.innerHeight;
+  kamera.updateProjectionMatrix();
+  istekCiz();
+}
+
+const sahne = new THREE.Scene();
+sahne.background = new THREE.Color(0x10151a);
+const kamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+
+// ---- Kamera durumu (hedef noktası + uzaklık + açılar) ----
+const KAMERA_ILK = { x: 0, z: 0, uzak: 14, yaw: 0, egim: 1.0 };
+const kd = { ...KAMERA_ILK };
+function kameraUygula() {
+  kd.uzak = Math.min(30, Math.max(3, kd.uzak));
+  kd.egim = Math.min(1.5, Math.max(0.25, kd.egim));
+  kd.x = Math.min(MASA_YARI, Math.max(-MASA_YARI, kd.x));
+  kd.z = Math.min(MASA_YARI, Math.max(-MASA_YARI, kd.z));
+  const yatay = Math.cos(kd.egim) * kd.uzak;
+  kamera.position.set(
+    kd.x + Math.sin(kd.yaw) * yatay,
+    Math.sin(kd.egim) * kd.uzak,
+    kd.z + Math.cos(kd.yaw) * yatay
+  );
+  kamera.lookAt(kd.x, 0, kd.z);
+  istekCiz();
+}
+
+// ---- Masa kumaşı: küçük gürültü dokusu, tek çizim çağrısı ----
+function kumasDokusu() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1f6b3a';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6000; i++) {
+    const a = Math.random() * 0.12;
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(0,0,0,' + a + ')';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
+  }
+  const d = new THREE.CanvasTexture(c);
+  d.wrapS = d.wrapT = THREE.RepeatWrapping;
+  d.repeat.set(8, 8);
+  d.colorSpace = THREE.SRGBColorSpace;
+  return d;
+}
+const masa = new THREE.Mesh(
+  new THREE.BoxGeometry(MASA_YARI * 2 + 2, 0.4, MASA_YARI * 2 + 2),
+  new THREE.MeshBasicMaterial({ map: kumasDokusu() })
+);
+masa.position.y = -0.2;
+sahne.add(masa);
+
+// ---- Kart atlası: tek doku, 8x6 hücre ----
+const HUCRE_W = 128, HUCRE_H = 170, SUTUN = 8, SATIR = 6, ATLAS = 1024;
+function atlasDokusu() {
+  const c = document.createElement('canvas');
+  c.width = c.height = ATLAS;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const renkler = ['#c0392b', '#111', '#c0392b', '#111'];
+  const simgeler = ['♥', '♠', '♦', '♣'];
+  const degerler = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  for (let i = 0; i < SUTUN * SATIR; i++) {
+    const sx = (i % SUTUN) * HUCRE_W;
+    const sy = Math.floor(i / SUTUN) * HUCRE_H;
+    if (i === 0) {
+      // Hücre 0: kart arkası
+      g.fillStyle = '#1b3a8a';
+      g.fillRect(sx, sy, HUCRE_W, HUCRE_H);
+      g.strokeStyle = '#fff';
+      g.lineWidth = 4;
+      g.strokeRect(sx + 8, sy + 8, HUCRE_W - 16, HUCRE_H - 16);
+      continue;
+    }
+    const t = (i - 1) % 4;
+    const v = (i - 1) % degerler.length;
+    g.fillStyle = '#fafafa';
+    g.fillRect(sx, sy, HUCRE_W, HUCRE_H);
+    g.strokeStyle = '#888';
+    g.lineWidth = 2;
+    g.strokeRect(sx + 1, sy + 1, HUCRE_W - 2, HUCRE_H - 2);
+    g.fillStyle = renkler[t];
+    g.font = 'bold 34px sans-serif';
+    g.fillText(degerler[v], sx + HUCRE_W / 2, sy + 34);
+    g.font = '56px sans-serif';
+    g.fillText(simgeler[t], sx + HUCRE_W / 2, sy + HUCRE_H / 2 + 20);
+  }
+  const d = new THREE.CanvasTexture(c);
+  d.colorSpace = THREE.SRGBColorSpace;
+  d.anisotropy = 4;
+  return d;
+}
+
+// ---- 300 kart: tek InstancedMesh = tek çizim çağrısı ----
+// Her örnek: konum/dönüş (instanceMatrix) + atlas hücresi (hucre özniteliği).
+const kartGeo = new THREE.PlaneGeometry(0.63, 0.88);
+kartGeo.rotateX(-Math.PI / 2); // yüzü yukarı bakar
+const hucreOz = new THREE.InstancedBufferAttribute(new Float32Array(KART_SAYISI), 1);
+kartGeo.setAttribute('hucre', hucreOz);
+const kartMat = new THREE.ShaderMaterial({
+  uniforms: {
+    atlas: { value: atlasDokusu() },
+    boyut: { value: new THREE.Vector4(1 / SUTUN, 1 / SATIR, SUTUN, 0) }
+  },
+  vertexShader: `
+    attribute float hucre;
+    uniform vec4 boyut;
+    varying vec2 vUv;
+    void main() {
+      float sutun = mod(hucre, boyut.z);
+      float satir = floor(hucre / boyut.z);
+      // Atlas dokusunda satır 0 üstte; uv'de y tersine çevrilir.
+      vUv = vec2((sutun + uv.x) * boyut.x, 1.0 - (satir + 1.0 - uv.y) * boyut.y);
+      gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: `
+    uniform sampler2D atlas;
+    varying vec2 vUv;
+    void main() {
+      gl_FragColor = texture2D(atlas, vUv);
+      #include <colorspace_fragment>
+    }`
+});
+const kartlar = new THREE.InstancedMesh(kartGeo, kartMat, KART_SAYISI);
+kartlar.frustumCulled = false;
+sahne.add(kartlar);
+
+// Kart durumları (konum, dönüş, yükseklik)
+const durum = [];
+for (let i = 0; i < KART_SAYISI; i++) {
+  durum.push({
+    x: (Math.random() * 2 - 1) * (MASA_YARI - 1),
+    z: (Math.random() * 2 - 1) * (MASA_YARI - 1),
+    donus: Math.random() * Math.PI * 2,
+    y: 0.01 + (i % 30) * 0.004
+  });
+  hucreOz.setX(i, Math.random() < 0.3 ? 0 : 1 + Math.floor(Math.random() * 47));
+}
+const m4 = new THREE.Matrix4();
+const q = new THREE.Quaternion();
+const yUstu = new THREE.Vector3(0, 1, 0);
+const p = new THREE.Vector3();
+const s1 = new THREE.Vector3(1, 1, 1);
+function kartlariYaz(zaman) {
+  for (let i = 0; i < KART_SAYISI; i++) {
+    const d = durum[i];
+    // Animasyon sürerken kartlar küçük bir daire çizer
+    const k = zaman ? Math.sin(zaman * 0.006 + i) * 0.4 : 0;
+    const kz = zaman ? Math.cos(zaman * 0.006 + i) * 0.4 : 0;
+    q.setFromAxisAngle(yUstu, d.donus + (zaman ? zaman * 0.002 : 0));
+    p.set(d.x + k, d.y, d.z + kz);
+    m4.compose(p, q, s1);
+    kartlar.setMatrixAt(i, m4);
+  }
+  kartlar.instanceMatrix.needsUpdate = true;
+}
+kartlariYaz(0);
+hucreOz.needsUpdate = true;
+
+// ---- İstek üzerine çizim: sürekli döngü yok ----
+let bekliyor = false;
+let animBitis = 0;
+const kareZamanlari = [];
+let sonKareSuresi = 0; // çizim çağrısının CPU süresi
+let sonAralik = 0; // iki kare arası
+let oncekiKare = 0;
+function istekCiz() {
+  if (bekliyor) return;
+  bekliyor = true;
+  requestAnimationFrame(kare);
+}
+function kare(zaman) {
+  bekliyor = false;
+  const canli = zaman < animBitis;
+  if (canli) kartlariYaz(zaman);
+  const t0 = performance.now();
+  cizici.render(sahne, kamera);
+  sonKareSuresi = performance.now() - t0;
+  sonAralik = oncekiKare && zaman - oncekiKare < 200 ? zaman - oncekiKare : 0;
+  oncekiKare = zaman;
+  kareZamanlari.push(zaman);
+  if (canli) {
+    istekCiz();
+  } else {
+    kartlariYaz(0);
+  }
+}
+
+document.getElementById('karistir').addEventListener('click', () => {
+  animBitis = performance.now() + 1000;
+  istekCiz();
+});
+document.getElementById('kalite').addEventListener('click', (e) => {
+  pikselOrani = pikselOrani === 1.5 ? 1 : 1.5;
+  e.target.textContent = 'Piksel oranı: ' + pikselOrani;
+  boyutla();
+});
+document.getElementById('sifirla').addEventListener('click', () => {
+  Object.assign(kd, KAMERA_ILK);
+  kameraUygula();
+});
+
+// ---- Tekerlek eşlemesi (Görev 4 tekerlek() kuralı) ----
+// ctrl -> yakınlaştır, shift -> döndür, diğer -> kaydır
+let sonTekerlek = null;
+function tekerlek(e) {
+  let dx = e.deltaX, dy = e.deltaY;
+  if (e.deltaMode === 1) { dx *= 16; dy *= 16; }
+  if (e.ctrlKey) {
+    kd.uzak /= Math.exp(-dy * 0.01);
+    return 'yakınlaştır';
+  }
+  if (e.shiftKey) {
+    kd.yaw -= (dx || dy) * 0.005;
+    return 'döndür';
+  }
+  // Kaydır: kameranın sağ/ileri eksenlerinde
+  const olcek = kd.uzak * 0.0015;
+  const sag = [Math.cos(kd.yaw), -Math.sin(kd.yaw)];
+  const ileri = [Math.sin(kd.yaw), Math.cos(kd.yaw)];
+  kd.x += (sag[0] * dx + ileri[0] * dy) * olcek;
+  kd.z += (sag[1] * dx + ileri[1] * dy) * olcek;
+  return 'kaydır';
+}
+tuval.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const eylem = tekerlek(e);
+  sonTekerlek = { dx: e.deltaX, dy: e.deltaY, ctrl: e.ctrlKey, shift: e.shiftKey, mod: e.deltaMode, eylem };
+  kameraUygula();
+}, { passive: false });
+
+// ---- Safari gesturestart/gesturechange (kıstırma) ----
+let gestureBaslangic = 14;
+let sonGesture = null;
+tuval.addEventListener('gesturestart', (e) => {
+  e.preventDefault();
+  gestureBaslangic = kd.uzak;
+  sonGesture = { olcek: e.scale };
+});
+tuval.addEventListener('gesturechange', (e) => {
+  e.preventDefault();
+  kd.uzak = gestureBaslangic / e.scale;
+  sonGesture = { olcek: e.scale };
+  kameraUygula();
+});
+tuval.addEventListener('gestureend', (e) => e.preventDefault());
+
+// ---- Sayaçlar: yalnız metin günceller, çizim tetiklemez ----
+function sayaclar() {
+  const simdi = performance.now();
+  while (kareZamanlari.length && simdi - kareZamanlari[0] > 1000) kareZamanlari.shift();
+  const w = sonTekerlek
+    ? `dX=${sonTekerlek.dx.toFixed(1)} dY=${sonTekerlek.dy.toFixed(1)} ctrl=${sonTekerlek.ctrl} shift=${sonTekerlek.shift} mod=${sonTekerlek.mod} -> ${sonTekerlek.eylem}`
+    : '(yok)';
+  const gs = sonGesture ? sonGesture.olcek.toFixed(3) : '(yok)';
+  panel.textContent =
+    `Son 1 sn'de çizilen kare: ${kareZamanlari.length}\n` +
+    `Son karenin çizim süresi: ${sonKareSuresi.toFixed(2)} ms\n` +
+    `Son iki kare arası: ${sonAralik ? sonAralik.toFixed(1) + ' ms' : '-'}\n` +
+    `Çizim çağrısı (render.calls): ${cizici.info.render.calls}\n` +
+    `Üçgen: ${cizici.info.render.triangles}  Kart: ${KART_SAYISI}\n` +
+    `Piksel oranı: ${cizici.getPixelRatio()}\n` +
+    `Son wheel: ${w}\n` +
+    `Safari gesture ölçeği: ${gs}`;
+}
+setInterval(sayaclar, 250);
+
+window.addEventListener('resize', boyutla);
+boyutla();
+kameraUygula();
+sayaclar();
+</script>
+</body>
+</html>
