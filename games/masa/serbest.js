@@ -72,7 +72,7 @@ function ekleZar(st, spec, rnd) {
   for (let i = 0; i < adet; i++) {
     const konum = varsayilan
       ? kirp(...varsayilanYer(st.seq))
-      : kirp(spec.x + (i - (adet - 1) / 2) * 4, spec.z);
+      : kirp(spec.x + (i - (adet - 1) / 2) * 4.5, spec.z);
     const id = 'b' + st.seq++;
     st.items.push({ id, tur: 'zar', deger: Math.floor(rnd() * 6) + 1, atis: 0, x: konum[0], z: konum[1] });
     idler.push(id);
@@ -88,7 +88,9 @@ function bilesenGorunum(b, ad) {
     return { id: b.id, tur: 'kart', x: b.x, z: b.z, aci: b.aci, acik: b.acik, kod: b.acik ? b.kod : null };
   }
   if (b.tur === 'deste') {
-    return { id: b.id, tur: 'deste', x: b.x, z: b.z, aci: b.aci, acik: b.acik, adet: b.kartlar.length, ust: b.acik ? b.kartlar.at(-1) || null : null };
+    const g = { id: b.id, tur: 'deste', x: b.x, z: b.z, aci: b.aci, acik: b.acik, adet: b.kartlar.length, ust: b.acik ? b.kartlar.at(-1) || null : null };
+    if (b.karisma) g.karisma = b.karisma;
+    return g;
   }
   return { ...b };
 }
@@ -159,6 +161,7 @@ function karistir(st, ad, id, rnd = Math.random) {
   if (b.tur !== 'deste') return { error: 'Yalnız deste karıştırılır.' };
   shuffle(b.kartlar, rnd);
   b.acik = false;
+  b.karisma = (b.karisma || 0) + 1; // herkeste karıştırma animasyonu için sayaç (kart sırası hakkında bilgi vermez)
   return {};
 }
 
@@ -309,7 +312,8 @@ function bilesenTemiz(b) {
     }
     case 'deste':
       if (!Array.isArray(b.kartlar) || !b.kartlar.length || b.kartlar.length > 2000 || !b.kartlar.every(kodGecerli)) return null;
-      return { id: b.id, tur: 'deste', kartlar: b.kartlar.map(kodTemiz), x, z, aci: aciTemiz(b.aci), acik: b.acik === true };
+      return { id: b.id, tur: 'deste', kartlar: b.kartlar.map(kodTemiz), x, z, aci: aciTemiz(b.aci), acik: b.acik === true,
+        ...(Number.isInteger(b.karisma) && b.karisma > 0 ? { karisma: b.karisma } : {}) };
     case 'zar':
       if (!Number.isInteger(b.deger) || b.deger < 1 || b.deger > 6) return null;
       return { id: b.id, tur: 'zar', deger: b.deger, atis: Number.isInteger(b.atis) && b.atis > 0 ? b.atis : 0, x, z };

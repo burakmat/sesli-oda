@@ -8,11 +8,11 @@ import { resimGecerli, sayac } from './bilesen/resimler.mjs';
 
 const KART_W = 6.3, KART_H = 8.8;
 const PUL_R = 2.2, PUL_Y = 0.8;
-const ZAR_B = 2.0;
+const ZAR_B = 3.2; // sahne/serbest.mjs YUKSEK.zar = ZAR_B / 2
 const TAHTA_B = 50;
 const KAPASITE = 600; // örnek (instance) üst sınırı; masa sınırı 300
 const KALDIRMA = 1.5;
-const KAYMA_MS = 180, YUVARLANMA_MS = 600;
+const KAYMA_MS = 180, YUVARLANMA_MS = 600, KARISMA_MS = 900;
 const FOV = 45;
 const KALITELER = {
   dusuk: { oran: 1, aa: false, golge: false, duz: false },
@@ -363,7 +363,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     const o = {
       id: b.id, tur: b.tur, b,
       k: [...b.konum], aci: b.aci || 0,
-      an: null, kal: 0, kalHedef: 0, zar: null,
+      an: null, kal: 0, kalHedef: 0, zar: null, kar: null,
       q: b.tur === 'zar' ? yuzQuaternion(b.deger, b.aci) : null,
       mesh: null,
     };
@@ -391,6 +391,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         o.q = yuzQuaternion(b.deger, b.aci);
       }
     }
+    if (b.tur === 'deste' && (b.karisma || 0) > (eski.karisma || 0)) o.kar = { t0: simdi, sure: KARISMA_MS };
     if (b.tur === 'tahta' && b.resim !== eski.resim) { tahtaSil(o); tahtaKur(o); }
   }
 
@@ -408,6 +409,9 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       }
       if (o.zar) {
         if ((simdi - o.zar.t0) / o.zar.sure >= 1) o.zar = null; else canli = true;
+      }
+      if (o.kar) {
+        if ((simdi - o.kar.t0) / o.kar.sure >= 1) o.kar = null; else canli = true;
       }
       if (o.kal !== o.kalHedef) {
         o.kal += (o.kalHedef - o.kal) * kal;
@@ -449,8 +453,48 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   function yaz(simdi) {
     let nk = 0, nd = 0, np = 0, nz = 0, ng = 0;
     const arka = uv(null);
+    // Karıştırılan deste: iki yarıya ayrılır, aradan kartlar ortaya uçar, yarılar yeniden birleşir (iki tur).
+    function karismaYaz(o, simdi) {
+      const p = Math.min(1, (simdi - o.kar.t0) / o.kar.sure);
+      const q = (p * 2) % 1;
+      const acil = Math.sin(q * Math.PI);
+      const ayir = acil * KART_W * 0.5;
+      const yukseklik = Math.max(0.1, o.k[1]);
+      const yarim = Math.max(0.05, yukseklik / 2);
+      const a = o.aci * DEG, ca = Math.cos(a), sa = Math.sin(a);
+      const kart = (dx, yy, aci) => {
+        if (nk >= KAPASITE) return;
+        qy.setFromAxisAngle(yUstu, aci * DEG);
+        pv.set(o.k[0] + dx * ca, yy, o.k[2] - dx * sa);
+        m4.compose(pv, qy, sv);
+        kartlar.setMatrixAt(nk, m4);
+        uvOz.setXYZW(nk, arka[0], arka[1], arka[2], arka[3]);
+        nk++;
+      };
+      for (const yan of [-1, 1]) {
+        const dx = yan * ayir, aci = o.aci + yan * 8 * acil, ust = o.kal + yarim;
+        kart(dx, ust, aci);
+        if (nd < KAPASITE) {
+          qy.setFromAxisAngle(yUstu, aci * DEG);
+          sv.set(KART_W, yarim, KART_H);
+          pv.set(o.k[0] + dx * ca, ust - 0.01, o.k[2] - dx * sa);
+          m4.compose(pv, qy, sv);
+          desteGovde.setMatrixAt(nd++, m4);
+          sv.set(1, 1, 1);
+        }
+      }
+      // Ayrılmış yarılardan ortaya uçan kartlar (sırayla sol/sağ).
+      for (let i = 0; i < 4; i++) {
+        const t = (q - 0.15 - i * 0.12) / 0.3;
+        if (t <= 0 || t >= 1) continue;
+        const yan = i % 2 ? 1 : -1;
+        kart(yan * ayir * (1 - ease(t)), o.kal + yarim + 0.05 + Math.sin(t * Math.PI) * 1.8, o.aci + yan * 8 * (1 - t));
+      }
+      if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, KART_W + ayir * 2, KART_H, yarim);
+    }
     for (const o of nesneler.values()) {
       const b = o.b, y = konumY(o);
+      if (o.tur === 'deste' && o.kar) { karismaYaz(o, simdi); continue; }
       if (o.tur === 'kart' || o.tur === 'deste') {
         if (nk >= KAPASITE) continue;
         qy.setFromAxisAngle(yUstu, o.aci * DEG);

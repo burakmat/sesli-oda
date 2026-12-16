@@ -167,6 +167,15 @@ test('serbest: karıştır yalnız desteyi karıştırır ve kapatır', () => {
   assert.notEqual(JSON.stringify(ogeBul(st, d).kartlar), once);
   assert.equal(ogeBul(st, d).kartlar.length, 52);
   assert.equal(ogeBul(st, d).acik, false);
+  // Sayaç herkese gider (animasyon); kalıcı kayıttan geri gelir, bozuk değer atılır.
+  assert.equal(S.view(st, 'Veli').bilesenler.find((b) => b.id === d).karisma, 1);
+  S.karistir(st, 'Ali', d, seeded(5));
+  assert.equal(S.view(st, 'Ali').bilesenler.find((b) => b.id === d).karisma, 2);
+  assert.equal(ogeBul(S.decode(S.encode(st)), d).karisma, 2);
+  const bozukKayit = S.encode(st);
+  bozukKayit.items.find((b) => b.id === d).karisma = 'x';
+  assert.equal(ogeBul(S.decode(bozukKayit), d).karisma, undefined);
+  assert.equal(S.view(S.decode(bozukKayit), 'Ali').bilesenler.find((b) => b.id === d).karisma, undefined);
   const p = S.ekle(st, 'Ali', { tur: 'pul', renk: 0 }).id;
   assert.ok('error' in S.karistir(st, 'Ali', p));
   assert.deepEqual(S.karistir(st, 'Ali', 'b99'), YOK);

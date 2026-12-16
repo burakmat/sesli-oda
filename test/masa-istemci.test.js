@@ -19,7 +19,7 @@ test('layout: ben alt kenarda, başkasının eli kapalı ve koltuğunda', async 
   ] };
   const s = layout(durum, { ben: 'Ben', oturanlar: ['Ali', 'Ben'] });
   const y = (id) => s.masa.find((b) => b.id === id).konum[1];
-  assert.equal(y('b1'), 0.05); assert.equal(y('b3'), 0.4); assert.equal(y('b4'), 1.0); assert.equal(y('b5'), 0.01);
+  assert.equal(y('b1'), 0.05); assert.equal(y('b3'), 0.4); assert.equal(y('b4'), 1.6); assert.equal(y('b5'), 0.01);
   assert.equal(y('b2'), 10 * 0.03);
   const ali = s.masa.filter((b) => b.sahip === 'Ali');
   assert.equal(ali.length, 3);

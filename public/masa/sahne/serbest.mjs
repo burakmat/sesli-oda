@@ -2,7 +2,7 @@
 import { MASA } from '../kamera.mjs';
 
 const SIRA_RENK = { S: 0, H: 1, D: 2, C: 3 };
-const YUKSEK = { tahta: 0.01, kart: 0.05, pul: 0.4, zar: 1.0 };
+const YUKSEK = { tahta: 0.01, kart: 0.05, pul: 0.4, zar: 1.6 }; // zar: cizim.mjs ZAR_B / 2
 const ARALIK = 3; // yelpazede kartlar arası
 
 function elSirasi(a, b) {
@@ -45,6 +45,7 @@ export function layout(durum, { ben, oturanlar = [] } = {}) {
     if (b.resim !== undefined) s.resim = b.resim;
     if (b.deger !== undefined) s.deger = b.deger;
     if (b.atis !== undefined) s.atis = b.atis;
+    if (b.karisma !== undefined) s.karisma = b.karisma;
     masa.push(s);
   }
   elim.sort(elSirasi);
