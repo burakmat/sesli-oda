@@ -313,9 +313,9 @@ test('ag: taşıma 50 ms\'de bir; ilki hemen, aralık sonunda son konum', async 
 test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır', async () => {
   const { baglan } = await yukle('ag');
   const s = sahteSoket();
-  const ag = baglan(s, { durum() {}, tutuldu() {}, tasindi() {} });
+  const ag = baglan(s, { durum() {}, tutuldu() {}, tasindi() {}, dokundu() {} });
   const p = ag.ac();
-  assert.equal(s.kayitli(), 3);
+  assert.equal(s.kayitli(), 4); // durum, tutuldu, tasindi, dokundu
   assert.equal(s.gidenler.at(-1).olay, 'masa:ac');
   s.gidenler.at(-1).a.at(-1)({ durum: { bilesenler: [] }, tutulan: {} }); // ack
   assert.deepEqual(await p, { durum: { bilesenler: [] }, tutulan: {} });
@@ -327,7 +327,7 @@ test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır'
   assert.equal(s.kayitli(), 0);
   assert.equal(s.gidenler.at(-1).olay, 'masa:kapat');
   ag.ac(); // ikinci açışta yeniden kurulur
-  assert.equal(s.kayitli(), 3);
+  assert.equal(s.kayitli(), 4);
   ag.kapat();
   assert.equal(s.kayitli(), 0);
 });
@@ -775,4 +775,24 @@ test('zarOzeti: atlanan zar varsa bildirir', async () => {
   const r = { degerler: [{ id: 'a', deger: 2 }, { id: 'b', deger: 4 }], toplam: 6, atlanan: 0 };
   assert.equal(zarOzeti(r), 'Zarlar: 2, 4 — toplam 6');
   assert.equal(zarOzeti({ ...r, atlanan: 2 }), 'Zarlar: 2, 4 — toplam 6 (2 zar atılmadı)');
+});
+
+test('oyuncu: renk sırası palete, çerçeve haritası ve lejant', async () => {
+  const o = await yukle('oyuncu');
+  const renkler = { Ali: 0, Veli: 1, Ayse: 11, Bozuk: 'x', Eksi: -1 };
+  assert.equal(o.oyuncuRengi(renkler, 'Ali'), o.OYUNCU_RENKLERI[0]);
+  assert.equal(o.oyuncuRengi(renkler, 'Ayse'), o.OYUNCU_RENKLERI[1]); // palet döner
+  for (const ad of ['Bozuk', 'Eksi', 'Yok', 'toString', 'constructor']) assert.equal(o.oyuncuRengi(renkler, ad), null, ad);
+  assert.equal(o.oyuncuRengi(null, 'Ali'), null);
+  assert.equal(o.OYUNCU_RENKLERI.length, require('../games/masa').RENK_SAYISI);
+  assert.equal(new Set(o.OYUNCU_RENKLERI).size, o.OYUNCU_RENKLERI.length);
+  // Başkasının eli sahibinin renginde; benim elim çerçevesiz; tutan, eli geçersiz kılar; sürüklediğim benim rengimde.
+  const masa = [{ id: 'el:Veli:0', sahip: 'Veli' }, { id: 'el:Ali:0', sahip: 'Ali' }, { id: 'b1' }, { id: 'b2' }, { id: 'b3' }];
+  const m = o.cerceveler({ masa, tutulan: new Map([['b1', 'Veli'], ['b9', 'Kimse']]), yerel: ['b2'], ben: 'Ali', renkler });
+  assert.deepEqual([...m], [['el:Veli:0', o.OYUNCU_RENKLERI[1]], ['b1', o.OYUNCU_RENKLERI[1]], ['b2', o.OYUNCU_RENKLERI[0]]]);
+  assert.equal(o.cerceveler({ yerel: ['b2'], ben: 'Yeni', renkler }).size, 0); // rengim gelmeden çerçeve yok
+  assert.equal(o.cerceveler().size, 0);
+  // Lejant: ben önce, rengi olmayan ve odada olmayan yok.
+  assert.deepEqual(o.oyuncuListesi(renkler, ['Veli', 'Ayse', 'Yok', 'Veli'], 'Ali').map((x) => [x.ad, x.ben]), [['Ali', true], ['Ayse', false], ['Veli', false]]);
+  assert.deepEqual(o.oyuncuListesi({}, ['Veli'], 'Ali'), []);
 });

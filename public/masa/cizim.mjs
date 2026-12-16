@@ -13,6 +13,8 @@ const TAHTA_B = 50;
 const KAPASITE = 600; // örnek (instance) üst sınırı; masa sınırı 300
 const KALDIRMA = 1.5;
 const KAYMA_MS = 180, YUVARLANMA_MS = 600, KARISMA_MS = 900;
+const DOKUNUS_MS = 1600, DOKUNUS_SON_MS = 300; // işlem çerçevesi: bu kadar durur, son kısmında içeri çekilir
+const CERCEVE = 0.75; // oyuncu çerçevesinin kalınlığı (birim, her yanda)
 const FOV = 45;
 const KALITELER = {
   dusuk: { oran: 1, aa: false, golge: false, duz: false },
@@ -237,6 +239,20 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   golgeler.renderOrder = 1;
   scene.add(golgeler);
 
+  // Oyuncu çerçeveleri: parçanın hemen altında, ondan biraz büyük renkli levha; parça ortasını örter, kenarı kalır.
+  // Saydam geçişte gölgeden ve üzerine gelme vurgusundan sonra çizilir.
+  const cerceveMat = tut(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false }));
+  const cerceveKare = new THREE.InstancedMesh(kartGeo, cerceveMat, KAPASITE);
+  const cerceveDaire = new THREE.InstancedMesh(tut(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2)), cerceveMat, KAPASITE);
+  for (const m of [cerceveKare, cerceveDaire]) {
+    m.frustumCulled = false;
+    m.renderOrder = 3;
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(KAPASITE * 3), 3);
+    scene.add(m);
+  }
+  const kalici = new Map(); // id -> THREE.Color (tutulan, sürüklenen, başkasının eli)
+  const gecici = new Map(); // id -> { renk: THREE.Color, t0 } (son işlem)
+
   const vurguMat = tut(new THREE.MeshBasicMaterial({ color: new THREE.Color(renkler.accent), transparent: true, opacity: 0.85, depthWrite: false }));
   const vurguMesh = new THREE.Mesh(kartGeo, vurguMat);
   vurguMesh.visible = false;
@@ -418,6 +434,8 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         if (Math.abs(o.kalHedef - o.kal) < 0.01) o.kal = o.kalHedef; else canli = true;
       }
     }
+    // Süresi dolan işlem çerçeveleri (parçası hiç gelmemiş ya da silinmiş olanlar da) düşer.
+    for (const [id, g] of gecici) { if (simdi - g.t0 >= DOKUNUS_MS) gecici.delete(id); else canli = true; }
     // kamera: üstel yumuşatma; süre ~ 4 zaman sabiti
     const tau = kamSure / 4000;
     const a = kamIlk ? 1 : 1 - Math.exp(-dt / tau);
@@ -450,15 +468,58 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     sv.set(1, 1, 1);
   }
 
+  function karismaAn(o, simdi) {
+    const p = Math.min(1, (simdi - o.kar.t0) / o.kar.sure);
+    const q = (p * 2) % 1;
+    const acil = Math.sin(q * Math.PI);
+    return { q, acil, ayir: acil * KART_W * 0.5 };
+  }
+
+  // Oyuncu çerçevesi: kalıcı olan önce; yoksa son işlemin çerçevesi (sonunda içeri çekilerek kaybolur).
+  let nck = 0, ncd = 0;
+  function cerceveYaz(o, simdi) {
+    let renk = kalici.get(o.id), guc = 1;
+    if (!renk) {
+      const g = gecici.get(o.id);
+      if (!g) return;
+      renk = g.renk;
+      const kalan = DOKUNUS_MS - (simdi - g.t0);
+      if (kalan <= 0) return;
+      guc = Math.min(1, kalan / DOKUNUS_SON_MS);
+    }
+    const pay = CERCEVE * guc;
+    const y = konumY(o);
+    let w, h, yy, daire = false;
+    if (o.tur === 'kart') { w = KART_W; h = KART_H; yy = y - 0.02; }
+    else if (o.tur === 'deste') { w = KART_W + (o.kar ? karismaAn(o, simdi).ayir * 2 : 0); h = KART_H; yy = o.kal + 0.015; }
+    else if (o.tur === 'zar') { w = h = ZAR_B; yy = y - ZAR_B / 2 + 0.02; }
+    else if (o.tur === 'pul') { w = h = PUL_R * 2; yy = y - PUL_Y / 2 + 0.02; daire = true; }
+    else if (o.tur === 'tahta' && o.mesh) { w = o.mesh.scale.x; h = o.mesh.scale.z; yy = y - 0.005; }
+    else return;
+    qy.setFromAxisAngle(yUstu, o.aci * DEG);
+    pv.set(o.k[0], Math.max(0.012, yy), o.k[2]);
+    if (daire) {
+      if (ncd >= KAPASITE) return;
+      sv.set(w / 2 + pay, 1, h / 2 + pay);
+      m4.compose(pv, qy, sv);
+      cerceveDaire.setMatrixAt(ncd, m4);
+      cerceveDaire.setColorAt(ncd++, renk);
+    } else {
+      if (nck >= KAPASITE) return;
+      sv.set((w + pay * 2) / KART_W, 1, (h + pay * 2) / KART_H);
+      m4.compose(pv, qy, sv);
+      cerceveKare.setMatrixAt(nck, m4);
+      cerceveKare.setColorAt(nck++, renk);
+    }
+    sv.set(1, 1, 1);
+  }
+
   function yaz(simdi) {
     let nk = 0, nd = 0, np = 0, nz = 0, ng = 0;
     const arka = uv(null);
     // Karıştırılan deste: iki yarıya ayrılır, aradan kartlar ortaya uçar, yarılar yeniden birleşir (iki tur).
     function karismaYaz(o, simdi) {
-      const p = Math.min(1, (simdi - o.kar.t0) / o.kar.sure);
-      const q = (p * 2) % 1;
-      const acil = Math.sin(q * Math.PI);
-      const ayir = acil * KART_W * 0.5;
+      const { q, acil, ayir } = karismaAn(o, simdi);
       const yukseklik = Math.max(0.1, o.k[1]);
       const yarim = Math.max(0.05, yukseklik / 2);
       const a = o.aci * DEG, ca = Math.cos(a), sa = Math.sin(a);
@@ -492,8 +553,10 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       }
       if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, KART_W + ayir * 2, KART_H, yarim);
     }
+    nck = 0; ncd = 0;
     for (const o of nesneler.values()) {
       const b = o.b, y = konumY(o);
+      if (kalici.size || gecici.size) cerceveYaz(o, simdi);
       if (o.tur === 'deste' && o.kar) { karismaYaz(o, simdi); continue; }
       if (o.tur === 'kart' || o.tur === 'deste') {
         if (nk >= KAPASITE) continue;
@@ -555,6 +618,8 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     goster(pullar, np); if (pullar.instanceColor) pullar.instanceColor.needsUpdate = true;
     goster(zarlar, nz);
     goster(golgeler, golgeVar() ? ng : 0);
+    goster(cerceveKare, nck); if (cerceveKare.instanceColor) cerceveKare.instanceColor.needsUpdate = true;
+    goster(cerceveDaire, ncd); if (cerceveDaire.instanceColor) cerceveDaire.instanceColor.needsUpdate = true;
   }
 
   function vurguYaz() {
@@ -744,6 +809,21 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       return { id: enIyi, masa: m ? [m[0], m[1]] : null };
     },
 
+    // Kalıcı oyuncu çerçeveleri: Map<id, css renk>; verilen küme öncekinin yerine geçer.
+    cerceveler(harita) {
+      kalici.clear();
+      for (const [id, renk] of harita || []) kalici.set(id, renkOku(renk, '#ffffff'));
+      istek();
+    },
+
+    // Son işlem: bu parçalar kısa süre `renk` çerçevesiyle görünür.
+    dokun(idler, renk) {
+      if (!Array.isArray(idler) || !renk) return;
+      const c = renkOku(renk, '#ffffff'), t0 = performance.now();
+      for (const id of idler) if (typeof id === 'string') gecici.set(id, { renk: c, t0 });
+      istek();
+    },
+
     vurgula(id) {
       const yeni = id && nesneler.has(id) ? id : null;
       if (yeni === vurguId) return;
@@ -782,7 +862,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       nesneler.clear();
       for (const d of dokular.values()) if (d.doku) d.doku.dispose();
       for (const k of kaynaklar) if (k && k.dispose) k.dispose();
-      for (const m of [kartlar, desteGovde, pullar, zarlar, golgeler]) m.dispose();
+      for (const m of [kartlar, desteGovde, pullar, zarlar, golgeler, cerceveKare, cerceveDaire]) m.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

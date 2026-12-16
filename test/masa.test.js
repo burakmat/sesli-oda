@@ -479,3 +479,71 @@ test('kilitli masada yönetici olmayan desteyeEkle ve zarlar yapamaz', async () 
   assert.deepEqual(await ack(uye, 'masa:islem', { tur: 'zarlar' }), { error: KILIT_HATA });
   assert.deepEqual(await ack(uye, 'masa:islem', { tur: 'desteyeEkle', id: 'b1', desteId: 'b2' }), { error: KILIT_HATA });
 });
+
+test('renkler: masaya oturana ayrı renk; yeni gelen ötekilere yayılır; kapatıp açınca aynı kalır', async () => {
+  const id = await oda();
+  const ali = await girdi(id, 'Ali');
+  const veli = await girdi(id, 'Veli');
+  assert.deepEqual((await ack(ali, 'masa:ac')).durum.renkler, { Ali: 0 });
+  const yayildi = until(ali, 'masa:durum', (d) => d.renkler && 'Veli' in d.renkler);
+  assert.deepEqual((await ack(veli, 'masa:ac')).durum.renkler, { Ali: 0, Veli: 1 });
+  assert.deepEqual((await yayildi).renkler, { Ali: 0, Veli: 1 });
+  ali.emit('masa:kapat');
+  assert.deepEqual((await ack(ali, 'masa:ac')).durum.renkler, { Ali: 0, Veli: 1 });
+});
+
+test('masa:dokundu: yapanın adı ve masadaki parçalar herkese gider; ele çekilen kartın kimliği gitmez', async () => {
+  const { ali, veli } = await ikili();
+  const bekle = (by, ok) => until(veli, 'masa:dokundu', (m) => m.by === by && ok(m.idler));
+  let o = bekle('Ali', () => true);
+  const d = (await ack(ali, 'masa:ekle', { tur: 'deste' })).id;
+  assert.deepEqual((await o).idler, [d]);
+  o = bekle('Ali', () => true);
+  await ack(ali, 'masa:islem', { tur: 'karistir', id: d });
+  assert.deepEqual((await o).idler, [d]);
+  o = bekle('Ali', () => true);
+  await ack(ali, 'masa:islem', { tur: 'cek', id: d, hedef: 'el' });
+  assert.deepEqual((await o).idler, [d]); // eldeki kartın kimliği yayınlanmaz
+  o = bekle('Ali', () => true);
+  const c = await ack(ali, 'masa:islem', { tur: 'cek', id: d, hedef: { x: 30, z: 0 } });
+  assert.deepEqual((await o).idler, [d, c.idler[0]]);
+  // Veli tutup bırakır: çerçeve Veli'nin.
+  const a = until(ali, 'masa:dokundu', (m) => m.by === 'Veli');
+  assert.deepEqual(await ack(veli, 'masa:tut', { id: c.idler[0] }), {});
+  await ack(veli, 'masa:birak', { id: c.idler[0], x: -30, z: 0 });
+  assert.deepEqual((await a).idler, [c.idler[0]]);
+  // Silme ve reddedilen işlem olay üretmez.
+  const sus = sessiz(veli, 'masa:dokundu');
+  await ack(ali, 'masa:islem', { tur: 'sil', id: c.idler[0] });
+  await ack(ali, 'masa:islem', { tur: 'karistir', id: 'b999' });
+  await sus;
+});
+
+test('renkAta (birim): boş en küçük sıra, kalıcılık, kapalının sırası devralınır, taşarsa döner', () => {
+  const { renkAta } = require('../games/masa');
+  const h = new Map();
+  assert.equal(renkAta(h, new Set(), 'A', 3), 0);
+  assert.equal(renkAta(h, new Set(['A']), 'B', 3), 1);
+  assert.equal(renkAta(h, new Set(['A', 'B']), 'A', 3), 0); // aynı ad aynı renk
+  h.delete('A');
+  assert.equal(renkAta(h, new Set(['B']), 'C', 3), 0); // boşalan en küçük sıra
+  assert.equal(renkAta(h, new Set(['B', 'C']), 'D', 3), 2);
+  // hepsi dolu: masası kapalı olanın (B) sırası devralınır
+  assert.equal(renkAta(h, new Set(['C', 'D']), 'E', 3), 1);
+  assert.equal(h.has('B'), false);
+  // hepsi dolu ve açık: sıra döner, yine de bir renk verilir
+  const r = renkAta(h, new Set(['C', 'D', 'E']), 'F', 3);
+  assert.ok(Number.isInteger(r) && r >= 0 && r < 3);
+});
+
+test('dokunulan (birim): işleme göre çerçevelenecek parçalar', () => {
+  const { dokunulan } = require('../games/masa');
+  assert.deepEqual(dokunulan({ tur: 'zar', id: 'z' }, {}), ['z']);
+  assert.deepEqual(dokunulan({ tur: 'cek', id: 'd', hedef: 'el' }, { idler: ['k1', 'k2'] }), ['d']);
+  assert.deepEqual(dokunulan({ tur: 'cek', id: 'd', hedef: { x: 0, z: 0 } }, { idler: ['k1'] }), ['d', 'k1']);
+  assert.deepEqual(dokunulan({ tur: 'masayaKoy', id: 'eski' }, { id: 'yeni' }), ['yeni']);
+  assert.deepEqual(dokunulan({ tur: 'desteyeEkle', id: 'k', desteId: 'd' }, {}), ['d']);
+  assert.deepEqual(dokunulan({ tur: 'zarlar' }, { degerler: [{ id: 'z1', deger: 3 }, { id: 'z2', deger: 5 }] }), ['z1', 'z2']);
+  assert.deepEqual(dokunulan({ tur: 'elineAl', id: 'k' }, {}), []);
+  assert.deepEqual(dokunulan({ tur: 'sil', id: 'k' }, {}), []);
+});

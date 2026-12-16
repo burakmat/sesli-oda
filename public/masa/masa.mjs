@@ -5,6 +5,7 @@ import { baglan } from './ag.mjs';
 import { bagla } from './kontrol.mjs';
 import { kur as hudKur } from './hud.mjs';
 import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
+import { cerceveler, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
 import { layout } from './sahne/serbest.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
@@ -60,8 +61,11 @@ function ciz() {
   const s = layout(d, { ben, oturanlar: halka(secenek.oturanlar(), ben) });
   cizim.guncelle({ masa: s.masa });
   for (const [id, by] of tutulan) cizim.kaldir(id, !!by);
+  const renkler = d.renkler || {};
+  cizim.cerceveler(cerceveler({ masa: s.masa, tutulan, yerel: yerelKonum.keys(), ben, renkler }));
   hud.el(s.el);
   hud.durum(d);
+  hud.oyuncular(oyuncuListesi(renkler, secenek.oturanlar(), ben));
 }
 // Sık gelen taşıma olayları tek kareye toplanır.
 function planla() {
@@ -78,6 +82,12 @@ function tutuldu(m) {
   if (!m || typeof m.id !== 'string') return;
   if (m.by) tutulan.set(m.id, m.by); else { tutulan.delete(m.id); kurulum?.cizim.kaldir(m.id, false); }
   planla();
+}
+// Biri parçalarla oynadı (çekti, karıştırdı, attı, bıraktı...): kısa süre onun renginde çerçeve.
+function dokundu(m) {
+  if (!m || !Array.isArray(m.idler) || !acik || !kurulum) return;
+  const renk = oyuncuRengi(durum.renkler, m.by);
+  if (renk) kurulum.cizim.dokun(m.idler, renk);
 }
 function tasindi(m) {
   if (!m || typeof m.id !== 'string' || yerelKonum.has(m.id)) return;
@@ -154,7 +164,7 @@ async function kurulumYap(kap, secenek) {
     return null;
   }
   hudKap.classList.remove('hata');
-  const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi });
+  const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi, dokundu });
   const hud = hudKur(hudKap, {
     ag, cizim, kamera: { al: kameraAl, koy: kameraKoy, hazir: hazirAl }, ben: () => (kurulum ? kurulum.secenek : secenek).ad(),
     toast: (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); }, oturanlar: secenek.oturanlar,

@@ -4,11 +4,12 @@ const ZAMAN_ASIMI = 5000;
 const TASI_ARALIK = 50;
 const BAGLANTI_YOK = 'Bağlantı yok, tekrar dene.';
 
-export function baglan(socket, { durum, tutuldu, tasindi } = {}) {
+export function baglan(socket, { durum, tutuldu, tasindi, dokundu } = {}) {
   const dinleyiciler = [
     ['masa:durum', (d) => durum && durum(d)],
     ['masa:tutuldu', (m) => tutuldu && tutuldu(m)],
     ['masa:tasindi', (m) => tasindi && tasindi(m)],
+    ['masa:dokundu', (m) => dokundu && dokundu(m)],
   ];
   let dinliyor = false;
   let son = 0;

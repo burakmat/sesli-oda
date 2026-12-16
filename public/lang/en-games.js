@@ -887,6 +887,8 @@ I18N.add({
   "Masayı kilitle": "Lock table",
   "Masayı aç": "Unlock table",
   "Masa kilitli": "Table locked",
+  "Masadakiler": "At the table",
+  "sen": "you",
   "Masayı temizle": "Clear table",
   "Emin misin? Evet, temizle": "Are you sure? Yes, clear",
   "Çevir": "Flip",

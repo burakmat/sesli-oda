@@ -4057,8 +4057,16 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-hud .masa-ipucu[hidden] { display: none; }
 .masa-hayalet { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg); margin: 0; border: 0; background: none; box-shadow: none; opacity: .92; }
 .masa-kilit-etiket { color: var(--danger); font-size: 13px; }
+/* Masadakiler: oyuncu renkleri (parça çerçeveleri bu renkte). Geniş ekranda sağ üstte, dar ekranda sol üstte. */
+.masa-oyuncular { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; flex-direction: column; gap: 4px; max-width: 160px; max-height: calc(100% - 120px); overflow: auto; margin: 0; padding: 6px 8px; list-style: none; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); font-size: 12px; pointer-events: none; }
+.masa-oyuncular[hidden] { display: none; }
+.masa-oyuncu { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.masa-oyuncu-renk { flex: none; width: 12px; height: 12px; border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+.masa-oyuncu-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.masa-oyuncu-sen { flex: none; color: var(--muted); }
 
 @media (max-width: 600px), (max-height: 500px) {
+  .masa-oyuncular { right: auto; left: 8px; max-width: 120px; font-size: 11px; padding: 4px 6px; }
   /* Dar ekran (yatay telefon gibi kısa ekran da): araç çubuğu alttan çekmece, istaka iki sıra; kamera üstten görünüme kilitli. */
   .masa-cekmece { display: inline-flex; position: absolute; top: 8px; right: 8px; z-index: 4; }
   .masa-arac { top: auto; bottom: 0; left: 0; right: 0; max-height: 55%; overflow: auto; flex-direction: column; flex-wrap: nowrap; padding: 8px; background: var(--surface); border-top: 1px solid var(--border); transform: translateY(100%); visibility: hidden; transition: transform .2s; z-index: 4; }

@@ -540,7 +540,10 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   }
   atlasHazirla();
 
-  kap.append(cekmece, arac, istaka, ipucuEt);
+  // Masadakiler: kim hangi renkte (kontrol ettiği parçanın çerçevesi bu renk).
+  const oyuncuKutu = h('ul', 'masa-oyuncular', undefined, { 'aria-label': 'Masadakiler' });
+  let oyuncuAnahtar = '';
+  kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt);
 
   const hud = {
     toast,
@@ -559,6 +562,22 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     el(liste) {
       elSon = Array.isArray(liste) ? liste : [];
       elCiz();
+    },
+    // liste: [{ ad, renk, ben }] (oyuncu.mjs oyuncuListesi).
+    oyuncular(liste) {
+      const l = Array.isArray(liste) ? liste : [];
+      const anahtar = JSON.stringify(l);
+      if (anahtar === oyuncuAnahtar) return;
+      oyuncuAnahtar = anahtar;
+      oyuncuKutu.replaceChildren(...l.map((o) => {
+        const li = h('li', 'masa-oyuncu' + (o.ben ? ' ben' : ''));
+        const nokta = h('span', 'masa-oyuncu-renk', undefined, { 'aria-hidden': 'true' });
+        nokta.style.background = o.renk;
+        li.append(nokta, h('span', 'masa-oyuncu-ad', o.ad));
+        if (o.ben) li.append(h('span', 'masa-oyuncu-sen', 'sen'));
+        return li;
+      }));
+      oyuncuKutu.hidden = l.length === 0;
     },
     durum(d) {
       durumSon = d || { kilit: false, bilesenler: [] };

@@ -19,14 +19,32 @@ const TUTULU = 'Bu parçayı başkası tutuyor.';
 const KILITLI = 'Masa kilitli; yalnız oda sahibi değiştirebilir.';
 const HIZLI = 'Biraz bekle, çok hızlı.';
 const YUKLEME_HIZLI = 'Biraz bekle, çok hızlı yüklüyorsun.';
+const RENK_SAYISI = 10; // istemcideki oyuncu paleti (public/masa/oyuncu.mjs) ile aynı uzunluk
 // Tahta resmi yükleme aralığı (soket başına); testler MASA_UPLOAD_COOLDOWN_MS ile değiştirir.
 const UPLOAD_COOLDOWN = process.env.MASA_UPLOAD_COOLDOWN_MS != null ? Number(process.env.MASA_UPLOAD_COOLDOWN_MS) : 2000;
+
+// Masaya oturana renk sırası (0..sayi-1). Atanmış adın rengi korunur (yenileyince değişmez); yeni ada en küçük boş
+// sıra verilir; boş yoksa masası kapalı birinin sırası devralınır; o da yoksa (sayi'dan fazla açık kişi) sıra döner.
+// harita: Map<ad, sıra> (yerinde değişir), acik: masası açık adlar.
+function renkAta(harita, acik, ad, sayi = RENK_SAYISI) {
+  if (harita.has(ad)) return harita.get(ad);
+  const dolu = new Set(harita.values());
+  let sira = -1;
+  for (let i = 0; i < sayi; i++) if (!dolu.has(i)) { sira = i; break; }
+  if (sira < 0) {
+    const eski = [...harita].find(([a]) => !acik.has(a));
+    if (eski) { harita.delete(eski[0]); sira = eski[1]; } else sira = harita.size % sayi;
+  }
+  harita.set(ad, sira);
+  return sira;
+}
 
 function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
   const tables = new Map();   // oda kodu -> serbest masa durumu
   const held = new Map();     // oda kodu -> Map<id, { sid, ad, at }>
   const opened = new Map();   // soket id -> { code, ad }
   const surum = new Map();    // oda kodu -> değişiklik sayacı
+  const renkler = new Map();  // oda kodu -> Map<ad, renk sırası>
 
   const channel = (code) => `${code}:masa`;
   const tableOf = (code) => {
@@ -38,7 +56,17 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     return held.get(code);
   };
   const save = (code) => store.save(code, 'masa', () => S.encode(tableOf(code)));
-  const viewOf = (code, ad) => ({ surum: surum.get(code) || 0, ...S.view(tableOf(code), ad) });
+  const renkOf = (code) => {
+    if (!renkler.has(code)) renkler.set(code, new Map());
+    return renkler.get(code);
+  };
+  const viewOf = (code, ad) => ({ surum: surum.get(code) || 0, ...S.view(tableOf(code), ad), renkler: Object.fromEntries(renkOf(code)) });
+  // Masadaki herkese: `ad` bu parçalarla oynadı (istemci kısa süre o kişinin renginde çerçeve gösterir).
+  // Yalnız masadaki (herkesin gördüğü) parça kimlikleri gider; ele giden kartların kimlikleri yayınlanmaz.
+  const dokundu = (code, ad, idler) => {
+    const liste = idler.filter((id) => typeof id === 'string');
+    if (liste.length) io.to(channel(code)).emit('masa:dokundu', { by: ad, idler: liste });
+  };
   const heldNames = (code) => Object.fromEntries([...heldOf(code)].map(([id, h]) => [id, h.ad]));
 
   // Kanaldaki her sokete kendi görünümü.
@@ -134,9 +162,13 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       const c = ctx();
       if (!c) return fail(ack, 'Odada değilsin.');
       if (opened.get(socket.id)?.code !== c.code) close(socket);
+      const acik = new Set([...opened.values()].filter((o) => o.code === c.code).map((o) => o.ad));
+      const yeni = !renkOf(c.code).has(c.ad);
+      renkAta(renkOf(c.code), acik, c.ad);
       opened.set(socket.id, { code: c.code, ad: c.ad });
       socket.join(channel(c.code));
       reply(ack, { durum: viewOf(c.code, c.ad), tutulan: heldNames(c.code) });
+      if (yeni) broadcast(c.code); // ötekiler yeni gelenin rengini öğrensin
     });
 
     socket.on('masa:kapat', () => close(socket));
@@ -191,6 +223,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (r.error) return reply(ack, r);
       release(c.code, id);
       changed(c.code);
+      dokundu(c.code, c.ad, [r.birlesti || id]);
       reply(ack, r);
     });
 
@@ -235,6 +268,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (r.error) return reply(ack, r);
       if (r.resim) forgetImage(r.resim);
       changed(c.code);
+      dokundu(c.code, c.ad, dokunulan(msg, r));
       reply(ack, r.resim ? {} : r);
     });
 
@@ -263,6 +297,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
         return reply(ack, r);
       }
       changed(c.code);
+      dokundu(c.code, c.ad, r.idler || [r.id]);
       reply(ack, r);
     });
 
@@ -316,10 +351,24 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     tables.set(code, S.create());
     held.delete(code);
     surum.delete(code);
+    renkler.delete(code);
     save(code);
   }
 
   return { bind, left, ayrildi, load, purge, LOCK_MS, MOVE_GAP };
 }
 
-module.exports = { create };
+// Başarılı işlemden sonra masada çerçevelenecek parçalar. Ele giden kartlar (cek 'el', elineAl, dagit) ve
+// silinen parça yok; çekilen kartın kimliği yalnız masaya çekildiyse gider.
+function dokunulan(msg, r) {
+  switch (msg.tur) {
+    case 'cevir': case 'karistir': case 'zar': case 'dagit': return [msg.id];
+    case 'cek': return msg.hedef === 'el' ? [msg.id] : [msg.id, ...(r.idler || [])];
+    case 'masayaKoy': return [r.id];
+    case 'desteyeEkle': return [msg.desteId];
+    case 'zarlar': return (r.degerler || []).map((z) => z.id);
+    default: return [];
+  }
+}
+
+module.exports = { create, renkAta, dokunulan, RENK_SAYISI };
