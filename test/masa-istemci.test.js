@@ -83,7 +83,7 @@ test('kamera: sinirla, HAZIR, yaklas, kaydir, dondur', async () => {
   assert.ok(k.yaklas(u, 2).uzaklik < u.uzaklik);
   assert.equal(k.yaklas(u, 1e-9).uzaklik, 220);
   assert.equal(k.yaklas(u, 1e9).uzaklik, 40);
-  assert.equal(u.uzaklik, 170); // girdi değişmez
+  assert.equal(u.uzaklik, 95); // girdi değişmez
   const g = k.kaydir(u, 100, 0);
   assert.ok(g.hedef[0] > 0 && Math.abs(g.hedef[1]) < 1e-9);
   const d = k.kaydir({ ...u, yon: 90 }, 100, 0); // yon 90: sağ -> +z
@@ -91,6 +91,38 @@ test('kamera: sinirla, HAZIR, yaklas, kaydir, dondur', async () => {
   const yakin = k.kaydir({ ...u, uzaklik: 50 }, 10, 0).hedef[0];
   assert.ok(yakin < k.kaydir(u, 10, 0).hedef[0]); // hız uzaklıkla orantılı
   assert.equal(k.dondur(u, -30).yon, 330);
+});
+
+test('kamera: hazirKamera "Üstten" masadaki parçaları çerçeveler, ötekiler sabit', async () => {
+  const k = await yukle('kamera');
+  // Boş masa ya da yalnız eller: sabit üstten açı (kopya).
+  const bos = k.hazirKamera('ustten', { parcalar: [], oran: 1.6 });
+  assert.deepEqual(bos, k.HAZIR.ustten);
+  assert.notEqual(bos.hedef, k.HAZIR.ustten.hedef);
+  const eller = [{ id: 'el:Ayşe', tur: 'el', sahip: 'Ayşe', adet: 5 }, { id: 'b1', tur: 'kart', sahip: 'Ali', kod: null }];
+  assert.deepEqual(k.hazirKamera('ustten', { parcalar: eller, oran: 1.6 }), k.HAZIR.ustten);
+  // Tek deste: merkezi destede, en yakın sınırda.
+  const tek = k.hazirKamera('ustten', { parcalar: [{ id: 'd1', tur: 'deste', x: 30, z: -10 }], oran: 1.6 });
+  assert.deepEqual(tek.hedef, [30, -10]);
+  assert.equal(tek.uzaklik, 55);
+  assert.equal(tek.egim, k.HAZIR.ustten.egim);
+  // Yayılmış parçalar: merkez kutunun ortası, uzaklık sabit üstten değerinden büyük; ama 170'i aşmaz.
+  const yayik = [{ tur: 'deste', x: -60, z: -40 }, { tur: 'zar', x: 60, z: 40 }, ...eller];
+  const y = k.hazirKamera('ustten', { parcalar: yayik, oran: 1.6 });
+  assert.ok(Math.abs(y.hedef[0] + 1.7) < 1e-9 && Math.abs(y.hedef[1] + 1.7) < 1e-9);
+  assert.ok(y.uzaklik > 100 && y.uzaklik <= 170);
+  // Dar/dik tuval aynı parçalar için daha uzaktan bakar.
+  assert.ok(k.hazirKamera('ustten', { parcalar: yayik, oran: 0.5 }).uzaklik > y.uzaklik);
+  // Köşede tek pul: hedef masa sınırında kalır.
+  const kose = k.hazirKamera('ustten', { parcalar: [{ tur: 'pul', x: 100, z: 60 }] });
+  assert.deepEqual(kose.hedef, [100, 60]);
+  // Geçersiz konum ve bilinmeyen türler yok sayılır; oran bozuksa varsayılan kullanılır.
+  const bozuk = [{ tur: 'kart', x: NaN, z: 0 }, { tur: 'uzayli', x: 5, z: 5 }, { tur: 'kart', x: 0, z: 0 }];
+  assert.deepEqual(k.hazirKamera('ustten', { parcalar: bozuk, oran: 0 }).hedef, [0, 0]);
+  // Ötekiler sabit (kopya).
+  assert.deepEqual(k.hazirKamera('koltugum', { parcalar: yayik }), k.HAZIR.koltugum);
+  assert.deepEqual(k.hazirKamera('elim'), k.HAZIR.elim);
+  assert.notEqual(k.hazirKamera('elim').hedef, k.HAZIR.elim.hedef);
 });
 
 test('girdi: tekerlek eşlemesi', async () => {
@@ -428,7 +460,13 @@ async function kisayolDuzeni() {
     birak: (...a) => { d.birakmalar.push(a); return Promise.resolve({}); },
     islem: (o) => { d.islemler.push(o); return Promise.resolve(sonuclar[o.tur] || {}); },
   };
-  let kam = { hedef: [0, 20], uzaklik: 120, egim: 45, yon: 0 }; // HAZIR.koltugum
+  let kam = { hedef: [0, 12], uzaklik: 72, egim: 45, yon: 0 }; // HAZIR.koltugum
+  // Masa çerçevelemesini taklit eder: "Üstten" sabit değerden farklı döner.
+  const hazirlar = {
+    ustten: { hedef: [5, -3], uzaklik: 60, egim: 80, yon: 0 },
+    koltugum: { hedef: [0, 12], uzaklik: 72, egim: 45, yon: 0 },
+    elim: { hedef: [0, 45], uzaklik: 70, egim: 35, yon: 0 },
+  };
   const kontrol = bagla(tuval, {
     cizim: {
       isin: (x, y, haric) => (d.yer.id === haric ? { id: null, masa: d.yer.masa } : d.yer),
@@ -442,6 +480,7 @@ async function kisayolDuzeni() {
     },
     kameraAl: () => kam,
     kameraKoy: (k) => { kam = k; d.kameralar.push(k); },
+    kameraHazir: (ad) => ({ ...hazirlar[ad], hedef: [...hazirlar[ad].hedef] }),
     bul: (id) => ({ id, tur: id.startsWith('d') ? 'deste' : id.startsWith('z') ? 'zar' : 'kart', x: 0, z: 0 }),
     yerel: (id, x) => d.yerel.push([id, x ?? null]),
   });
@@ -501,10 +540,10 @@ test('kontrol: C hazır açılar arasında sırayla geçer, ? listeyi açar, iml
   assert.deepEqual(d.islemler, []);
   tus('c'); // koltuğum -> elim
   assert.equal(kam().uzaklik, 70);
-  tus('c'); // elim -> üstten
-  assert.equal(kam().uzaklik, 170);
+  tus('c'); // elim -> üstten (masaya göre çerçevelenmiş)
+  assert.deepEqual(kam(), { hedef: [5, -3], uzaklik: 60, egim: 80, yon: 0 });
   tus('c'); // üstten -> koltuğum
-  assert.equal(kam().uzaklik, 120);
+  assert.equal(kam().uzaklik, 72);
   tus('?', { code: 'Slash', shiftKey: true });
   assert.equal(d.liste, 1);
   imlec();

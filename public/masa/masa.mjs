@@ -4,7 +4,7 @@
 import { baglan } from './ag.mjs';
 import { bagla } from './kontrol.mjs';
 import { kur as hudKur } from './hud.mjs';
-import { HAZIR, sinirla } from './kamera.mjs';
+import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
 import { layout } from './sahne/serbest.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
@@ -16,6 +16,7 @@ let durum = { surum: 0, kilit: false, bilesenler: [] };
 const yerelKonum = new Map(); // id -> [x, z] (kendi sürüklediğim parça)
 const tutulan = new Map();    // id -> tutan adı
 let kam = { ...HAZIR.koltugum };
+let kamIlk = true; // ilk açılışta durum gelince masadakiler çerçevelenir
 let cizimIstegi = 0;
 let yenidenSayac = 0;
 
@@ -38,6 +39,12 @@ function kameraKoy(k) {
   kurulum?.cizim.kamera(kam);
 }
 const kameraAl = () => kam;
+// Hazır açı, o anki masaya ve tuval oranına göre ("Üstten" parçaları çerçeveler).
+function hazirAl(ad) {
+  const c = kurulum?.canvas;
+  const oran = c && c.clientHeight > 0 ? c.clientWidth / c.clientHeight : undefined;
+  return hazirKamera(ad, { parcalar: gorunum().bilesenler, oran });
+}
 
 function gorunum() {
   const yerel = yerelKonum.size ? durum.bilesenler.map((b) => (yerelKonum.has(b.id) ? { ...b, x: yerelKonum.get(b.id)[0], z: yerelKonum.get(b.id)[1] } : b)) : durum.bilesenler;
@@ -149,7 +156,7 @@ async function kurulumYap(kap, secenek) {
   hudKap.classList.remove('hata');
   const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi });
   const hud = hudKur(hudKap, {
-    ag, cizim, kamera: { al: kameraAl, koy: kameraKoy }, ben: () => (kurulum ? kurulum.secenek : secenek).ad(),
+    ag, cizim, kamera: { al: kameraAl, koy: kameraKoy, hazir: hazirAl }, ben: () => (kurulum ? kurulum.secenek : secenek).ad(),
     toast: (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); }, oturanlar: secenek.oturanlar,
     yonetici: secenek.yonetici || (() => false),
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
@@ -169,7 +176,7 @@ export async function ac(kap, secenek) {
     if (!k) { acik = false; return; }
   }
   kurulum.secenek = secenek;
-  kameraKoy(dar() ? HAZIR.ustten : kam);
+  kameraKoy(dar() ? hazirAl('ustten') : kam);
   kontrol?.coz();
   kontrol = bagla(kurulum.canvas, {
     cizim: kurulum.cizim,
@@ -177,6 +184,7 @@ export async function ac(kap, secenek) {
     hud: kurulum.hud,
     kameraAl,
     kameraKoy,
+    kameraHazir: hazirAl,
     oturanlar: secenek.oturanlar,
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
     yerel(id, x, z) {
@@ -189,7 +197,13 @@ export async function ac(kap, secenek) {
   window.addEventListener('resize', boyutDegisti);
   window.addEventListener('orientationchange', boyutDegisti);
   const tamam = await sunucuAc(bu);
-  if (tamam && bu === oturum && acik) { ciz(); kurulum.canvas.focus({ preventScroll: true }); }
+  if (tamam && bu === oturum && acik) {
+    // Durum geldi: ilk açılışta ve dar ekranda masadakiler çerçevelenir; sonra kullanıcının açısı korunur.
+    if (kamIlk || dar()) kameraKoy(hazirAl('ustten'));
+    kamIlk = false;
+    ciz();
+    kurulum.canvas.focus({ preventScroll: true });
+  }
 }
 
 // Dar ekranda yön değişince/yeniden boyutlanınca kamera üstten görünüme geri kilitlenir.

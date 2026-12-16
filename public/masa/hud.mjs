@@ -149,7 +149,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
 
   const gorunum = h('div', 'masa-grup');
   const kamDugmeleri = [['ustten', 'Üstten'], ['koltugum', 'Koltuğum'], ['elim', 'Elim']];
-  for (const [ad, etiket] of kamDugmeleri) gorunum.append(dugme(etiket, () => kamera.koy({ ...HAZIR[ad] }), 'sm masa-kam'));
+  for (const [ad, etiket] of kamDugmeleri) gorunum.append(dugme(etiket, () => kamera.koy(kamera.hazir ? kamera.hazir(ad) : { ...HAZIR[ad] }), 'sm masa-kam'));
   const kaliteSec = h('select', 'masa-kalite', undefined, { 'aria-label': 'Kalite' });
   let kayitli = 'orta';
   try { kayitli = localStorage.getItem('masa-kalite') || 'orta'; } catch (e) { /* yok say */ }

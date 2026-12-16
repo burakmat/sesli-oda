@@ -16,7 +16,7 @@ const EGIM_HIZ = 0.3;      // orta tuş sürükleme: dikey px başına eğim der
 // kameraAl()/kameraKoy(k),
 // oturanlar() (kullanılmaz, ileride koltuk görseli için), bul(id) -> { id, tur, x, z } | null (sunucunun bildiği son konum),
 // yerel(id, x, z) yerel yer değiştirme (x === null: kaldır).
-export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {} }) {
+export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir = (ad) => ({ ...HAZIR[ad] }), bul = () => null, yerel = () => {} }) {
   const kapat = [];
   const dinle = (hedef, olay, f, secenek) => {
     hedef.addEventListener(olay, f, secenek);
@@ -356,10 +356,11 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
     return Math.abs(z.hedef[0] - k.hedef[0]) < 0.01 && Math.abs(z.hedef[1] - k.hedef[1]) < 0.01
       && Math.abs(z.uzaklik - k.uzaklik) < 0.01 && Math.abs(z.egim - k.egim) < 0.01 && Math.abs(z.yon - k.yon) < 0.01;
   };
+  // Şu anki kamera bir hazır açıdaysa sıradakine geçer; değilse "Üstten"le başlar.
   function kameraGec() {
     const k = kameraAl();
-    const i = KAMERA_ADLARI.findIndex((ad) => hazirMi(k, HAZIR[ad]));
-    kameraKoy({ ...HAZIR[KAMERA_ADLARI[(i + 1) % KAMERA_ADLARI.length]] });
+    const i = KAMERA_ADLARI.findIndex((ad) => hazirMi(k, kameraHazir(ad)));
+    kameraKoy(kameraHazir(KAMERA_ADLARI[(i + 1) % KAMERA_ADLARI.length]));
   }
 
   // Parçanın üstündeki (ya da tuttuğum) hedefe uygulanan eylemler; true = tuş kullanıldı.

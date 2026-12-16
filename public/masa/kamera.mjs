@@ -2,11 +2,44 @@
 // Kamera durumu: { hedef: [x, z], uzaklik, egim (derece), yon (derece, 0..360) }.
 export const MASA = { x: 100, z: 60 };
 
+// Sabit hazır açılar. "Üstten" masada parça varken hazirKamera ile parçalara göre çerçevelenir; bu değer boş masa içindir.
 export const HAZIR = {
-  ustten: { hedef: [0, 0], uzaklik: 170, egim: 80, yon: 0 },
-  koltugum: { hedef: [0, 20], uzaklik: 120, egim: 45, yon: 0 },
+  ustten: { hedef: [0, 0], uzaklik: 95, egim: 80, yon: 0 },
+  koltugum: { hedef: [0, 12], uzaklik: 72, egim: 45, yon: 0 },
   elim: { hedef: [0, 45], uzaklik: 70, egim: 35, yon: 0 },
 };
+
+// Parçanın masadaki yarı boyu (dönüş bilinmediği için uzun kenar); tahta en fazla TAHTA_B (50) birimdir.
+const YARIM = { kart: 4.4, deste: 4.4, pul: 2.2, zar: 1, tahta: 25 };
+const PAY = 8;              // çerçeve kenarında bırakılan boşluk (birim)
+const USTTEN_ARALIK = [55, 170];
+const YARI_FOV = (22.5 * Math.PI) / 180; // cizim.mjs FOV 45 (dikey)
+
+// Hazır açı: 'ustten' masadaki parçaları (eller hariç) ekrana sığdırır, ötekiler sabittir.
+// parcalar: durum bileşenleri ({ tur, x, z }); oran: tuval genişlik / yükseklik.
+export function hazirKamera(ad, { parcalar = [], oran = 16 / 10 } = {}) {
+  const sabit = HAZIR[ad] || HAZIR.ustten;
+  if (ad !== 'ustten') return { ...sabit, hedef: [...sabit.hedef] };
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of parcalar) {
+    if (!p || !(p.tur in YARIM) || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+    const r = YARIM[p.tur];
+    x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r);
+    z0 = Math.min(z0, p.z - r); z1 = Math.max(z1, p.z + r);
+  }
+  if (x0 === Infinity) return { ...sabit, hedef: [...sabit.hedef] };
+  const en = Number.isFinite(oran) && oran > 0 ? oran : 16 / 10;
+  const yarimX = (x1 - x0) / 2 + PAY, yarimZ = (z1 - z0) / 2 + PAY;
+  // Eğim 80'de yer düzleminde görünen yarı derinlik ≈ uzaklık · tan(yarı FOV); yakın kenar biraz daha dar, %10 pay.
+  const t = Math.tan(YARI_FOV);
+  const uzaklik = 1.1 * Math.max(yarimZ / t, yarimX / (t * en));
+  return sinirla({
+    hedef: [(x0 + x1) / 2, (z0 + z1) / 2],
+    uzaklik: kisit(uzaklik, USTTEN_ARALIK[0], USTTEN_ARALIK[1]),
+    egim: sabit.egim,
+    yon: sabit.yon,
+  });
+}
 
 const kisit = (v, alt, ust) => Math.min(ust, Math.max(alt, v));
 const sayi = (v, yedek) => (Number.isFinite(v) ? v : yedek);

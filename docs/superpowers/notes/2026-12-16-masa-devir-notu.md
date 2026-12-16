@@ -7,6 +7,7 @@ Tasarım: `docs/superpowers/specs/2026-12-15-masa-3d-design.md` · Plan (Aşama 
 Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayrı oyun olarak var. Masa **serbest bir board game masası**: kural motoru, puan tutma, sıra/oyun mantığı yok; herkes parçaları kendisi oynatır, gerekirse kendi not alır.
 - Kurallı katman (Aşama 2a: kart motoru oturumu, Pişti/Batak sahneleri, kural HUD'u) çıkarıldı. Kodu `masa-asama-2a-yedek` dalında duruyor.
 - 2a sırasında yapılan genel düzeltmeler korundu: geniş ekranda masa sayfaya sığar (`.masa` yüksekliği), yatay telefonda dar ekran düzeni (`(max-width: 600px), (max-height: 500px)`), lobi "kurucu" çipinin İngilizcesi.
+- Kamera yakınlaştırıldı: "Üstten" masadaki parçaları (eller hariç) çerçeveler (`kamera.mjs` `hazirKamera`, uzaklık 55–170); masa ilk açılışta ve dar ekranda bu görünümle başlar. "Koltuğum" 120→72 uzaklık. 1280×800'de kart ~27px yerine ~85px (Üstten, az parça), mobilde ~68px.
 
 ## Durum
 - **Aşama 1 (çekirdek + Serbest masa) bitti.** Sunucu: `games/masa/serbest.js` (saf model), `games/masa.js` (bağlayıcı), server.js kancaları. İstemci: `public/masa/*.mjs`. Oyunlar sekmesinde "Masa".
