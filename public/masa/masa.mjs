@@ -165,7 +165,7 @@ function yenidenBaglandi() {
 let setIstegi = null;
 function setVerisi() {
   if (!setIstegi) {
-    setIstegi = fetch('/masa/setler.json?v=masa12')
+    setIstegi = fetch('/masa/setler.json?v=masa13')
       .then((r) => (r.ok ? r.json() : null))
       .then((v) => { if (v) setleriYukle(v); })
       .catch(() => {});

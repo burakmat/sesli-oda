@@ -19,23 +19,57 @@ function adetOf(v, kisi) {
 }
 
 // Seti kurmak için masaya konacak parçalar: [{ tur: 'deste', kodlar, x, z, acik } | { tur: 'kart', kod, x, z, acik }].
-// kisi: setin aralığına kırpılır (aralığı olmayan sette yok sayılır). Hata: { error }.
-function setParcalari(id, kisi) {
+// kisi: setin aralığına kırpılır (aralığı olmayan sette yok sayılır). Destede "@grup" kartı, setin `secim.grup`
+// listesinden kurulum başına bir kez rastgele seçilen karttır (ör. herkese aynı gizli yer). yeniTur: yalnız
+// `yeniTur` işaretli parçalar (yeni tur için yeni rastgele seçimle). Hata: { error }.
+function setParcalari(id, kisi, { rnd = Math.random, yeniTur = false } = {}) {
   const s = typeof id === 'string' ? SETLER.get(id) : null;
   if (!s) return { error: 'Böyle bir set yok.' };
+  if (yeniTur && !s.parcalar.some((p) => p.yeniTur)) return { error: 'Bu sette yeni tur yok.' };
   let n = null;
   if (Array.isArray(s.kisi)) {
     const [a, b] = s.kisi;
     n = Number.isInteger(kisi) ? Math.min(b, Math.max(a, kisi)) : a;
   }
+  const secilen = new Map();
+  const coz = (k) => {
+    if (!k.startsWith('@')) return k;
+    const grup = k.slice(1);
+    if (!secilen.has(grup)) {
+      const l = (s.secim && s.secim[grup]) || [];
+      secilen.set(grup, l[Math.floor(rnd() * l.length)]);
+    }
+    return secilen.get(grup);
+  };
   const parcalar = [];
   for (const p of s.parcalar) {
+    if (yeniTur && !p.yeniTur) continue;
     if (p.kart) { parcalar.push({ tur: 'kart', kod: { k: p.kart }, x: p.x, z: p.z, acik: p.acik === true }); continue; }
     const kodlar = [];
-    for (const [k, v] of p.kartlar) for (let i = adetOf(v, n); i > 0; i--) kodlar.push({ k });
+    for (const [k, v] of p.kartlar) {
+      const kart = coz(k);
+      if (!KARTLAR.has(kart)) continue;
+      for (let i = adetOf(v, n); i > 0; i--) kodlar.push({ k: kart });
+    }
     if (kodlar.length) parcalar.push({ tur: 'deste', kodlar, x: p.x, z: p.z, acik: p.acik === true });
   }
   return { parcalar, kisi: n };
 }
 
-module.exports = { VERI, KARTLAR, SETLER, setKartiMi, arkaOf, adetOf, setParcalari };
+// Setin turluk kartları (yeniTur parçalarının olası bütün kartları, "@grup" listeleri açılarak): yeni turda
+// önceki turun bu kartları ellerden ve masadan toplanır. Böyle parça yoksa boş küme.
+function turKartlari(id) {
+  const s = SETLER.get(id);
+  const kume = new Set();
+  if (!s) return kume;
+  for (const p of s.parcalar) {
+    if (!p.yeniTur || !p.kartlar) continue;
+    for (const [k] of p.kartlar) {
+      if (k.startsWith('@')) for (const x of (s.secim && s.secim[k.slice(1)]) || []) kume.add(x);
+      else kume.add(k);
+    }
+  }
+  return kume;
+}
+
+module.exports = { VERI, KARTLAR, SETLER, setKartiMi, arkaOf, adetOf, setParcalari, turKartlari };

@@ -746,12 +746,15 @@ test('setler: veri tutarlı — her kartın arkası, her setin kartları var; ki
     for (const p of s.parcalar) {
       if (p.kart) { assert.ok(SET.KARTLAR.has(p.kart), p.kart); continue; }
       for (const [k, v] of p.kartlar) {
-        assert.ok(SET.KARTLAR.has(k), k);
+        if (k.startsWith('@')) {
+          const l = (s.secim || {})[k.slice(1)];
+          assert.ok(Array.isArray(l) && l.length && l.every((x) => SET.KARTLAR.has(x)), `${s.id} ${k}`);
+        } else assert.ok(SET.KARTLAR.has(k), k);
         if (!Number.isInteger(v)) for (let n = a; n <= b; n++) assert.ok(Number.isInteger(v[String(n)]) && v[String(n)] >= 0, `${s.id} ${k} ${n}`);
       }
     }
     // Rol destesi kişi sayısı kadar kart (gizli rol setleri).
-    if (s.kisi) for (let n = a; n <= b; n++) assert.equal(SET.setParcalari(s.id, n).parcalar[0].kodlar.length, n, `${s.id} ${n}`);
+    if (s.kisi) for (let n = a; n <= b; n++) assert.equal(SET.setParcalari(s.id, n).parcalar.find((p) => p.tur === 'deste').kodlar.length, n, `${s.id} ${n}`);
   }
 });
 
@@ -775,6 +778,66 @@ test('setler: Gizli Meclis 7 kişi — roller, üyelik, yasa, oy desteleri ve a�
   assert.equal(renkli.items[0].kartlar.length, 84);
   assert.equal(S.ekle(S.create(), 'Ali', { tur: 'set', set: 'yok' }).error, 'Böyle bir set yok.');
   assert.equal(S.ekle(S.create(), 'Ali', { tur: 'set' }).error, 'Böyle bir set yok.');
+});
+
+test('setler: Aramızdaki Yabancı — açık yer kartları, rol destesinde kişi-1 aynı gizli yer ve bir Yabancı; yeni tur yalnız rol destesi', () => {
+  const st = S.create();
+  const r = S.ekle(st, 'Ali', { tur: 'set', set: 'yabanci', kisi: 6 }, seeded(5));
+  const yerler = SET.SETLER.get('yabanci').secim.yer; // rol destesindeki yer kartları (ay-r-*)
+  assert.equal(r.idler.length, yerler.length + 1);
+  const kartlar = st.items.filter((b) => b.tur === 'kart');
+  // Açık yer listesi ayrı kartlar (ay-*), rol destesininkilerle aynı yüz ama ayrı kimlik ve arka.
+  assert.deepEqual(kartlar.map((b) => b.kod.k).sort(), yerler.map((k) => 'ay-' + k.slice(5)).sort());
+  assert.ok(kartlar.every((b) => SET.KARTLAR.get(b.kod.k).arka === 'ay-yer'));
+  assert.ok(kartlar.every((b) => b.acik));
+  const deste = st.items.find((b) => b.tur === 'deste');
+  assert.equal(deste.acik, false);
+  const sayim = say(deste.kartlar);
+  assert.equal(sayim['ay-yabanci'], 1);
+  const gizli = Object.keys(sayim).filter((k) => k !== 'ay-yabanci');
+  assert.equal(gizli.length, 1);
+  assert.ok(yerler.includes(gizli[0]));
+  assert.equal(sayim[gizli[0]], 5);
+  // Kapalı destenin görünümü yerleri sızdırmaz.
+  const g = S.view(st, 'Veli').bilesenler.find((b) => b.id === deste.id);
+  assert.equal(g.arka, 'ay-rol');
+  assert.equal(JSON.stringify(g).includes(gizli[0]), false);
+  // Yeni tur: yalnız rol destesi, farklı tohumla farklı yer seçilebilir.
+  const secilenler = new Set();
+  for (let t = 1; t <= 12; t++) {
+    const y = S.create();
+    const yt = S.ekle(y, 'Ali', { tur: 'set', set: 'yabanci', kisi: 4, yeniTur: true }, seeded(t));
+    assert.equal(yt.idler.length, 1);
+    const d = y.items[0];
+    assert.equal(d.tur, 'deste');
+    assert.equal(d.kartlar.length, 4);
+    secilenler.add(d.kartlar.map((k) => k.k).find((k) => k !== 'ay-yabanci'));
+  }
+  assert.ok(secilenler.size > 1);
+  assert.equal(S.ekle(S.create(), 'Ali', { tur: 'set', set: 'renkli', yeniTur: true }).error, 'Bu sette yeni tur yok.');
+});
+
+test('setler: Yabancı yeni tur — önceki turun rol kartları ellerden, masadan ve destelerden toplanır; yer listesi kalır', () => {
+  const st = S.create();
+  S.ekle(st, 'Ali', { tur: 'set', set: 'yabanci', kisi: 4 }, seeded(2));
+  const deste = st.items.find((b) => b.tur === 'deste');
+  S.cek(st, 'Ali', deste.id, 'el');
+  S.cek(st, 'Veli', deste.id, 'el');
+  const masadaki = S.cek(st, 'Can', deste.id, { x: 40, z: 40 }).idler[0];
+  assert.ok(st.items.find((b) => b.id === masadaki));
+  // Başka bir desteye karışmış rol kartı da toplanır, destenin geri kalanı durur.
+  const isk = S.ekle(st, 'Ali', { tur: 'deste', x: -60, z: 40 }, seeded(3)).id;
+  st.items.find((b) => b.id === isk).kartlar.push({ k: 'ay-yabanci' });
+  const yer = st.items.filter((b) => b.tur === 'kart' && !b.sahip && b.id !== masadaki).length;
+  const yt = S.ekle(st, 'Ali', { tur: 'set', set: 'yabanci', kisi: 4, yeniTur: true }, seeded(9));
+  assert.equal(yt.idler.length, 1);
+  assert.equal(st.items.filter((b) => b.tur === 'kart' && b.sahip).length, 0);
+  assert.equal(st.items.find((b) => b.id === masadaki), undefined);
+  assert.equal(st.items.filter((b) => b.tur === 'kart').length, yer);
+  assert.equal(st.items.find((b) => b.id === isk).kartlar.length, 52);
+  const desteler = st.items.filter((b) => b.tur === 'deste' && b.id !== isk);
+  assert.equal(desteler.length, 1);
+  assert.equal(desteler[0].kartlar.length, 4);
 });
 
 test('setler: sınır aşılırsa set hiç eklenmez', () => {

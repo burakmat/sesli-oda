@@ -4,7 +4,7 @@
 // view() çıktısına ASLA girmez; view() kişiye özel üretilir. Hatalar { error } ile döner, st yerinde değişir.
 
 const { deck, shuffle, SUITS } = require('../kart/cards');
-const { setKartiMi, arkaOf, setParcalari } = require('./setler');
+const { setKartiMi, arkaOf, setParcalari, turKartlari } = require('./setler');
 
 const LIMIT = { BILESEN: 300, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
 const MASA = { x: 100, z: 60 }; // konum aralığı [-x, x] × [-z, z]
@@ -83,11 +83,29 @@ function ekleZar(st, spec, rnd) {
 }
 
 // Hazır seti kurar (setler.js): desteler karışık, yerleri setin verdiği konumlar (masaya kırpılır).
-// Sınır aşılırsa hiçbir parça eklenmez. Dönüş { id, idler, kisi }.
+// Yeni tur: önce önceki turun turluk kartları (ellerde, masada, destelerde) toplanıp kaldırılır, boşalan deste silinir.
+// Sınır aşılırsa hiçbir şey değişmez. Dönüş { id, idler, kisi }.
 function ekleSet(st, spec, rnd) {
-  const r = setParcalari(spec.set, spec.kisi);
+  const yeniTur = spec.yeniTur === true;
+  const r = setParcalari(spec.set, spec.kisi, { rnd, yeniTur });
   if (r.error) return r;
-  if (st.items.length + r.parcalar.length > LIMIT.BILESEN) return sinirDolu();
+  let kalan = st.items;
+  if (yeniTur) {
+    const eski = turKartlari(spec.set);
+    const turluk = (k) => !!k && typeof k.k === 'string' && eski.has(k.k);
+    kalan = [];
+    for (const b of st.items) {
+      if (b.tur === 'kart' && turluk(b.kod)) continue;
+      if (b.tur === 'deste' && b.kartlar.some(turluk)) {
+        const kartlar = b.kartlar.filter((k) => !turluk(k));
+        if (kartlar.length) kalan.push({ ...b, kartlar });
+        continue;
+      }
+      kalan.push(b);
+    }
+  }
+  if (kalan.length + r.parcalar.length > LIMIT.BILESEN) return sinirDolu();
+  st.items = kalan;
   const idler = [];
   for (const p of r.parcalar) {
     const [x, z] = kirp(p.x, p.z);

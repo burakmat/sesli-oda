@@ -825,7 +825,8 @@ test('setler: kayıt, yüz atlası ve uv; bilinmeyen set kartı iskambil arkası
   const yz = await yukle('bilesen/yuzler');
   const veri = require('../public/masa/setler.json');
   st.setleriYukle(veri);
-  assert.deepEqual(st.setListesi().map((s) => s.id), ['meclis', 'vampir', 'renkli']);
+  assert.deepEqual(st.setListesi().map((s) => s.id), ['meclis', 'vampir', 'yabanci', 'renkli']);
+  assert.deepEqual(st.setListesi().map((s) => s.yeniTur), [false, false, true, false]);
   assert.equal(st.setHucreSayisi(), Object.keys(veri.arkalar).length + Object.keys(veri.kartlar).length);
   assert.equal(st.setKarti('mc-sadik').ad, 'Sadık');
   assert.equal(st.setKarti('toString'), null);

@@ -14,7 +14,10 @@ export function setleriYukle(veri) {
     for (const [ad, a] of Object.entries(veri.arkalar || {})) if (a && typeof a === 'object') k.arkalar.set(ad, a);
     for (const [ad, c] of Object.entries(veri.kartlar || {})) if (c && typeof c === 'object' && k.arkalar.has(c.arka)) k.kartlar.set(ad, c);
     for (const s of Array.isArray(veri.setler) ? veri.setler : []) {
-      if (s && typeof s.id === 'string' && typeof s.ad === 'string') k.setler.push({ id: s.id, ad: s.ad, aciklama: s.aciklama || '', kisi: Array.isArray(s.kisi) ? [s.kisi[0], s.kisi[1]] : null });
+      if (s && typeof s.id === 'string' && typeof s.ad === 'string') k.setler.push({
+        id: s.id, ad: s.ad, aciklama: s.aciklama || '', kisi: Array.isArray(s.kisi) ? [s.kisi[0], s.kisi[1]] : null,
+        yeniTur: Array.isArray(s.parcalar) && s.parcalar.some((p) => p && p.yeniTur),
+      });
     }
   }
   let i = 0;

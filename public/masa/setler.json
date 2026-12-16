@@ -34,6 +34,16 @@
    "renk": "#1e2433",
    "vurgu": "#ffd43b",
    "yazi": "RENKLİ"
+  },
+  "ay-rol": {
+   "renk": "#1f3a44",
+   "vurgu": "#7fd1c7",
+   "yazi": "GİZLİ"
+  },
+  "ay-yer": {
+   "renk": "#2a3550",
+   "vurgu": "#7fd1c7",
+   "yazi": "YER"
   }
  },
  "kartlar": {
@@ -388,6 +398,293 @@
    "alt": "Joker",
    "simge": "★",
    "renk": "#495057"
+  },
+  "ay-hastane": {
+   "arka": "ay-yer",
+   "ad": "Hastane",
+   "alt": "Yer",
+   "simge": "🏥",
+   "renk": "#c0504d"
+  },
+  "ay-okul": {
+   "arka": "ay-yer",
+   "ad": "Okul",
+   "alt": "Yer",
+   "simge": "🏫",
+   "renk": "#c28a2c"
+  },
+  "ay-uzay": {
+   "arka": "ay-yer",
+   "ad": "Uzay İstasyonu",
+   "alt": "Yer",
+   "simge": "🛰️",
+   "renk": "#3b4f8a"
+  },
+  "ay-korsan": {
+   "arka": "ay-yer",
+   "ad": "Korsan Gemisi",
+   "alt": "Yer",
+   "simge": "🏴‍☠️",
+   "renk": "#3a3a3a"
+  },
+  "ay-sahil": {
+   "arka": "ay-yer",
+   "ad": "Sahil",
+   "alt": "Yer",
+   "simge": "🏖️",
+   "renk": "#2f9bb3"
+  },
+  "ay-restoran": {
+   "arka": "ay-yer",
+   "ad": "Restoran",
+   "alt": "Yer",
+   "simge": "🍽️",
+   "renk": "#a0522d"
+  },
+  "ay-sinema": {
+   "arka": "ay-yer",
+   "ad": "Sinema",
+   "alt": "Yer",
+   "simge": "🎬",
+   "renk": "#6a3d9a"
+  },
+  "ay-hayvanat": {
+   "arka": "ay-yer",
+   "ad": "Hayvanat Bahçesi",
+   "alt": "Yer",
+   "simge": "🦁",
+   "renk": "#4f8a3b"
+  },
+  "ay-kayak": {
+   "arka": "ay-yer",
+   "ad": "Kayak Merkezi",
+   "alt": "Yer",
+   "simge": "⛷️",
+   "renk": "#4a90c2"
+  },
+  "ay-ucak": {
+   "arka": "ay-yer",
+   "ad": "Uçak",
+   "alt": "Yer",
+   "simge": "✈️",
+   "renk": "#5a6f8f"
+  },
+  "ay-banka": {
+   "arka": "ay-yer",
+   "ad": "Banka",
+   "alt": "Yer",
+   "simge": "🏦",
+   "renk": "#2e7d5b"
+  },
+  "ay-sirk": {
+   "arka": "ay-yer",
+   "ad": "Sirk",
+   "alt": "Yer",
+   "simge": "🎪",
+   "renk": "#c2185b"
+  },
+  "ay-denizalti": {
+   "arka": "ay-yer",
+   "ad": "Denizaltı",
+   "alt": "Yer",
+   "simge": "🐠",
+   "renk": "#1f5f7a"
+  },
+  "ay-karakol": {
+   "arka": "ay-yer",
+   "ad": "Polis Karakolu",
+   "alt": "Yer",
+   "simge": "🚓",
+   "renk": "#2c3e70"
+  },
+  "ay-dugun": {
+   "arka": "ay-yer",
+   "ad": "Düğün Salonu",
+   "alt": "Yer",
+   "simge": "💍",
+   "renk": "#b07aa1"
+  },
+  "ay-kutuphane": {
+   "arka": "ay-yer",
+   "ad": "Kütüphane",
+   "alt": "Yer",
+   "simge": "📚",
+   "renk": "#7a5230"
+  },
+  "ay-hamam": {
+   "arka": "ay-yer",
+   "ad": "Hamam",
+   "alt": "Yer",
+   "simge": "🧖",
+   "renk": "#5f8f8f"
+  },
+  "ay-pazar": {
+   "arka": "ay-yer",
+   "ad": "Semt Pazarı",
+   "alt": "Yer",
+   "simge": "🧺",
+   "renk": "#8a7a2c"
+  },
+  "ay-stadyum": {
+   "arka": "ay-yer",
+   "ad": "Futbol Stadı",
+   "alt": "Yer",
+   "simge": "⚽",
+   "renk": "#3d7a3d"
+  },
+  "ay-tren": {
+   "arka": "ay-yer",
+   "ad": "Gece Treni",
+   "alt": "Yer",
+   "simge": "🚆",
+   "renk": "#4a4a6a"
+  },
+  "ay-yabanci": {
+   "arka": "ay-rol",
+   "ad": "Yabancı",
+   "alt": "Rol",
+   "simge": "🕵️",
+   "renk": "#15161c"
+  },
+  "ay-r-hastane": {
+   "arka": "ay-rol",
+   "ad": "Hastane",
+   "alt": "Yer",
+   "simge": "🏥",
+   "renk": "#c0504d"
+  },
+  "ay-r-okul": {
+   "arka": "ay-rol",
+   "ad": "Okul",
+   "alt": "Yer",
+   "simge": "🏫",
+   "renk": "#c28a2c"
+  },
+  "ay-r-uzay": {
+   "arka": "ay-rol",
+   "ad": "Uzay İstasyonu",
+   "alt": "Yer",
+   "simge": "🛰️",
+   "renk": "#3b4f8a"
+  },
+  "ay-r-korsan": {
+   "arka": "ay-rol",
+   "ad": "Korsan Gemisi",
+   "alt": "Yer",
+   "simge": "🏴‍☠️",
+   "renk": "#3a3a3a"
+  },
+  "ay-r-sahil": {
+   "arka": "ay-rol",
+   "ad": "Sahil",
+   "alt": "Yer",
+   "simge": "🏖️",
+   "renk": "#2f9bb3"
+  },
+  "ay-r-restoran": {
+   "arka": "ay-rol",
+   "ad": "Restoran",
+   "alt": "Yer",
+   "simge": "🍽️",
+   "renk": "#a0522d"
+  },
+  "ay-r-sinema": {
+   "arka": "ay-rol",
+   "ad": "Sinema",
+   "alt": "Yer",
+   "simge": "🎬",
+   "renk": "#6a3d9a"
+  },
+  "ay-r-hayvanat": {
+   "arka": "ay-rol",
+   "ad": "Hayvanat Bahçesi",
+   "alt": "Yer",
+   "simge": "🦁",
+   "renk": "#4f8a3b"
+  },
+  "ay-r-kayak": {
+   "arka": "ay-rol",
+   "ad": "Kayak Merkezi",
+   "alt": "Yer",
+   "simge": "⛷️",
+   "renk": "#4a90c2"
+  },
+  "ay-r-ucak": {
+   "arka": "ay-rol",
+   "ad": "Uçak",
+   "alt": "Yer",
+   "simge": "✈️",
+   "renk": "#5a6f8f"
+  },
+  "ay-r-banka": {
+   "arka": "ay-rol",
+   "ad": "Banka",
+   "alt": "Yer",
+   "simge": "🏦",
+   "renk": "#2e7d5b"
+  },
+  "ay-r-sirk": {
+   "arka": "ay-rol",
+   "ad": "Sirk",
+   "alt": "Yer",
+   "simge": "🎪",
+   "renk": "#c2185b"
+  },
+  "ay-r-denizalti": {
+   "arka": "ay-rol",
+   "ad": "Denizaltı",
+   "alt": "Yer",
+   "simge": "🐠",
+   "renk": "#1f5f7a"
+  },
+  "ay-r-karakol": {
+   "arka": "ay-rol",
+   "ad": "Polis Karakolu",
+   "alt": "Yer",
+   "simge": "🚓",
+   "renk": "#2c3e70"
+  },
+  "ay-r-dugun": {
+   "arka": "ay-rol",
+   "ad": "Düğün Salonu",
+   "alt": "Yer",
+   "simge": "💍",
+   "renk": "#b07aa1"
+  },
+  "ay-r-kutuphane": {
+   "arka": "ay-rol",
+   "ad": "Kütüphane",
+   "alt": "Yer",
+   "simge": "📚",
+   "renk": "#7a5230"
+  },
+  "ay-r-hamam": {
+   "arka": "ay-rol",
+   "ad": "Hamam",
+   "alt": "Yer",
+   "simge": "🧖",
+   "renk": "#5f8f8f"
+  },
+  "ay-r-pazar": {
+   "arka": "ay-rol",
+   "ad": "Semt Pazarı",
+   "alt": "Yer",
+   "simge": "🧺",
+   "renk": "#8a7a2c"
+  },
+  "ay-r-stadyum": {
+   "arka": "ay-rol",
+   "ad": "Futbol Stadı",
+   "alt": "Yer",
+   "simge": "⚽",
+   "renk": "#3d7a3d"
+  },
+  "ay-r-tren": {
+   "arka": "ay-rol",
+   "ad": "Gece Treni",
+   "alt": "Yer",
+   "simge": "🚆",
+   "renk": "#4a4a6a"
   }
  },
  "setler": [
@@ -584,6 +881,188 @@
         "15": 10,
         "16": 10
        }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yabanci",
+   "ad": "Aramızdaki Yabancı",
+   "aciklama": "Herkes aynı yeri görür, biri Yabancı. Sorular sorun, Yabancı’yı bulun; Yabancı yeri tahmin etsin.",
+   "kisi": [
+    3,
+    12
+   ],
+   "secim": {
+    "yer": [
+     "ay-r-hastane",
+     "ay-r-okul",
+     "ay-r-uzay",
+     "ay-r-korsan",
+     "ay-r-sahil",
+     "ay-r-restoran",
+     "ay-r-sinema",
+     "ay-r-hayvanat",
+     "ay-r-kayak",
+     "ay-r-ucak",
+     "ay-r-banka",
+     "ay-r-sirk",
+     "ay-r-denizalti",
+     "ay-r-karakol",
+     "ay-r-dugun",
+     "ay-r-kutuphane",
+     "ay-r-hamam",
+     "ay-r-pazar",
+     "ay-r-stadyum",
+     "ay-r-tren"
+    ]
+   },
+   "parcalar": [
+    {
+     "kart": "ay-hastane",
+     "x": -40.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-okul",
+     "x": -31.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-uzay",
+     "x": -22.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-korsan",
+     "x": -13.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-sahil",
+     "x": -4.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-restoran",
+     "x": 4.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-sinema",
+     "x": 13.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-hayvanat",
+     "x": 22.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-kayak",
+     "x": 31.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-ucak",
+     "x": 40.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-banka",
+     "x": -40.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-sirk",
+     "x": -31.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-denizalti",
+     "x": -22.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-karakol",
+     "x": -13.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-dugun",
+     "x": -4.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-kutuphane",
+     "x": 4.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-hamam",
+     "x": 13.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-pazar",
+     "x": 22.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-stadyum",
+     "x": 31.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-tren",
+     "x": 40.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "ad": "Roller",
+     "x": 0,
+     "z": 14,
+     "yeniTur": true,
+     "kartlar": [
+      [
+       "@yer",
+       {
+        "3": 2,
+        "4": 3,
+        "5": 4,
+        "6": 5,
+        "7": 6,
+        "8": 7,
+        "9": 8,
+        "10": 9,
+        "11": 10,
+        "12": 11
+       }
+      ],
+      [
+       "ay-yabanci",
+       1
       ]
      ]
     }

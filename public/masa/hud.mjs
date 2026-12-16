@@ -174,10 +174,13 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         kisi.value = String(Math.min(st.kisi[1], Math.max(st.kisi[0], masada)));
         satir.append(kisi);
       }
-      satir.append(dugme('Kur', () => {
+      const kur = (yeniTur) => {
         setKapat();
-        ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined }).then(sonuc);
-      }, 'sm'));
+        ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined, ...(yeniTur ? { yeniTur: true } : {}) }).then(sonuc);
+      };
+      // Yeni tur: setin yalnız turluk parçaları (ör. yeni gizli yerle rol destesi) yeniden konur.
+      if (st.yeniTur) satir.append(dugme('Yeni tur', () => kur(true), 'sm', { title: 'Önceki turun rol kartlarını toplar, yeni gizli yerle rol destesini koyar' }));
+      satir.append(dugme('Kur', () => kur(false), 'sm'));
       return satir;
     }));
   }
