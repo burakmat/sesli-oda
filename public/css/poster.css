@@ -59,7 +59,7 @@
   mix-blend-mode: multiply;
   opacity: .27;
 }
-.gig-poster .agalar-word { background: var(--ink); }
+.gig-poster .agalar-word { background: linear-gradient(90deg, var(--ink) 59%, #d73828 59% 65%, var(--ink) 65%); }
 .gig-poster .ic { stroke-width: 2.2; }
 .gig-poster .btn-primary, .gig-poster .btn-primary:hover:where(:not(:disabled)) {
   background: var(--spot);
@@ -90,7 +90,7 @@
 }
 .join-mast .topbar-brand { margin-right: auto; }
 .join-mast .agalar-word { width: 165px; }
-.join-mast .brand-mark { width: 42px; height: 42px; }
+.join-mast .brand-mark { width: 46px; height: 46px; }
 .join-status { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 650; }
 .join-status:has(#room-status:empty) { visibility: hidden; }
 .status-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink); }
@@ -273,6 +273,7 @@
 .lobby-screen .topbar { background: var(--poster-bg); border-bottom: 2px solid; }
 .lobby-screen .topbar-inner { height: 68px; }
 .lobby-screen .agalar-word { width: 128px; }
+.lobby-screen .brand-mark { width: 36px; height: 36px; }
 .lobby-screen .account-chip { background: var(--surface); border-width: 2px; }
 .lobby-screen .top-tab.active { border-bottom-width: 4px; }
 .lobby-screen .btn-primary { min-height: 44px; }
@@ -325,7 +326,7 @@
   .join-mast .topbar-brand, .join-lang { grid-area: 1 / 1; margin: 16px 5vw 0; }
   .join-mast .topbar-brand { justify-self: start; align-self: center; gap: 5px; }
   .join-mast .agalar-word { width: clamp(103px, 31vw, 160px); }
-  .join-mast .brand-mark { width: 30px; height: 32px; }
+  .join-mast .brand-mark { width: 34px; height: 34px; }
   .join-lang { justify-self: end; }
   .join-lang select { min-height: 38px; font-size: 13px; padding: 0 26px 0 34px; }
   .join-lang .ic:first-child { left: 10px; width: 17px; }
