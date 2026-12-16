@@ -372,6 +372,32 @@ test('masa: oyunGeldi bozuk yükte süren oyunu bırakmaz (modül durumu)', asyn
   assert.equal(m.surenOyun(), null);
 });
 
+test('masa: sahne yüklenemezse artan beklemeyle sınırlı kez yeniden denenir, sonunda uyarılır', async () => {
+  const m = await yukle('masa');
+  const bekleyen = [];
+  const uyarilar = [];
+  const sec = { bekle: (f, ms) => bekleyen.push([f, ms]), uyar: (t) => uyarilar.push(t) };
+  const hata = () => Promise.reject(new Error('ağ'));
+  for (let i = 0; i < 3; i++) {
+    await m.sahneYukle('denemesahne', hata(), sec);
+    assert.equal(bekleyen.length, 1, `deneme ${i + 1} yeniden planlanır`);
+    const [f, ms] = bekleyen.pop();
+    assert.equal(ms, [1000, 3000, 8000][i]);
+    f(); // bekleme bitti: kayıt silinir, sonraki çizim yeniden yükler
+    assert.equal(m.sahneKaydi('denemesahne'), undefined);
+  }
+  assert.deepEqual(uyarilar, []);
+  await m.sahneYukle('denemesahne', hata(), sec);
+  assert.equal(bekleyen.length, 0, 'son denemeden sonra yeniden denenmez');
+  assert.deepEqual(uyarilar, ['Oyun sahnesi yüklenemedi; sayfayı yenile.']);
+  // Başarılı yükleme sayacı sıfırlar ve modülü kaydeder
+  const sahne = { layout() {}, click() {} };
+  await m.sahneYukle('denemesahne', hata(), sec);
+  assert.equal(bekleyen.pop()[1], 1000, 'yeni seri baştan başlar');
+  await m.sahneYukle('denemesahne', Promise.resolve(sahne), sec);
+  assert.equal(m.sahneKaydi('denemesahne'), sahne);
+});
+
 test('kontrol: tutma reddedilince hızlı sürükleme yerel konumu temizlenir, ağa bırakma gitmez', async () => {
   const { bagla } = await yukle('kontrol');
   const olaylar = {};

@@ -53,16 +53,40 @@ function gorunum() {
 }
 
 // Sahne modülü önbellekten; ilk istekte yüklenir ve yüklenince yeniden çizilir (null: henüz yok).
+// Yüklenemezse SAHNE_DENEME kez artan beklemeyle yeniden denenir (her deneme yeniden çizim ister); hepsi boşa giderse
+// kullanıcıya söylenir ve kayıt null kalır (sayfa yenilenene kadar yeniden denenmez).
+const SAHNE_DENEME = [1000, 3000, 8000];
+const sahneDenemesi = new Map(); // anahtar -> başarısız deneme sayısı
 function sahneModulu(key) {
   if (sahneler.has(key)) return sahneler.get(key);
   sahneler.set(key, null);
-  import(`./sahne/${key}.mjs`).then((m) => {
+  // Yeniden denemede adres değişir: başarısız modül yüklemesini önbelleğe alan tarayıcıda da yeniden istenir.
+  const n = sahneDenemesi.get(key) || 0;
+  sahneYukle(key, import(n ? `./sahne/${key}.mjs?deneme=${n}` : `./sahne/${key}.mjs`));
+  return null;
+}
+const sahneUyar = (m) => { if (acik) kurulum?.secenek.toast(m); };
+export function sahneYukle(key, yukleme, { bekle = setTimeout, uyar = sahneUyar } = {}) {
+  return yukleme.then((m) => {
+    sahneDenemesi.delete(key);
     if (typeof m.layout !== 'function' || typeof m.click !== 'function') return; // sahne değil: null kalır
     sahneler.set(key, m);
     planla();
-  }, () => sahneler.delete(key)); // yüklenemedi: sonraki çizimde yeniden denenir
-  return null;
+  }, () => {
+    const n = sahneDenemesi.get(key) || 0;
+    if (n >= SAHNE_DENEME.length) {
+      sahneDenemesi.delete(key);
+      uyar('Oyun sahnesi yüklenemedi; sayfayı yenile.');
+      return; // null kalır
+    }
+    sahneDenemesi.set(key, n + 1);
+    bekle(() => {
+      sahneler.delete(key); // sonraki çizim yeniden yükler
+      planla();
+    }, SAHNE_DENEME[n]);
+  });
 }
+export const sahneKaydi = (key) => sahneler.get(key);
 
 function kontrolBagla() {
   return bagla(kurulum.canvas, {

@@ -905,6 +905,7 @@ I18N.add({
   "Kart sayısı 1 ile 13 arasında olmalı.": "The card count must be between 1 and 13.",
   "Bağlantı yok, tekrar dene.": "No connection, try again.",
   "Masa yüklenemedi.": "The table could not be loaded.",
+  "Oyun sahnesi yüklenemedi; sayfayı yenile.": "The game scene could not be loaded; refresh the page.",
   "Bu tarayıcıda 3D masa açılamıyor.": "The 3D table can't be opened in this browser.",
   "Bu bilgisayarda 3D masa yavaş çalışabilir. Düz görünümle açmayı dene.": "The 3D table may run slowly on this computer. Try opening it in flat view.",
   "Düz görünüm": "Flat view",
