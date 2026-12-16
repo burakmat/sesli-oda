@@ -13,7 +13,7 @@ const MOVE_GAP = 30; // ms; istemci 50 ms'de bir yollar, daha sıkı gelen harek
 const RATE = { adet: 10, pencere: 1000 }; // işlem/ekle/bırak/tut toplam, soket başına
 const ZAR_GAP = 1000; // ms
 const IMAGE_MAX = 3 * 1024 * 1024;
-const ISLEMLER = ['cevir', 'karistir', 'cek', 'dagit', 'elineAl', 'masayaKoy', 'zar', 'zarlar', 'desteyeEkle', 'sil'];
+const ISLEMLER = ['cevir', 'dondur', 'karistir', 'cek', 'dagit', 'elineAl', 'masayaKoy', 'zar', 'zarlar', 'desteyeEkle', 'sil'];
 const YOK = 'Bu parça bulunamadı.';
 const TUTULU = 'Bu parçayı başkası tutuyor.';
 const KILITLI = 'Masa kilitli; yalnız oda sahibi değiştirebilir.';
@@ -239,6 +239,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       let r;
       switch (msg.tur) {
         case 'cevir': r = S.cevir(st, c.ad, id); break;
+        case 'dondur': r = S.dondur(st, c.ad, id, msg.yon); break;
         case 'karistir': r = S.karistir(st, c.ad, id); break;
         case 'cek': r = S.cek(st, c.ad, id, msg.hedef === 'el' ? 'el' : obj(msg.hedef) ? msg.hedef : null, msg.adet); break;
         case 'dagit': {
@@ -278,7 +279,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!obj(msg)) return fail(ack, 'Geçersiz parça.');
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
-      const spec = { tur: msg.tur, renk: msg.renk, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet, set: msg.set, kisi: msg.kisi, yeniTur: msg.yeniTur === true };
+      const spec = { tur: msg.tur, renk: msg.renk, sekil: msg.sekil, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet, set: msg.set, kisi: msg.kisi, yeniTur: msg.yeniTur === true };
       let resim = null;
       if (msg.tur === 'tahta') {
         // Sınırlar resim saklanmadan önce bakılır; dolu masaya boşuna yazılmaz.
@@ -362,7 +363,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
 // silinen parça yok; çekilen kartın kimliği yalnız masaya çekildiyse gider.
 function dokunulan(msg, r) {
   switch (msg.tur) {
-    case 'cevir': case 'karistir': case 'zar': case 'dagit': return [msg.id];
+    case 'cevir': case 'dondur': case 'karistir': case 'zar': case 'dagit': return [msg.id];
     case 'cek': return msg.hedef === 'el' ? [msg.id] : [msg.id, ...(r.idler || [])];
     case 'masayaKoy': return [r.id];
     case 'desteyeEkle': return [msg.desteId];

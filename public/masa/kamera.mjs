@@ -10,7 +10,8 @@ export const HAZIR = {
 };
 
 // Parçanın masadaki yarı boyu (dönüş bilinmediği için uzun kenar); tahta en fazla TAHTA_B (50) birimdir.
-const YARIM = { kart: 4.4, deste: 4.4, pul: 2.2, zar: 1, tahta: 25 };
+// Parça kendi yarı boyunu (p.yarim) verirse o kullanılır (ör. 12 birimlik karo).
+const YARIM = { kart: 4.4, deste: 4.4, pul: 2.2, zar: 1, tahta: 25, figur: 2 };
 const PAY = 8;              // çerçeve kenarında bırakılan boşluk (birim)
 const USTTEN_ARALIK = [55, 220]; // üst sınır sinirla() ile aynı
 const YARI_FOV = (22.5 * Math.PI) / 180; // cizim.mjs FOV 45 (dikey)
@@ -29,7 +30,7 @@ export function hazirKamera(ad, { parcalar = [], eller = [], oran = 16 / 10, ken
   if (elKartlari.length) tum.push({ tur: 'zar', x: 0, z: 0 });
   for (const p of tum) {
     if (!p || !(p.tur in YARIM) || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
-    const r = YARIM[p.tur];
+    const r = Number.isFinite(p.yarim) && p.yarim > 0 ? p.yarim : YARIM[p.tur];
     x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r);
     z0 = Math.min(z0, p.z - r); z1 = Math.max(z1, p.z + r);
   }

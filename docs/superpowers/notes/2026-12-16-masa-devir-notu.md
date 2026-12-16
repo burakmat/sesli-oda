@@ -15,10 +15,18 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
 - Ortam: ahşap kenar (ExtrudeGeometry), dikişli/vinyetli kumaş + ortada soluk amblem, sıcak ışık ve arka plan degradesi, pul üstü desen. Animasyonlar (`cizim.mjs`): kart/deste çevirme (`o.cev`, 420 ms, x ölçeği + kalkış), zarda sekme, uzun kaydırmada yay, zar durunca/karıştırma bitince/kart açılınca oyuncu renginde halka dalgası (`dalgaMesh`).
 - Aramızdaki Yabancı (`yabanci`, 3–12): 20 açık yer kartı (`ay-*`, arka `ay-yer`) ızgarada + GİZLİ rol destesi (kisi−1 aynı yer `ay-r-*` + 1 `ay-yabanci`). Set tanımında `secim: {grup: [kart...]}` ve kartlarda `['@grup', n]`: kurulumda gruptan bir kart rastgele seçilir. `yeniTur: true` işaretli parçalar "Yeni tur" düğmesiyle yeniden kurulur (`masa:ekle {..., yeniTur:true}`): sunucu önce `turKartlari(set)`teki kartları masadan, ellerden ve destelerden toplar (yer listesi kalır), sonra yalnız işaretli parçaları yeni seçimle koyar.
 
+- Parçalı oyunlar (2026-12-17). Araştırma: Tabletopia 2024 en çok oynananlar (Secret Hitler, Wingspan, Scythe, Sub Terra, Cartographers, Everdell, Viticulture…) ve TTS atölyesinde ortak zindan oyunları öne çıkıyor. Bu türlerde üç özgün oyun eklendi (isim/çizim/kural kopyası yok):
+  - **Kervan Yolu** (`kervan`, 2–4): altıgen arazi karoları (Başkent ortada açık), sayı jetonları, 5 ürün yığını, sipariş kartları, eşkıya, 2 zar; kişi başı piyon + 5 han + 2 kale. Üretim: iki zardan biri karonun sayısını tutarsa; çift atılırsa iki kat ve eşkıya taşınır.
+  - **Yayla Köyü** (`yayla`, 2–4): 10 eylem karosu (tek işçi / herkese açık), 4 mevsim karosu + küp, kaynak ve puan jetonları, 48 kartlık köy destesi; kişi başı 4 işçi (2'si mevsimlerle gelir).
+  - **Batık Mağara** (`magara`, 1–5, ortak): kare mağara karoları (geçitli), tehlike destesi (4. "Su Yükseliyor" kaybettirir), 6 açık rol, can/kalıntı jetonları, 3 canavar, piyonlar, 2 zar.
+  - Veriler `test/tools/masa-oyunlar.py` ile üretilir (`python3 test/tools/masa-oyunlar.py` → `setler.json`'daki bu üç seti yeniden yazar). Setlerde `kurallar` (satır listesi) var: "Setler"de "Kurallar" düğmesi.
+- Yeni ilkeller: arka yüzde `bicim` (kart | kare | altigen | yuvarlak) ve `boy`; set parçalarında `figur` (piyon, isci, ev, kale, yol, kup, canavar; renk 0–9 oyuncu, 10–13 siyah/krem/gri/kahve), `zar`, `oyuncu:true` (+ sette `oyuncuYerleri`, kişi başı tekrar). Sunucu: `dondur` işlemi (altıgen 60°, figür 30°, kart/kare/tahta 90°; jeton/zar dönmez), yalnız aynı biçim birleşir, kare/altıgen karo bırakılınca (birak/masayaKoy) en yakın komşu yuvaya oturur (`karoYapistir`). İstemci: karo/jeton/figür ağları (`cizim.mjs`), karonun üstündeki parça karonun üstünden başlar (`taban`), set atlası paketli (yalnız masada görülen setlerin hücreleri, `setSurum`), `Q/E` döndür, `Z` yakından bak, araç çubuğunda "Figür", "Üstten" figürleri ve karo boyunu da çerçeveler (`hazirKamera` `yarim`).
+- Tarayıcıda denendi (iki oyuncu, biri soketten sürücüyle): üç oyun kuruldu; karo çek/koy/yapış/döndür, figür taşı, jeton ele al, zar, kurallar, yakından bak çalışıyor; konsolda hata yok.
+
 ## Durum
 - **Aşama 1 (çekirdek + Serbest masa) bitti.** Sunucu: `games/masa/serbest.js` (saf model), `games/masa.js` (bağlayıcı), server.js kancaları. İstemci: `public/masa/*.mjs`. Oyunlar sekmesinde "Masa".
 - Sonradan eklenenler: kısayollar (`public/masa/kisayollar.mjs` tek tablo, `?` ile liste), çoklu kart çekme, desteye ekleme, çoklu zar; el istakası UX'i (`public/masa/el-secim.mjs`).
-- Testler: `npm test` → 437 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
+- Testler: `npm test` → 443 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
 
 ## Bekleyenler
 1. **Aşama 0 ölçümü (kullanıcı):** `test/tools/masa-spike.html` (atılacak deneme sayfası). `python3 -m http.server 4200` → `http://localhost:4200/test/tools/masa-spike.html`; Safari/Chrome/Firefox'ta touchpad ile: boşta kare sayısı (0 olmalı), kaydır/kıstır/⇧+kaydır doğru mu, hızlı harekette kare süresi (≤33 ms), fan/ısınma. Sonuç spec'e "§15 Aşama 0 sonuçları" olarak yazılıp sayfa silinecek.
@@ -44,7 +52,7 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
 - El istakası: tık yalnız seçer/kaldırır; oynamak sürükle, seçiliyken masaya tık (Alt: kapalı), desteye tık, Enter/Shift+Enter. Seçiliyken masadaki başka bir parçaya tık kartı oraya koyar (parçayı almaz).
 
 ## Ertelenen küçük konular
-- Model: `aci` elden geçerken sıfırlanmıyor (döndürme işlemi yokken zararsız); 1e9 kimlik sınırında elle bozulmuş kayıt.
+- Model: 1e9 kimlik sınırında elle bozulmuş kayıt.
 - Sunucu: `tasi` konumu bırakılmadan kaydedilmez; `masa:ac`/`yonet` hız sınırsız; kapanan odanın boş satırı kalır; `surum` yeniden başlatmada sıfırlanır (istemci güvenmiyor); masa resimleri bellekte (oda başına en kötü ~60 MB); yenileme payında sunucu yeniden başlarsa el sahibinde kalır.
 - Testler: kilit süpürmesi test edilmiyor; birkaç zayıf sıralama/koltuk testi.
 - Çizim: başarısız doku yeniden denenmez; atlas hücre oranı; zar başlangıç pozu; kenarlarda üstüne gelme titremesi; tema rengi bir kez okunur (istaka atlası da); açık temada kart arkası kontrastı; `cizim.mjs` büyük; otomatik kalite tek ölçümle kaydedilir; kabul edilen "Düz görünüm" kaydedilmez; Firefox yakınlaştırma adımı ~3×; Windows orta tuş otomatik kaydırma.

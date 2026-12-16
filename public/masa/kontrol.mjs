@@ -368,7 +368,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     const k = kisayolBul(e, turu(id));
     if (!k) return false;
     // Tuş basılı tutulunca yinelenen olay çekme/karıştırma/atma/ekleme işlemlerini çoğaltmaz (kamera tuşları etkilenmez).
-    if (e.repeat && ['cek', 'cekBir', 'elineAl', 'karistir', 'zarAt', 'desteyeEkle'].includes(k.eylem)) return true;
+    if (e.repeat && ['cek', 'cekBir', 'elineAl', 'karistir', 'zarAt', 'desteyeEkle', 'dondurParca'].includes(k.eylem)) return true;
     switch (k.eylem) {
       case 'cek': ag.islem({ tur: 'cek', id, hedef: 'el', adet: k.tus === '0' ? 10 : Number(k.tus) }).then(hata); break;
       case 'cekBir': ag.islem({ tur: 'cek', id, hedef: 'el', adet: 1 }).then(hata); break;
@@ -378,6 +378,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
         break;
       case 'karistir': ag.islem({ tur: 'karistir', id }).then(hata); break;
       case 'cevir': ag.islem({ tur: 'cevir', id }).then(hata); break;
+      case 'dondurParca': ag.islem({ tur: 'dondur', id, yon: k.tus === 'q' ? -1 : 1 }).then(hata); break;
+      case 'yakin': if (typeof hud.yakin === 'function') hud.yakin(id); else return false; break;
       case 'menu': hud.menu(id, imlec[0], imlec[1]); break;
       case 'zarAt':
         ag.islem({ tur: 'zar', id }).then((r) => { if (hata(r) && !r.error) bildir(`Zar: ${r.deger}`); });
@@ -428,6 +430,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
         break;
       case 'iptal':
         if (typeof hud.kisayollarKapat === 'function') hud.kisayollarKapat();
+        if (typeof hud.yakinKapat === 'function') hud.yakinKapat();
         if (typeof hud.elOlay === 'function') hud.elOlay({ tur: 'esc' });
         else if (typeof hud.seciliTemizle === 'function') hud.seciliTemizle();
         iptal();

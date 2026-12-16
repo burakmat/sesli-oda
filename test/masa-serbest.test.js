@@ -745,6 +745,12 @@ test('setler: veri tutarlı — her kartın arkası, her setin kartları var; ki
     const [a, b] = s.kisi || [null, null];
     for (const p of s.parcalar) {
       if (p.kart) { assert.ok(SET.KARTLAR.has(p.kart), p.kart); continue; }
+      if (p.figur) {
+        assert.ok(SET.FIGURLER.includes(p.figur), `${s.id} figür ${p.figur}`);
+        if (p.oyuncu) assert.ok(Array.isArray(s.oyuncuYerleri) && s.oyuncuYerleri.length >= (s.kisi ? s.kisi[1] : 1), `${s.id} oyuncu yerleri`);
+        continue;
+      }
+      if (p.zar !== undefined) { assert.ok(Number.isInteger(p.zar) && p.zar >= 1 && p.zar <= 6); continue; }
       for (const [k, v] of p.kartlar) {
         if (k.startsWith('@')) {
           const l = (s.secim || {})[k.slice(1)];
@@ -754,7 +760,7 @@ test('setler: veri tutarlı — her kartın arkası, her setin kartları var; ki
       }
     }
     // Rol destesi kişi sayısı kadar kart (gizli rol setleri).
-    if (s.kisi) for (let n = a; n <= b; n++) assert.equal(SET.setParcalari(s.id, n).parcalar.find((p) => p.tur === 'deste').kodlar.length, n, `${s.id} ${n}`);
+    if (s.kisi && ['meclis', 'vampir', 'yabanci'].includes(s.id)) for (let n = a; n <= b; n++) assert.equal(SET.setParcalari(s.id, n).parcalar.find((p) => p.tur === 'deste').kodlar.length, n, `${s.id} ${n}`);
   }
 });
 
@@ -884,4 +890,150 @@ test('setler: kayıt set kartlarını korur, bilinmeyen set kartını atar', () 
   const g = S.decode(bozuk);
   assert.equal(g.items.length, 1); // bozuk deste atılır; kart temiz koda iner
   assert.deepEqual(S.decode(bozuk).items[0].kod, { k: 'mc-sadik' });
+});
+
+// ---------- Karolar, jetonlar, figürler ----------
+const karo = (st, k, x, z, acik = true) => {
+  const id = 'b' + st.seq++;
+  st.items.push({ id, tur: 'kart', kod: { k }, x, z, aci: 0, acik, sahip: null });
+  return st.items.at(-1);
+};
+
+test('figür: geçerli biçim ve renk eklenir; geçersizi reddedilir; kayıttan aynı döner', () => {
+  const st = S.create();
+  const { id } = S.ekle(st, 'Ali', { tur: 'figur', sekil: 'isci', renk: 3, x: 5, z: -4 });
+  assert.deepEqual(S.view(st, 'Veli').bilesenler[0], { id, tur: 'figur', sekil: 'isci', renk: 3, x: 5, z: -4, aci: 0 });
+  assert.equal(S.ekle(st, 'Ali', { tur: 'figur', sekil: 'ejder', renk: 0 }).error, 'Geçersiz figür.');
+  assert.equal(S.ekle(st, 'Ali', { tur: 'figur', sekil: 'ev', renk: 14 }).error, 'Geçersiz figür rengi.');
+  assert.equal(S.ekle(st, 'Ali', { tur: 'figur', sekil: 'ev' }).error, 'Geçersiz figür rengi.');
+  S.dondur(st, 'Ali', id, 1);
+  const geri = S.decode(S.encode(st));
+  assert.deepEqual(geri.items, st.items);
+  assert.equal(S.decode({ items: [{ id: 'b1', tur: 'figur', sekil: 'yok', renk: 0, x: 0, z: 0 }] }).items.length, 0);
+  // Figür birleşmez, desteye girmez; bırakınca yalnız yeri değişir.
+  assert.deepEqual(S.birak(st, 'Ali', id, 10, 10), {});
+  assert.deepEqual([st.items[0].x, st.items[0].z], [10, 10]);
+});
+
+test('döndür: kart ve kare karo 90, altıgen 60, figür 30 derece; yuvarlak jeton, zar ve pul döndürülmez', () => {
+  const st = S.create();
+  const kart = S.ekle(st, 'Ali', { tur: 'deste' }).id;
+  const hex = karo(st, 'kr-orman', 30, 0);
+  const kare = karo(st, 'bm-tunel', 50, 0);
+  const jeton = karo(st, 'yk-odun', 70, 0);
+  const fig = S.ekle(st, 'Ali', { tur: 'figur', sekil: 'yol', renk: 1, x: 0, z: 30 }).id;
+  const zar = S.ekle(st, 'Ali', { tur: 'zar', x: 0, z: -30 }).id;
+  const aci = (id) => st.items.find((b) => b.id === id).aci;
+  S.dondur(st, 'Ali', kart, 1); assert.equal(aci(kart), 90);
+  S.dondur(st, 'Ali', hex.id, 1); S.dondur(st, 'Ali', hex.id, 1); assert.equal(hex.aci, 120);
+  S.dondur(st, 'Ali', kare.id, -1); assert.equal(kare.aci, 270);
+  for (let i = 0; i < 12; i++) S.dondur(st, 'Ali', fig, 1);
+  assert.equal(aci(fig), 0); // 12 x 30 = 360: [0, 360) içinde kalır
+  S.dondur(st, 'Ali', fig, -1); assert.equal(aci(fig), 330);
+  assert.equal(S.dondur(st, 'Ali', jeton.id, 1).error, 'Bu parça döndürülemez.');
+  assert.equal(S.dondur(st, 'Ali', zar, 1).error, 'Bu parça döndürülemez.');
+  assert.equal(S.dondur(st, 'Ali', 'yok', 1).error, 'Bu parça bulunamadı.');
+  // Elimdeki kart döndürülmez (masada değil).
+  S.elineAl(st, 'Ali', kare.id);
+  assert.equal(S.dondur(st, 'Ali', kare.id, 1).error, 'Bu parça bulunamadı.');
+  // Ele alınan karo düzlenir: masaya geri konunca döndürülmüş gelmez.
+  assert.equal(kare.aci, 0);
+});
+
+test('bırak: jeton yalnız jeton yığınına, karo yalnız karo yığınına girer', () => {
+  const st = S.create();
+  st.items.push({ id: 'b90', tur: 'deste', kartlar: [{ k: 'kr-orman' }, { k: 'kr-bag' }], x: 0, z: 0, aci: 0, acik: false });
+  st.items.push({ id: 'b91', tur: 'deste', kartlar: [{ k: 'kr-tuz' }, { k: 'kr-tuz' }], x: 20, z: 0, aci: 0, acik: true });
+  st.seq = 100;
+  const jeton = karo(st, 'kr-tuz', 40, 40);
+  // Karo yığınının dibine (aynı yüz yönüyle bile) bırakılan jeton birleşmez.
+  jeton.acik = false;
+  assert.deepEqual(S.birak(st, 'Ali', jeton.id, 1, 1), {});
+  assert.ok(st.items.includes(jeton));
+  // Jeton yığınına bırakınca girer.
+  jeton.acik = true;
+  assert.deepEqual(S.birak(st, 'Ali', jeton.id, 21, 1), { birlesti: 'b91' });
+  assert.equal(st.items.find((b) => b.id === 'b91').kartlar.length, 3);
+  // Karo karo yığınına girer.
+  const k = karo(st, 'kr-ova', 50, 50, false);
+  assert.deepEqual(S.birak(st, 'Ali', k.id, 2, -1), { birlesti: 'b90' });
+  // İskambil kartı iskambil destesine girmeye devam eder; jeton yığınına girmez.
+  const d = S.ekle(st, 'Ali', { tur: 'deste', x: -40, z: 0 }).id;
+  const c = S.cek(st, 'Ali', d, { x: -60, z: 0 }).idler[0];
+  st.items.find((b) => b.id === c).acik = true;
+  assert.deepEqual(S.birak(st, 'Ali', c, 19, 0), {});
+  st.items.find((b) => b.id === c).acik = false;
+  assert.deepEqual(S.birak(st, 'Ali', c, -41, 0), { birlesti: d });
+});
+
+test('karo yapışması: altıgen altı komşu yuvaya, kare dört yana oturur; dolu yuva ve uzak bırakma oturmaz', () => {
+  const st = S.create();
+  karo(st, 'kr-baskent', 0, 0);
+  const ara = Math.round(Math.sqrt(3) * 6 * 10) / 10; // boy 12: merkezler arası √3·6
+  const a = karo(st, 'kr-orman', 50, 50);
+  S.birak(st, 'Ali', a.id, 9.6, 1.2); // sağ komşuya yakın
+  assert.deepEqual([a.x, a.z], [ara, 0]);
+  const b = karo(st, 'kr-bag', 50, 50);
+  S.birak(st, 'Ali', b.id, 5.5, 8.4); // sağ alt (60°) yuvası
+  assert.deepEqual([b.x, b.z], [Math.round(Math.cos(Math.PI / 3) * ara * 10) / 10, Math.round(Math.sin(Math.PI / 3) * ara * 10) / 10]);
+  // Dolu yuvanın üstüne bırakılan karo yuvaya oturtulmaz: bırakıldığı yerde kalır.
+  const c = karo(st, 'kr-ova', 50, 50);
+  S.birak(st, 'Ali', c.id, ara + 0.3, 0.2);
+  assert.deepEqual([c.x, c.z], [Math.round((ara + 0.3) * 10) / 10, 0.2]);
+  // Uzağa bırakılan oturmaz.
+  const d = karo(st, 'kr-tuzla', 50, 50);
+  S.birak(st, 'Ali', d.id, 40, -30);
+  assert.deepEqual([d.x, d.z], [40, -30]);
+  // Kare karolar kenar kenara; jeton karoya yapışmaz.
+  const giris = karo(st, 'bm-giris', -60, 0);
+  const t = karo(st, 'bm-tunel', 0, 50);
+  S.birak(st, 'Ali', t.id, -60.8, 10.5);
+  assert.deepEqual([t.x, t.z], [-60, 12]);
+  void giris;
+  const j = karo(st, 'kr-s3', 50, 50);
+  S.birak(st, 'Ali', j.id, 9.9, 0.4);
+  assert.deepEqual([j.x, j.z], [9.9, 0.4]);
+  // Elden masaya konan karo da oturur.
+  const e = karo(st, 'kr-ocak', 0, 0);
+  S.elineAl(st, 'Ali', e.id);
+  const r = S.masayaKoy(st, 'Ali', e.id, -ara + 0.6, -0.7, true);
+  const konan = st.items.find((x) => x.id === r.id);
+  assert.deepEqual([konan.x, konan.z], [-ara, 0]);
+});
+
+test('setler: Batık Mağara, Yayla Köyü, Kervan Yolu kişi aralığında kurulur; oyuncu figürleri oyuncu renginde', () => {
+  const beklenen = {
+    magara: { desteler: { 'Karolar': 28, 'Tehlike': 25 }, figur: (n) => ({ piyon: n, canavar: 3 }), zar: 2 },
+    yayla: { desteler: { 'Köy': 48 }, figur: (n) => ({ isci: 4 * n, kup: 1 }), zar: 0 },
+    kervan: { desteler: { 'Arazi': 30, 'Sayılar': 30, 'Siparişler': 20 }, figur: (n) => ({ piyon: n, ev: 5 * n, kale: 2 * n, canavar: 1 }), zar: 2 },
+  };
+  for (const [id, b] of Object.entries(beklenen)) {
+    const s = SET.SETLER.get(id);
+    for (let n = s.kisi[0]; n <= s.kisi[1]; n++) {
+      const st = S.create();
+      const r = S.ekle(st, 'Ali', { tur: 'set', set: id, kisi: n }, seeded(n));
+      assert.ok(!r.error, `${id} ${n}`);
+      assert.ok(st.items.length <= S.LIMIT.BILESEN);
+      for (const it of st.items) assert.ok(Math.abs(it.x) <= S.MASA.x && Math.abs(it.z) <= S.MASA.z, `${id} masada`);
+      const sekiller = {};
+      for (const f of st.items.filter((x) => x.tur === 'figur')) sekiller[f.sekil] = (sekiller[f.sekil] || 0) + 1;
+      assert.deepEqual(sekiller, b.figur(n), `${id} ${n} figür`);
+      // Oyuncu figürleri: her oyuncunun kendi rengi (0..n-1); nötrler 10+.
+      const renkler = new Set(st.items.filter((x) => x.tur === 'figur' && x.renk < 10).map((x) => x.renk));
+      assert.deepEqual([...renkler].sort(), [...Array(n).keys()]);
+      assert.equal(st.items.filter((x) => x.tur === 'zar').length, b.zar);
+      const sp = SET.setParcalari(id, n, { rnd: seeded(1) });
+      const adlar = s.parcalar.filter((p) => p.kartlar).map((p) => p.ad);
+      const desteler = sp.parcalar.filter((p) => p.tur === 'deste');
+      for (const [ad, adet] of Object.entries(b.desteler)) assert.equal(desteler[adlar.indexOf(ad)].kodlar.length, adet, `${id} ${ad}`);
+      // Kapalı desteler karışık, açık jeton yığınları tek tür.
+      for (const d of st.items.filter((x) => x.tur === 'deste' && x.acik)) assert.equal(new Set(d.kartlar.map((k) => k.k)).size, 1);
+    }
+  }
+  // Biçimler: karo ve jetonlar doğru biçimde.
+  assert.equal(SET.bicimOf({ k: 'bm-kavsak' }), 'kare');
+  assert.equal(SET.bicimOf({ k: 'kr-ova' }), 'altigen');
+  assert.equal(SET.bicimOf({ k: 'yk-bal' }), 'yuvarlak');
+  assert.equal(SET.bicimOf({ k: 'yk-k-han' }), 'kart');
+  assert.equal(SET.bicimOf({ r: 3, s: 'S' }), 'kart');
 });

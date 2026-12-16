@@ -1,10 +1,10 @@
 // ---------- Masa: Serbest masa modeli (saf) ----------
-// Masadaki bileşenleri (kart, deste, zar, pul, tahta resmi) tutar; ağ, kilit ve kayıttan habersizdir.
+// Masadaki bileşenleri (kart, deste, zar, pul, figür, tahta resmi) tutar; ağ, kilit ve kayıttan habersizdir.
 // Sunucu otoriterdir: kapalı kartın değeri, destedeki kartların sırası ve başkasının elindeki kartlar
 // view() çıktısına ASLA girmez; view() kişiye özel üretilir. Hatalar { error } ile döner, st yerinde değişir.
 
 const { deck, shuffle, SUITS } = require('../kart/cards');
-const { setKartiMi, arkaOf, setParcalari, turKartlari } = require('./setler');
+const { setKartiMi, arkaOf, bicimOf, boyOf, setParcalari, turKartlari, FIGURLER, FIGUR_RENK } = require('./setler');
 
 const LIMIT = { BILESEN: 300, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
 const MASA = { x: 100, z: 60 }; // konum aralığı [-x, x] × [-z, z]
@@ -49,6 +49,11 @@ function ekle(st, ad, spec, rnd = Math.random) {
     case 'pul':
       if (!Number.isInteger(spec.renk) || spec.renk < 0 || spec.renk > 7) return { error: 'Geçersiz pul rengi.' };
       it = { id, tur: 'pul', renk: spec.renk, x, z };
+      break;
+    case 'figur':
+      if (!FIGURLER.includes(spec.sekil)) return { error: 'Geçersiz figür.' };
+      if (!Number.isInteger(spec.renk) || spec.renk < 0 || spec.renk >= FIGUR_RENK) return { error: 'Geçersiz figür rengi.' };
+      it = { id, tur: 'figur', sekil: spec.sekil, renk: spec.renk, x, z, aci: 0 };
       break;
     case 'tahta':
       if (typeof spec.resim !== 'string' || !RESIM_RE.test(spec.resim)) return { error: 'Geçersiz resim.' };
@@ -110,7 +115,9 @@ function ekleSet(st, spec, rnd) {
   for (const p of r.parcalar) {
     const [x, z] = kirp(p.x, p.z);
     const id = 'b' + st.seq++;
-    if (p.tur === 'kart') st.items.push({ id, tur: 'kart', kod: p.kod, x, z, aci: 0, acik: p.acik, sahip: null });
+    if (p.tur === 'kart') st.items.push({ id, tur: 'kart', kod: p.kod, x, z, aci: p.aci || 0, acik: p.acik, sahip: null });
+    else if (p.tur === 'zar') st.items.push({ id, tur: 'zar', deger: Math.floor(rnd() * 6) + 1, atis: 0, x, z });
+    else if (p.tur === 'figur') st.items.push({ id, tur: 'figur', sekil: p.sekil, renk: p.renk, x, z, aci: p.aci || 0 });
     else st.items.push({ id, tur: 'deste', kartlar: p.acik ? p.kodlar : shuffle(p.kodlar, rnd), x, z, aci: 0, acik: p.acik });
     idler.push(id);
   }
@@ -177,7 +184,8 @@ function tasi(st, ad, id, x, z) {
   return {};
 }
 
-// Bırakılan kart/deste, merkezi YAPISMA içindeki en yakın destenin üstüne girer.
+// Bırakılan kart/deste, merkezi YAPISMA içindeki aynı biçimli en yakın destenin üstüne girer (jeton jeton
+// yığınına, karo karo yığınına; jeton karo yığınının yanına bırakılınca birleşmez).
 function birak(st, ad, id, x, z) {
   const b = masada(st, id);
   if (!b) return { ...YOK };
@@ -185,18 +193,49 @@ function birak(st, ad, id, x, z) {
   if (!yer) return { error: 'Geçersiz konum.' };
   [b.x, b.z] = yer;
   if (b.tur !== 'kart' && b.tur !== 'deste') return {};
+  const bicim = bicimOf(b.tur === 'kart' ? b.kod : b.kartlar.at(-1));
   let hedef = null, en = Infinity;
   for (const d of st.items) {
-    if (d.tur !== 'deste' || d === b) continue;
+    if (d.tur !== 'deste' || d === b || bicimOf(d.kartlar.at(-1)) !== bicim) continue;
     const m = Math.hypot(d.x - b.x, d.z - b.z);
     if (m <= YAPISMA && m < en) { hedef = d; en = m; }
   }
   // Yüzü farklı olan birleşmez: kapalı kart açık destenin üstünde görünür olurdu.
-  if (!hedef || hedef.acik !== b.acik) return {};
+  if (!hedef || hedef.acik !== b.acik) {
+    if (b.tur === 'kart') karoYapistir(st, b);
+    return {};
+  }
   if (b.tur === 'kart') hedef.kartlar.push(b.kod);
   else hedef.kartlar.push(...b.kartlar);
   st.items.splice(st.items.indexOf(b), 1);
   return { birlesti: hedef.id };
+}
+
+// Masadaki tek karo (kare/altıgen kart), yakınındaki aynı biçimli karonun en yakın komşu yuvasına oturur: kare
+// dört yanına (kenar = boy), sivri tepeli altıgen altı yanına (merkezler arası √3·boy/2). Yuva bırakılan noktadan
+// boyun yarısından uzaksa ya da doluysa oturmaz.
+function karoYapistir(st, b) {
+  const bicim = bicimOf(b.kod);
+  if (bicim !== 'kare' && bicim !== 'altigen') return;
+  const boy = boyOf(b.kod);
+  const ara = bicim === 'kare' ? boy : (Math.sqrt(3) * boy) / 2;
+  const yonler = bicim === 'kare' ? [0, 90, 180, 270] : [0, 60, 120, 180, 240, 300];
+  const karolar = st.items.filter((d) => d !== b && d.tur === 'kart' && !d.sahip && bicimOf(d.kod) === bicim && boyOf(d.kod) === boy);
+  let en = null, enM = boy / 2;
+  for (const d of karolar) {
+    if (Math.hypot(d.x - b.x, d.z - b.z) > ara * 1.6) continue;
+    for (const a of yonler) {
+      const r = (a * Math.PI) / 180;
+      const x = d.x + Math.cos(r) * ara, z = d.z + Math.sin(r) * ara;
+      const m = Math.hypot(x - b.x, z - b.z);
+      if (m >= enM) continue;
+      if (karolar.some((o) => Math.hypot(o.x - x, o.z - z) < ara * 0.5)) continue;
+      en = [x, z]; enM = m;
+    }
+  }
+  if (!en) return;
+  const yer = kirp(en[0], en[1]);
+  [b.x, b.z] = yer;
 }
 
 function cevir(st, ad, id) {
@@ -205,6 +244,27 @@ function cevir(st, ad, id) {
   if (b.tur === 'kart') b.acik = !b.acik;
   else if (b.tur === 'deste') { b.acik = !b.acik; b.kartlar.reverse(); }
   else return { error: 'Bu parça çevrilemez.' };
+  return {};
+}
+
+// Döndürme adımı (derece): altıgen karo 60, figür 30 (yol altıgen ve kare kenarlarına oturur), öteki 90.
+// Yuvarlak jeton ve zar/pul döndürülmez.
+function dondurAdimi(b) {
+  if (b.tur === 'figur') return 30;
+  if (b.tur === 'tahta') return 90;
+  if (b.tur !== 'kart' && b.tur !== 'deste') return 0;
+  const bicim = bicimOf(b.tur === 'kart' ? b.kod : b.kartlar.at(-1));
+  return bicim === 'yuvarlak' ? 0 : bicim === 'altigen' ? 60 : 90;
+}
+
+// yon: 1 saat yönü, -1 tersi. Açı [0, 360) içinde tutulur.
+function dondur(st, ad, id, yon) {
+  const b = masada(st, id);
+  if (!b) return { ...YOK };
+  const adim = dondurAdimi(b);
+  if (!adim) return { error: 'Bu parça döndürülemez.' };
+  const y = yon === -1 ? -1 : 1;
+  b.aci = ((((b.aci || 0) + y * adim) % 360) + 360) % 360;
   return {};
 }
 
@@ -281,6 +341,7 @@ function elineAl(st, ad, id) {
   if (!b || b.tur !== 'kart') return { ...YOK };
   b.sahip = ad;
   b.acik = false;
+  b.aci = 0; // elden dönen kart düz gelir
   return {};
 }
 
@@ -292,6 +353,7 @@ function masayaKoy(st, ad, id, x, z, acik) {
   [b.x, b.z] = yer;
   b.acik = acik === true;
   b.sahip = null;
+  karoYapistir(st, b);
   b.id = 'b' + st.seq++; // yeni kimlik: elden çıkan kart, önceki görünür kimliğiyle eşleştirilemesin
   // Yeni konum: dizideki eski yeri de iz bırakmasın; yeni oynanan her kart gibi sona gider.
   st.items.splice(st.items.indexOf(b), 1);
@@ -373,6 +435,9 @@ function bilesenTemiz(b) {
     case 'pul':
       if (!Number.isInteger(b.renk) || b.renk < 0 || b.renk > 7) return null;
       return { id: b.id, tur: 'pul', renk: b.renk, x, z };
+    case 'figur':
+      if (!FIGURLER.includes(b.sekil) || !Number.isInteger(b.renk) || b.renk < 0 || b.renk >= FIGUR_RENK) return null;
+      return { id: b.id, tur: 'figur', sekil: b.sekil, renk: b.renk, x, z, aci: aciTemiz(b.aci) };
     case 'tahta':
       if (typeof b.resim !== 'string' || !RESIM_RE.test(b.resim)) return null;
       return { id: b.id, tur: 'tahta', resim: b.resim, x, z, aci: aciTemiz(b.aci) };
@@ -407,4 +472,4 @@ function decode(data) {
   return st;
 }
 
-module.exports = { LIMIT, MASA, YAPISMA, create, ekle, view, kirp, tasi, birak, cevir, karistir, cek, desteyeEkle, dagit, elineAl, masayaKoy, zarAt, zarlarAt, sil, temizle, ayrildi, encode, decode };
+module.exports = { LIMIT, MASA, YAPISMA, create, ekle, view, kirp, tasi, birak, cevir, dondur, karistir, cek, desteyeEkle, dagit, elineAl, masayaKoy, zarAt, zarlarAt, sil, temizle, ayrildi, encode, decode };

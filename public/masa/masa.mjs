@@ -7,7 +7,7 @@ import { kur as hudKur } from './hud.mjs';
 import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
 import { cerceveler, elEtiketleri, kartSayilari, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
 import { layout } from './sahne/serbest.mjs';
-import { setleriYukle } from './bilesen/setler.mjs';
+import { setBicim, setleriYukle } from './bilesen/setler.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
 let kuruluyor = null; // ilk kurulum sözü
@@ -49,7 +49,14 @@ function hazirAl(ad) {
   const ben = kurulum ? kurulum.secenek.ad() : null;
   const s = ad === 'ustten' && ben ? layout(d, { ben, oturanlar: halka(kurulum.secenek.oturanlar(), ben) }) : null;
   const eller = s ? s.masa.filter((b) => b.id.startsWith('el:')).map((b) => [b.konum[0], b.konum[2]]) : [];
-  return hazirKamera(ad, { parcalar: d.bilesenler, eller, oran, kenar: hudKenar(c) });
+  // Karo/jeton biçimli kart ve desteler kendi boylarıyla (altıgen/kare karo 12 birim) çerçevelenir.
+  const parcalar = d.bilesenler.map((b) => {
+    if (b.tur !== 'kart' && b.tur !== 'deste') return b;
+    const yuz = b.tur === 'deste' ? (b.acik ? b.ust : null) : (b.acik ? b.kod : null);
+    const { bicim, boy } = setBicim(yuz || null, yuz ? undefined : b.arka);
+    return bicim === 'kart' ? b : { ...b, yarim: boy * 0.55 };
+  });
+  return hazirKamera(ad, { parcalar, eller, oran, kenar: hudKenar(c) });
 }
 
 // Tuvalin üstte araç çubuğu / lejant, altta elim şeridiyle örtülen payı (yükseklik oranı).
@@ -165,7 +172,7 @@ function yenidenBaglandi() {
 let setIstegi = null;
 function setVerisi() {
   if (!setIstegi) {
-    setIstegi = fetch('/masa/setler.json?v=masa13')
+    setIstegi = fetch('/masa/setler.json?v=masa14')
       .then((r) => (r.ok ? r.json() : null))
       .then((v) => { if (v) setleriYukle(v); })
       .catch(() => {});

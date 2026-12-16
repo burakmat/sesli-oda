@@ -138,6 +138,12 @@ test('kamera: hazirKamera "Üstten" masadaki parçaları çerçeveler, ötekiler
   const esit = k.hazirKamera('ustten', { ...p0, kenar: { ust: 0.1, alt: 0.1 } });
   assert.ok(Math.abs(esit.hedef[1] - elli.hedef[1]) < 1e-9 && esit.uzaklik > elli.uzaklik);
   assert.deepEqual(k.hazirKamera('ustten', { ...p0, kenar: { ust: NaN, alt: 'x' } }), elli);
+  // Figürler kutuya girer; parça kendi yarı boyunu verirse (büyük karo) kutu genişler.
+  const figurlu = k.hazirKamera('ustten', { parcalar: [{ tur: 'deste', x: 0, z: 0 }, { tur: 'figur', x: 0, z: 50 }], oran: 1.6 });
+  assert.ok(figurlu.hedef[1] > 20 && figurlu.uzaklik > tek.uzaklik, String(figurlu.hedef));
+  const kucuk = k.hazirKamera('ustten', { parcalar: [{ tur: 'kart', x: -40, z: 0 }, { tur: 'kart', x: 40, z: 0 }], oran: 1.6 });
+  const iri = k.hazirKamera('ustten', { parcalar: [{ tur: 'kart', x: -40, z: 0, yarim: 7 }, { tur: 'kart', x: 40, z: 0, yarim: 7 }], oran: 1.6 });
+  assert.ok(iri.uzaklik > kucuk.uzaklik);
 });
 
 test('girdi: tekerlek eşlemesi', async () => {
@@ -407,7 +413,7 @@ test('kontrol: tutma reddedilince hızlı sürükleme yerel konumu temizlenir, a
 // ---------- kisayollar.mjs ----------
 test('kisayollar: her satırın tuşu/açıklaması var, çakışma yok, rakamlar kart çeker, C kamera, ? liste', async () => {
   const { KISAYOLLAR, GRUPLAR, kisayolBul, tusAdi, listeGruplari } = await yukle('kisayollar');
-  const ARALIK = ['kart', 'deste', 'zar', 'pul', 'tahta', null];
+  const ARALIK = ['kart', 'deste', 'zar', 'pul', 'figur', 'tahta', null];
   for (const k of KISAYOLLAR) {
     assert.ok(k.eylem && GRUPLAR.includes(k.grup), JSON.stringify(k));
     assert.ok(typeof k.etiket === 'string' && k.etiket && typeof k.ne === 'string' && k.ne, `açıklama yok: ${k.eylem}`);
@@ -450,6 +456,11 @@ test('kisayollar: her satırın tuşu/açıklaması var, çakışma yok, rakamla
   assert.equal(kisayolBul({ key: 'R', shiftKey: true }, null).eylem, 'zarlar');
   assert.equal(kisayolBul({ key: 'R', shiftKey: true }, 'zar').eylem, 'zarlar');
   assert.equal(kisayolBul({ key: 'r' }, null), null);
+  // Q / E: parçanın üstünde (kart, deste, figür, resim) parçayı döndürür; boşta, zarda, pulda kamerayı. Z yakından bakar.
+  for (const t of ['kart', 'deste', 'figur', 'tahta']) assert.equal(kisayolBul({ key: 'q', code: 'KeyQ' }, t).eylem, 'dondurParca');
+  for (const t of [null, 'zar', 'pul']) assert.equal(kisayolBul({ key: 'e', code: 'KeyE' }, t).eylem, 'dondur');
+  assert.equal(kisayolBul({ key: 'z', code: 'KeyZ' }, 'deste').eylem, 'yakin');
+  assert.equal(kisayolBul({ key: 'z', code: 'KeyZ' }, null), null);
   // Enter / Shift+Enter: seçili el kartını oynar (imleç nerede olursa olsun).
   assert.equal(kisayolBul({ key: 'Enter', code: 'Enter' }, null).eylem, 'elAcikKoy');
   assert.equal(kisayolBul({ key: 'Enter', code: 'Enter' }, 'deste').eylem, 'elAcikKoy');
@@ -664,8 +675,11 @@ test('kontrol: basılı tutulan tuş (repeat) çekme/karıştırma/atma/eklemeyi
   assert.equal(d.kameralar.length - once, 5);
   tus('+'); for (let i = 0; i < 4; i++) tus('+', { repeat: true });
   assert.equal(d.kameralar.length - once, 10);
+  // Q destenin üstündeyken desteyi döndürür (bir kez; tekrar yinelemez), kamera dönmez.
   tus('q'); for (let i = 0; i < 4; i++) tus('q', { repeat: true });
-  assert.equal(d.kameralar.length - once, 15);
+  assert.equal(d.kameralar.length - once, 10);
+  assert.deepEqual(d.islemler.at(-1), { tur: 'dondur', id: 'd1', yon: -1 });
+  assert.equal(d.islemler.filter((o) => o.tur === 'dondur').length, 1);
   kontrol.coz();
 });
 
@@ -820,25 +834,46 @@ test('oyuncu: renk sırası palete, çerçeve haritası ve lejant', async () => 
   assert.deepEqual(et, [{ anahtar: 'Veli', ad: 'Veli', adet: 7, renk: o.OYUNCU_RENKLERI[1], x: 0, z: -68 + o.ETIKET_ICERI }]);
 });
 
-test('setler: kayıt, yüz atlası ve uv; bilinmeyen set kartı iskambil arkasına düşer', async () => {
+test('setler: kayıt, paketli yüz atlası ve uv; bilinmeyen set kartı iskambil arkasına düşer', async () => {
   const st = await yukle('bilesen/setler');
   const yz = await yukle('bilesen/yuzler');
   const veri = require('../public/masa/setler.json');
   st.setleriYukle(veri);
-  assert.deepEqual(st.setListesi().map((s) => s.id), ['meclis', 'vampir', 'yabanci', 'renkli']);
-  assert.deepEqual(st.setListesi().map((s) => s.yeniTur), [false, false, true, false]);
-  assert.equal(st.setHucreSayisi(), Object.keys(veri.arkalar).length + Object.keys(veri.kartlar).length);
+  assert.deepEqual(st.setListesi().map((s) => s.id), ['kervan', 'yayla', 'magara', 'meclis', 'vampir', 'yabanci', 'renkli']);
+  assert.deepEqual(st.setListesi().map((s) => s.yeniTur), [false, false, false, false, false, true, false]);
+  assert.ok(st.setListesi().slice(0, 3).every((s) => s.kurallar.length >= 5));
   assert.equal(st.setKarti('mc-sadik').ad, 'Sadık');
   assert.equal(st.setKarti('toString'), null);
-  // Hücreler: önce arkalar, sonra kartlar; kod ile arka farklı hücre.
+  // Başta atlas boş; ilk sorulan kartın seti (paketi) etkinleşir: önce arkaları, sonra kartları.
+  assert.equal(st.setHucreSayisi(), 0);
+  const s0 = st.setSurum();
   assert.equal(st.setHucresi({ arka: 'mc-rol' }), 0);
-  assert.equal(st.setHucresi({ kod: { k: 'mc-sadik' } }), Object.keys(veri.arkalar).length);
+  assert.deepEqual(st.aktifPaketler(), ['meclis']);
+  assert.equal(st.setSurum(), s0 + 1);
+  const meclisArka = Object.keys(veri.arkalar).filter((k) => k.startsWith('mc-')).length;
+  const meclisKart = Object.keys(veri.kartlar).filter((k) => k.startsWith('mc-')).length;
+  assert.equal(st.setHucreSayisi(), meclisArka + meclisKart);
+  assert.ok(st.setHucresi({ kod: { k: 'mc-sadik' } }) >= meclisArka);
+  assert.equal(st.setSurum(), s0 + 1, 'aynı paketin kartı sürümü değiştirmez');
   assert.equal(st.setHucresi({ kod: { k: 'yok' } }), -1);
   assert.equal(st.setHucresi({ kod: { r: 5, s: 'S' } }), -1);
-  // Set atlası 4096'yı aşmaz; uv kutuları [0,1] içinde ve ayrık.
+  // Başka setin kartı: paketi eklenir, öncekilerin hücreleri yerinde kalır.
+  const sadik = st.setHucresi({ kod: { k: 'mc-sadik' } });
+  assert.ok(st.setHucresi({ kod: { k: 'kr-orman' } }) >= meclisArka + meclisKart);
+  assert.deepEqual(st.aktifPaketler(), ['meclis', 'kervan']);
+  assert.equal(st.setHucresi({ kod: { k: 'mc-sadik' } }), sadik);
+  // Biçim ve boy: arkadan; kapalı karo arka anahtarından, iskambil kart.
+  assert.deepEqual(st.setBicim({ k: 'kr-orman' }), { bicim: 'altigen', boy: 12 });
+  assert.deepEqual(st.setBicim(null, 'bm-karo'), { bicim: 'kare', boy: 12 });
+  assert.deepEqual(st.setBicim({ k: 'yk-odun' }), { bicim: 'yuvarlak', boy: 3.6 });
+  assert.deepEqual(st.setBicim({ r: 3, s: 'S' }), { bicim: 'kart', boy: 6.3 });
+  // Bütün setler etkinken atlas 4096'yı aşmaz; uv kutuları [0,1] içinde ve ayrık; biçimli kartın kutusu kare.
+  for (const k of Object.keys(veri.kartlar)) yz.yuzUv({ k });
   const o = yz.setAtlasOlcu();
   assert.ok(o.h <= 4096 && o.sutun * o.satir >= st.setHucreSayisi());
-  const kutular = [...Object.keys(veri.arkalar).map((a) => yz.yuzUv(null, a)), ...Object.keys(veri.kartlar).map((k) => yz.yuzUv({ k }))];
+  assert.equal(st.setHucreSayisi(), Object.keys(veri.arkalar).length + Object.keys(veri.kartlar).length);
+  const kutular = [...Object.keys(veri.arkalar).map((a) => [st.setHucresi({ arka: a }), yz.yuzUv(null, a)]), ...Object.keys(veri.kartlar).map((k) => [st.setHucresi({ kod: { k } }), yz.yuzUv({ k })])]
+    .sort((x, y) => x[0] - y[0]).map((x) => x[1]);
   for (const y of kutular) {
     assert.equal(y.atlas, 1);
     assert.ok(y.uv.every((v) => v >= 0 && v <= 1) && y.uv[0] < y.uv[2] && y.uv[1] < y.uv[3]);
@@ -847,6 +882,10 @@ test('setler: kayıt, yüz atlası ve uv; bilinmeyen set kartı iskambil arkası
     const [a, b] = [kutular[i - 1].uv, kutular[i].uv];
     assert.ok(a[2] <= b[0] || a[3] <= b[1] || b[3] <= a[1], `hücre ${i}`);
   }
+  const hex = yz.yuzUv({ k: 'kr-orman' }).uv;
+  assert.ok(Math.abs((hex[2] - hex[0]) * o.w - (hex[3] - hex[1]) * o.h) < 12, 'altıgen karonun kutusu kare');
+  const kart = yz.yuzUv({ k: 'mc-sadik' }).uv;
+  assert.ok((kart[3] - kart[1]) * o.h > (kart[2] - kart[0]) * o.w * 1.3, 'kart kutusu dikdörtgen');
   // İskambil ve bilinmeyen: ilk atlas (bilinmeyen set kartı ve bilinmeyen arka = iskambil arka yüzü).
   assert.deepEqual(yz.yuzUv({ r: 14, s: 'S' }), { atlas: 0, uv: yz.uv({ r: 14, s: 'S' }) });
   assert.deepEqual(yz.yuzUv({ k: 'yok' }), { atlas: 0, uv: yz.uv(null) });
@@ -854,6 +893,33 @@ test('setler: kayıt, yüz atlası ve uv; bilinmeyen set kartı iskambil arkası
   assert.deepEqual(yz.yuzUv(null), { atlas: 0, uv: yz.uv(null) });
   // Çok hücrede sütun artar, yükseklik 4096'da kalır.
   assert.ok(yz.setAtlasOlcu(500).h <= 4096 && yz.setAtlasOlcu(500).sutun > 8);
+});
+
+test('sahne: karo ve jeton yığın yükseklikleri; karonun üstündeki jeton, figür ve kart karonun üstünden başlar', async () => {
+  const st = await yukle('bilesen/setler');
+  st.setleriYukle(require('../public/masa/setler.json'));
+  const { layout, KALIN, yiginBoyu } = await yukle('sahne/serbest');
+  const durum = { bilesenler: [
+    { id: 'h', tur: 'kart', x: 0, z: 0, acik: true, kod: { k: 'kr-orman' }, aci: 0 },
+    { id: 'j', tur: 'kart', x: 1, z: 1, acik: true, kod: { k: 'kr-s4' }, aci: 0 },
+    { id: 'f', tur: 'figur', sekil: 'ev', renk: 2, x: -2, z: 1, aci: 30 },
+    { id: 'u', tur: 'figur', sekil: 'piyon', renk: 1, x: 30, z: 0, aci: 0 },
+    { id: 'd', tur: 'deste', x: 40, z: 0, acik: false, adet: 30, ust: null, arka: 'kr-arazi' },
+    { id: 'y', tur: 'deste', x: 60, z: 0, acik: true, adet: 20, ust: { k: 'kr-tuz' } },
+  ] };
+  const s = layout(durum, { ben: 'Ben', oturanlar: ['Ben'] });
+  const b = Object.fromEntries(s.masa.map((x) => [x.id, x]));
+  assert.deepEqual([b.h.bicim, b.h.boy, b.h.konum[1], b.h.taban], ['altigen', 12, KALIN.altigen, 0]);
+  assert.equal(b.j.bicim, 'yuvarlak');
+  assert.equal(b.j.taban, KALIN.altigen);
+  assert.equal(b.j.konum[1], KALIN.altigen + KALIN.yuvarlak);
+  assert.deepEqual([b.f.sekil, b.f.renk, b.f.aci, b.f.taban, b.f.konum[1]], ['ev', 2, 30, KALIN.altigen, KALIN.altigen]);
+  assert.deepEqual([b.u.taban, b.u.konum[1]], [0, 0]);
+  assert.deepEqual([b.d.bicim, b.d.konum[1]], ['altigen', yiginBoyu('altigen', 30)]);
+  assert.equal(b.y.bicim, 'yuvarlak');
+  // Yığın sıkışır: 30 karo 30 kat kalınlıktan alçak, ama 10'dan yüksek.
+  assert.ok(yiginBoyu('altigen', 30) < 30 * KALIN.altigen && yiginBoyu('altigen', 30) > 10 * KALIN.altigen);
+  assert.equal(yiginBoyu('kart', 52), 52 * 0.03);
 });
 
 test('setler: layout arka yüzü taşır; başkasının elinde set kartları arka sayısı kadar, elde set kartları iskambilden sonra', async () => {

@@ -2,11 +2,11 @@
 // aynı tablodan çizilir; biri değişince öteki eskimez. Bir kısayol: hangi tuş(lar), hangi parçanın üstündeyken
 // (hedef; verilmezse her yerde), Shift gerekiyor mu (shift; verilmezse fark etmez) ve açıklaması.
 
-export const GRUPLAR = ['Elim', 'Kartlar ve desteler', 'Zarlar', 'Kamera', 'Genel'];
+export const GRUPLAR = ['Elim', 'Kartlar ve desteler', 'Karolar ve figürler', 'Zarlar', 'Kamera', 'Genel'];
 
 const RAKAMLAR = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const SIMGELER = ['+', '=', '-', '_', '?'];
-const PARCALAR = ['kart', 'deste', 'zar', 'pul', 'tahta'];
+const PARCALAR = ['kart', 'deste', 'zar', 'pul', 'figur', 'tahta'];
 
 // eylem: kontrol.mjs'in uyguladığı iş; tuslar: normalleştirilmiş tuşlar (bkz. tusAdi); etiket/ne: listede görünen.
 export const KISAYOLLAR = [
@@ -24,12 +24,14 @@ export const KISAYOLLAR = [
   { eylem: 'elAcikKoy', grup: 'Elim', tuslar: ['Enter'], shift: false, etiket: 'Enter', ne: 'Elinde seçili kart varken: kartı masanın ortasına açık koy' },
   { eylem: 'elKapaliKoy', grup: 'Elim', tuslar: ['Enter'], shift: true, etiket: 'Shift+Enter', ne: 'Elinde seçili kart varken: kartı masanın ortasına kapalı koy' },
   { eylem: 'menu', grup: 'Kartlar ve desteler', tuslar: ['m'], hedef: PARCALAR, etiket: 'M', ne: 'Parçanın üstündeyken: menüyü aç' },
+  { eylem: 'dondurParca', grup: 'Karolar ve figürler', tuslar: ['q', 'e'], hedef: ['kart', 'deste', 'figur', 'tahta'], etiket: 'Q / E', ne: 'Kartın, karonun, figürün ya da resmin üstündeyken (ya da taşırken): sola / sağa döndür' },
+  { eylem: 'yakin', grup: 'Karolar ve figürler', tuslar: ['z'], hedef: ['kart', 'deste'], etiket: 'Z', ne: 'Kartın, karonun ya da jetonun üstündeyken: yakından bak (yazısını oku)' },
   { eylem: 'zarAt', grup: 'Zarlar', tuslar: ['r'], shift: false, hedef: ['zar'], etiket: 'R', ne: 'Zarın üstündeyken: zarı at' },
   { eylem: 'zarlar', grup: 'Zarlar', tuslar: ['r'], shift: true, etiket: 'Shift+R', ne: 'Masadaki bütün zarları tek seferde at (toplam bildirilir)' },
   { eylem: 'kameraGec', grup: 'Kamera', tuslar: ['c'], etiket: 'C', ne: 'Hazır açılar arasında geç: Üstten, Koltuğum, Elim' },
   { eylem: 'kaydir', grup: 'Kamera', tuslar: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], etiket: '← ↑ → ↓', ne: 'Kamerayı kaydır' },
   { eylem: 'yaklas', grup: 'Kamera', tuslar: ['+', '=', '-', '_'], etiket: '+ / -', ne: 'Yakınlaştır / uzaklaştır' },
-  { eylem: 'dondur', grup: 'Kamera', tuslar: ['q', 'e'], etiket: 'Q / E', ne: 'Masayı sola / sağa döndür' },
+  { eylem: 'dondur', grup: 'Kamera', tuslar: ['q', 'e'], hedef: [null, 'zar', 'pul'], etiket: 'Q / E', ne: 'Boş yerdeyken: masayı sola / sağa döndür' },
   { eylem: 'liste', grup: 'Genel', tuslar: ['?'], etiket: '?', ne: 'Bu kısayol listesini aç / kapat' },
   { eylem: 'iptal', grup: 'Genel', tuslar: ['Escape'], etiket: 'Esc', ne: 'Vazgeç: taşımayı ve elindeki kart seçimini iptal et, menüyü ve listeyi kapat' },
 ];
@@ -54,7 +56,7 @@ export function tusAdi(e) {
   return key;
 }
 
-// Tuşu ve imlecin altındaki parçanın türünü (kart/deste/zar/pul/tahta ya da null) eşleyen kısayol; yoksa null.
+// Tuşu ve imlecin altındaki parçanın türünü (kart/deste/zar/pul/figur/tahta ya da null) eşleyen kısayol; yoksa null.
 // Dönüş: { eylem, tus, girdi } (girdi: tablodaki satır).
 export function kisayolBul(e, hedefTur = null) {
   const tus = tusAdi(e);
