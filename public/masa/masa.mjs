@@ -5,7 +5,7 @@ import { baglan } from './ag.mjs';
 import { bagla } from './kontrol.mjs';
 import { kur as hudKur } from './hud.mjs';
 import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
-import { cerceveler, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
+import { cerceveler, elEtiketleri, kartSayilari, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
 import { layout } from './sahne/serbest.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
@@ -44,7 +44,31 @@ const kameraAl = () => kam;
 function hazirAl(ad) {
   const c = kurulum?.canvas;
   const oran = c && c.clientHeight > 0 ? c.clientWidth / c.clientHeight : undefined;
-  return hazirKamera(ad, { parcalar: gorunum().bilesenler, oran });
+  const d = gorunum();
+  const ben = kurulum ? kurulum.secenek.ad() : null;
+  const s = ad === 'ustten' && ben ? layout(d, { ben, oturanlar: halka(kurulum.secenek.oturanlar(), ben) }) : null;
+  const eller = s ? s.masa.filter((b) => b.id.startsWith('el:')).map((b) => [b.konum[0], b.konum[2]]) : [];
+  return hazirKamera(ad, { parcalar: d.bilesenler, eller, oran, kenar: hudKenar(c) });
+}
+
+// Tuvalin üstte araç çubuğu / lejant, altta elim şeridiyle örtülen payı (yükseklik oranı).
+function hudKenar(c) {
+  const kap = kurulum?.kap;
+  if (!c || !kap || !(c.clientHeight > 0)) return {};
+  const r = c.getBoundingClientRect();
+  const gorunur = (e) => e && !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  let ust = 0, alt = 0;
+  for (const e of kap.querySelectorAll('.masa-arac, .masa-oyuncular, .masa-cekmece')) {
+    if (!gorunur(e)) continue;
+    const b = e.getBoundingClientRect();
+    if (b.top < r.top + r.height / 2) ust = Math.max(ust, b.bottom - r.top);
+  }
+  const el = kap.querySelector('.masa-el');
+  if (gorunur(el) && el.children.length) {
+    const b = el.getBoundingClientRect();
+    if (b.bottom > r.top + r.height / 2) alt = Math.max(alt, r.bottom - b.top);
+  }
+  return { ust: ust / r.height, alt: alt / r.height };
 }
 
 function gorunum() {
@@ -65,7 +89,8 @@ function ciz() {
   cizim.cerceveler(cerceveler({ masa: s.masa, tutulan, yerel: yerelKonum.keys(), ben, renkler }));
   hud.el(s.el);
   hud.durum(d);
-  hud.oyuncular(oyuncuListesi(renkler, secenek.oturanlar(), ben));
+  cizim.etiketler(elEtiketleri(s.eller, renkler));
+  hud.oyuncular(oyuncuListesi(renkler, secenek.oturanlar(), ben, kartSayilari(s.eller, ben, s.el.length)));
 }
 // Sık gelen taşıma olayları tek kareye toplanır.
 function planla() {

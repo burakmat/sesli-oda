@@ -889,6 +889,7 @@ I18N.add({
   "Masa kilitli": "Table locked",
   "Masadakiler": "At the table",
   "sen": "you",
+  "Eldeki kart": "Cards in hand",
   "Masayı temizle": "Clear table",
   "Emin misin? Evet, temizle": "Are you sure? Yes, clear",
   "Çevir": "Flip",

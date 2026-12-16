@@ -53,9 +53,11 @@ export function layout(durum, { ben, oturanlar = [] } = {}) {
   const k = koltuklar(ben, oturanlar);
   for (const sahip of eller.keys()) k.koltuk(sahip);
   const n = k.adlar.length;
+  const elOzet = []; // başkalarının elleri: { sahip, adet, x, z, aci } (etiket ve kamera sığdırma için)
   for (const [sahip, adet] of eller) {
     if (sahip === ben) continue; // kendi elim 'el' listesinde
     const { x, z, aci } = koltukYeri(k.koltuk(sahip), n);
+    elOzet.push({ sahip, adet, x, z, aci });
     const r = (aci * Math.PI) / 180;
     const tx = Math.cos(r), tz = -Math.sin(r); // koltuğun yelpaze doğrultusu
     for (let i = 0; i < adet; i++) {
@@ -63,5 +65,5 @@ export function layout(durum, { ben, oturanlar = [] } = {}) {
       masa.push({ id: `el:${sahip}:${i}`, tur: 'kart', kod: null, acik: false, konum: [x + tx * o, YUKSEK.kart + i * 0.01, z + tz * o], aci, sahip });
     }
   }
-  return { masa, el: elim };
+  return { masa, el: elim, eller: elOzet };
 }

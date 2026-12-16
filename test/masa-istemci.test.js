@@ -50,6 +50,9 @@ test('layout: ben koltuğu [0, *, MASA.z + 8]', async () => {
   assert.ok(a[0] > 0 && v[0] < 0); // saat yönünde dağılım, simetrik
   assert.ok(Math.abs(a[0] + v[0]) < 1e-6);
   assert.ok(Math.abs(a[2] - v[2]) < 1e-6 && a[2] < MASA.z + 8);
+  // eller: başkalarının el özeti (etiket ve kamera için), benim elim yok.
+  assert.deepEqual(s.eller.map((e) => [e.sahip, e.adet]), [['Ali', 1], ['Veli', 1]]);
+  assert.ok(Math.abs(s.eller[0].x - a[0]) < 1e-9 && Math.abs(s.eller[0].z - a[2]) < 1e-9);
 });
 
 test('layout: el sıralaması S, H, D, C; joker sonda', async () => {
@@ -123,6 +126,18 @@ test('kamera: hazirKamera "Üstten" masadaki parçaları çerçeveler, ötekiler
   assert.deepEqual(k.hazirKamera('koltugum', { parcalar: yayik }), k.HAZIR.koltugum);
   assert.deepEqual(k.hazirKamera('elim'), k.HAZIR.elim);
   assert.notEqual(k.hazirKamera('elim').hedef, k.HAZIR.elim.hedef);
+  // Başkalarının elleri de kutuya girer; masa ortası da (tek el kamerayı kendine kilitlemesin).
+  const tekEl = k.hazirKamera('ustten', { eller: [[-3, -68], [0, -68], [3, -68]], oran: 1.6 });
+  assert.ok(tekEl.hedef[1] < -20 && tekEl.hedef[1] > -50, String(tekEl.hedef));
+  const elli = k.hazirKamera('ustten', { parcalar: [{ tur: 'deste', x: 0, z: 0 }], eller: [[0, -68], [NaN, 0], 'x'], oran: 1.6 });
+  assert.ok(elli.uzaklik > tek.uzaklik && elli.hedef[1] < 0);
+  // HUD payı: üst örtülünce hedef yukarı (−z) kayar ve daha uzaktan bakılır; eşit pay yalnız uzaklaştırır; bozuk pay yok sayılır.
+  const p0 = { parcalar: [{ tur: 'deste', x: 0, z: 0 }], eller: [[0, -68]], oran: 1.6 };
+  const ustPay = k.hazirKamera('ustten', { ...p0, kenar: { ust: 0.2 } });
+  assert.ok(ustPay.hedef[1] < elli.hedef[1] && ustPay.uzaklik > elli.uzaklik);
+  const esit = k.hazirKamera('ustten', { ...p0, kenar: { ust: 0.1, alt: 0.1 } });
+  assert.ok(Math.abs(esit.hedef[1] - elli.hedef[1]) < 1e-9 && esit.uzaklik > elli.uzaklik);
+  assert.deepEqual(k.hazirKamera('ustten', { ...p0, kenar: { ust: NaN, alt: 'x' } }), elli);
 });
 
 test('girdi: tekerlek eşlemesi', async () => {
@@ -795,4 +810,12 @@ test('oyuncu: renk sırası palete, çerçeve haritası ve lejant', async () => 
   // Lejant: ben önce, rengi olmayan ve odada olmayan yok.
   assert.deepEqual(o.oyuncuListesi(renkler, ['Veli', 'Ayse', 'Yok', 'Veli'], 'Ali').map((x) => [x.ad, x.ben]), [['Ali', true], ['Ayse', false], ['Veli', false]]);
   assert.deepEqual(o.oyuncuListesi({}, ['Veli'], 'Ali'), []);
+  // Kart sayıları: başkalarının elleri + benim elim; lejantta yalnız pozitif tamsayı.
+  const sayilar = o.kartSayilari([{ sahip: 'Veli', adet: 7 }, { sahip: 'Ayse', adet: 0 }, null], 'Ali', 3);
+  assert.deepEqual(sayilar, { Veli: 7, Ali: 3 });
+  assert.deepEqual(o.kartSayilari([], 'Ali', 0), {});
+  assert.deepEqual(o.oyuncuListesi(renkler, ['Veli', 'Ayse'], 'Ali', { ...sayilar, Ayse: -2 }).map((x) => [x.ad, x.kart]), [['Ali', 3], ['Ayse', 0], ['Veli', 7]]);
+  // El etiketleri: sahibinin renginde, elden masa ortasına doğru ETIKET_ICERI kadar içeride; boş/bozuk el yok.
+  const et = o.elEtiketleri([{ sahip: 'Veli', adet: 7, x: 0, z: -68 }, { sahip: 'Ayse', adet: 0, x: 0, z: 68 }, { sahip: 'X', adet: 1, x: NaN, z: 0 }], renkler);
+  assert.deepEqual(et, [{ anahtar: 'Veli', ad: 'Veli', adet: 7, renk: o.OYUNCU_RENKLERI[1], x: 0, z: -68 + o.ETIKET_ICERI }]);
 });

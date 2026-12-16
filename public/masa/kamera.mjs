@@ -12,16 +12,22 @@ export const HAZIR = {
 // Parçanın masadaki yarı boyu (dönüş bilinmediği için uzun kenar); tahta en fazla TAHTA_B (50) birimdir.
 const YARIM = { kart: 4.4, deste: 4.4, pul: 2.2, zar: 1, tahta: 25 };
 const PAY = 8;              // çerçeve kenarında bırakılan boşluk (birim)
-const USTTEN_ARALIK = [55, 170];
+const USTTEN_ARALIK = [55, 220]; // üst sınır sinirla() ile aynı
 const YARI_FOV = (22.5 * Math.PI) / 180; // cizim.mjs FOV 45 (dikey)
 
-// Hazır açı: 'ustten' masadaki parçaları (eller hariç) ekrana sığdırır, ötekiler sabittir.
-// parcalar: durum bileşenleri ({ tur, x, z }); oran: tuval genişlik / yükseklik.
-export function hazirKamera(ad, { parcalar = [], oran = 16 / 10 } = {}) {
+// Hazır açı: 'ustten' masadaki parçaları ve başkalarının ellerini ekrana sığdırır, ötekiler sabittir.
+// parcalar: durum bileşenleri ({ tur, x, z }); eller: başkalarının el kartlarının merkezleri ([x, z]);
+// eller varken masa ortası da kutuya girer (yalnız bir el varsa kamera ona kilitlenmesin). oran: genişlik / yükseklik.
+// kenar: { ust, alt } tuvalin üstte/altta HUD'la (araç çubuğu, elim) örtülen payı (yükseklik oranı, 0..0.45);
+// kutu örtülmeyen banda sığdırılır.
+export function hazirKamera(ad, { parcalar = [], eller = [], oran = 16 / 10, kenar = {} } = {}) {
   const sabit = HAZIR[ad] || HAZIR.ustten;
   if (ad !== 'ustten') return { ...sabit, hedef: [...sabit.hedef] };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const p of parcalar) {
+  const elKartlari = (eller || []).filter((e) => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1]));
+  const tum = [...parcalar, ...elKartlari.map(([x, z]) => ({ tur: 'kart', x, z }))];
+  if (elKartlari.length) tum.push({ tur: 'zar', x: 0, z: 0 });
+  for (const p of tum) {
     if (!p || !(p.tur in YARIM) || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
     const r = YARIM[p.tur];
     x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r);
@@ -30,12 +36,17 @@ export function hazirKamera(ad, { parcalar = [], oran = 16 / 10 } = {}) {
   if (x0 === Infinity) return { ...sabit, hedef: [...sabit.hedef] };
   const en = Number.isFinite(oran) && oran > 0 ? oran : 16 / 10;
   const yarimX = (x1 - x0) / 2 + PAY, yarimZ = (z1 - z0) / 2 + PAY;
-  // Eğim 80'de yer düzleminde görünen yarı derinlik ≈ uzaklık · tan(yarı FOV); yakın kenar biraz daha dar, %10 pay.
+  const pay = (v) => (Number.isFinite(v) ? kisit(v, 0, 0.45) : 0);
+  const ust = pay(kenar && kenar.ust), alt = pay(kenar && kenar.alt);
+  const bant = 1 - ust - alt; // görünen yüksekliğin örtülmeyen oranı
+  // Eğim 80'de yer düzleminde görünen yarı derinlik V ≈ uzaklık · tan(yarı FOV); yakın kenar biraz daha dar, %10 pay.
+  // Kutu banda sığar: yarimZ <= bant · V. Ekranda z, 0.5 + (z - hedefZ) / 2V oranına düşer; kutu ortası bandın ortasına gelir.
   const t = Math.tan(YARI_FOV);
-  const uzaklik = 1.1 * Math.max(yarimZ / t, yarimX / (t * en));
+  const uzaklik = kisit(1.1 * Math.max(yarimZ / (t * bant), yarimX / (t * en)), USTTEN_ARALIK[0], USTTEN_ARALIK[1]);
+  const V = uzaklik * t;
   return sinirla({
-    hedef: [(x0 + x1) / 2, (z0 + z1) / 2],
-    uzaklik: kisit(uzaklik, USTTEN_ARALIK[0], USTTEN_ARALIK[1]),
+    hedef: [(x0 + x1) / 2, (z0 + z1) / 2 - (ust - alt) * V],
+    uzaklik,
     egim: sabit.egim,
     yon: sabit.yon,
   });

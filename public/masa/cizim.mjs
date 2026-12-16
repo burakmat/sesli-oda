@@ -253,6 +253,22 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   const kalici = new Map(); // id -> THREE.Color (tutulan, sürüklenen, başkasının eli)
   const gecici = new Map(); // id -> { renk: THREE.Color, t0 } (son işlem)
 
+  // ---- Masa etiketleri (başkalarının eli: "Ad · adet") ----
+  // HTML katman tuvalin hemen üstünde (HUD'un altında); konum her karede kameraya göre yansıtılır.
+  let etiketKatman = null;
+  const etiketler = new Map(); // anahtar -> { el, x, z }
+  const etiketV = new THREE.Vector3();
+  function etiketYaz() {
+    if (!etiketler.size) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    for (const e of etiketler.values()) {
+      etiketV.set(e.x, 0.1, e.z).project(kamera);
+      const icinde = etiketV.z < 1 && Math.abs(etiketV.x) <= 1.05 && Math.abs(etiketV.y) <= 1.05;
+      e.el.hidden = !icinde;
+      if (icinde) e.el.style.transform = `translate(${((etiketV.x + 1) / 2) * w}px, ${((1 - etiketV.y) / 2) * h}px) translate(-50%, -50%)`;
+    }
+  }
+
   const vurguMat = tut(new THREE.MeshBasicMaterial({ color: new THREE.Color(renkler.accent), transparent: true, opacity: 0.85, depthWrite: false }));
   const vurguMesh = new THREE.Mesh(kartGeo, vurguMat);
   vurguMesh.visible = false;
@@ -659,6 +675,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     kameraKonum();
     yaz(simdi);
     vurguYaz();
+    etiketYaz();
     const t0 = performance.now();
     renderer.render(scene, kamera);
     kareMs = performance.now() - t0;
@@ -816,6 +833,41 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       istek();
     },
 
+    // Masa üstü etiketler: [{ anahtar, ad, adet, renk, x, z }]; verilen liste öncekinin yerine geçer.
+    etiketler(liste) {
+      const l = Array.isArray(liste) ? liste : [];
+      if (!etiketKatman && l.length) {
+        etiketKatman = document.createElement('div');
+        etiketKatman.className = 'masa-etiketler';
+        etiketKatman.setAttribute('aria-hidden', 'true');
+        canvas.after(etiketKatman);
+      }
+      const gorulen = new Set();
+      for (const o of l) {
+        if (!o || typeof o.anahtar !== 'string' || !Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
+        gorulen.add(o.anahtar);
+        let e = etiketler.get(o.anahtar);
+        if (!e) {
+          const el = document.createElement('div');
+          el.className = 'masa-etiket';
+          const ad = document.createElement('span');
+          ad.className = 'masa-etiket-ad';
+          const adet = document.createElement('span');
+          adet.className = 'masa-etiket-adet';
+          el.append(ad, adet);
+          etiketKatman.append(el);
+          e = { el, ad, adet, x: 0, z: 0 };
+          etiketler.set(o.anahtar, e);
+        }
+        e.x = o.x; e.z = o.z;
+        if (e.ad.textContent !== String(o.ad)) e.ad.textContent = String(o.ad);
+        if (e.adet.textContent !== String(o.adet)) e.adet.textContent = String(o.adet);
+        e.el.style.setProperty('--oyuncu', o.renk || 'var(--text)');
+      }
+      for (const [k, e] of etiketler) if (!gorulen.has(k)) { e.el.remove(); etiketler.delete(k); }
+      istek();
+    },
+
     // Son işlem: bu parçalar kısa süre `renk` çerçevesiyle görünür.
     dokun(idler, renk) {
       if (!Array.isArray(idler) || !renk) return;
@@ -860,6 +912,8 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       canvas.removeEventListener('webglcontextrestored', geri);
       for (const o of nesneler.values()) tahtaSil(o);
       nesneler.clear();
+      if (etiketKatman) etiketKatman.remove();
+      etiketler.clear();
       for (const d of dokular.values()) if (d.doku) d.doku.dispose();
       for (const k of kaynaklar) if (k && k.dispose) k.dispose();
       for (const m of [kartlar, desteGovde, pullar, zarlar, golgeler, cerceveKare, cerceveDaire]) m.dispose();

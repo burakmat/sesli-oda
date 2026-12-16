@@ -4064,6 +4064,14 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-oyuncu-renk { flex: none; width: 12px; height: 12px; border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
 .masa-oyuncu-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .masa-oyuncu-sen { flex: none; color: var(--muted); }
+/* Eldeki kart sayısı: küçük kart simgesi + sayı (lejantta ve masadaki el etiketinde). */
+.masa-oyuncu-kart, .masa-etiket-adet { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-variant-numeric: tabular-nums; }
+.masa-oyuncu-kart::before, .masa-etiket-adet::before { content: ''; width: 7px; height: 10px; border-radius: 2px; border: 1px solid currentColor; opacity: .8; }
+/* Başkalarının eli: masada elin önünde "Ad ▯ 7", sahibinin renginde kenarlık. Konumu cizim.mjs her karede yazar. */
+.masa-etiketler { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.masa-etiket { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 6px; max-width: 160px; padding: 2px 8px; border: 2px solid var(--oyuncu, var(--text)); border-radius: 999px; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text); font-size: 12px; line-height: 1.4; white-space: nowrap; will-change: transform; }
+.masa-etiket[hidden] { display: none; }
+.masa-etiket-ad { overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 600px), (max-height: 500px) {
   .masa-oyuncular { right: auto; left: 8px; max-width: 120px; font-size: 11px; padding: 4px 6px; }

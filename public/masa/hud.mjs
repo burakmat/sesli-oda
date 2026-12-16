@@ -575,6 +575,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         nokta.style.background = o.renk;
         li.append(nokta, h('span', 'masa-oyuncu-ad', o.ad));
         if (o.ben) li.append(h('span', 'masa-oyuncu-sen', 'sen'));
+        if (o.kart > 0) li.append(h('span', 'masa-oyuncu-kart', String(o.kart), { title: 'Eldeki kart', 'aria-label': `Eldeki kart: ${o.kart}` }));
         return li;
       }));
       oyuncuKutu.hidden = l.length === 0;
