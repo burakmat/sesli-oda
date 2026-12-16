@@ -116,3 +116,142 @@ test('pisti sahnesi: flash bilgi satırı, pişti sayısı skorda', async () => 
   assert.equal(s.satirlar.find((r) => r.ad === 'Veli').ek, undefined);
   assert.equal(s.satirlar.filter((r) => r.sira).length, 1);
 });
+
+// ---- Batak sahnesi ----
+function batakSeri(tohum = 7) {
+  let x = tohum;
+  return () => ((x = (x * 16807) % 2147483647) / 2147483647);
+}
+function batakKur(ilerle) {
+  const B = require('../games/kart/batak');
+  const g = B.create(['Ali', 'Veli', 'Can', 'Deniz'], [], {}, batakSeri());
+  if (ilerle) ilerle(B, g);
+  return { B, g };
+}
+const batakGor = (B, g, ad) => ({ ...B.view(g, ad), me: ad, legal: B.legal(g, ad) });
+// ihaleyi 'ad' alır (diğerleri pas), koz seçilir -> oyun evresi
+function batakOyna(B, g, koz = 'H') {
+  let guard = 0;
+  while (g.phase === 'bid' && guard++ < 10) {
+    const ad = g.players[g.turn];
+    B.act(g, ad, g.bids[g.players[g.dealer]] === undefined && ad === g.players[(g.dealer + 1) % 4] ? { type: 'bid', n: 7 } : { type: 'pass' });
+  }
+  B.act(g, g.bidder, { type: 'trump', s: koz });
+}
+
+test('batak sahnesi: ihalede seçenekler legal ile aynı, sırası olmayanda secim yok', async () => {
+  const { layout } = await yukle('sahne/batak');
+  const { B, g } = batakKur();
+  const ad = g.players[g.turn];
+  const diger = g.players.find((p) => p !== ad);
+  const v = batakGor(B, g, ad);
+  const secim = layout(v).hud.find((h) => h.tur === 'secim');
+  assert.equal(secim.baslik, 'İhale');
+  assert.equal(secim.secenekler.length, v.legal.length);
+  assert.equal(secim.secenekler[0].etiket, 'Pas');
+  assert.deepEqual(secim.secenekler[0].hamle, { type: 'pass' });
+  assert.deepEqual(secim.secenekler.slice(1).map((o) => o.etiket), v.legal.slice(1).map((h) => String(h.n)));
+  assert.deepEqual(secim.secenekler.slice(1).map((o) => o.hamle), v.legal.slice(1));
+  assert.equal(layout(batakGor(B, g, diger)).hud.find((h) => h.tur === 'secim'), undefined);
+  // ihale satırı: ek yok -> pas / N dedi
+  B.act(g, ad, { type: 'bid', n: 7 });
+  const sonraki = g.players[g.turn];
+  B.act(g, sonraki, { type: 'pass' });
+  const s = layout(batakGor(B, g, diger)).hud.find((h) => h.tur === 'skor');
+  assert.equal(s.satirlar.find((r) => r.ad === ad).ek, '7 dedi');
+  assert.equal(s.satirlar.find((r) => r.ad === sonraki).ek, 'pas');
+  const hic = g.players.find((p) => g.bids[p] === undefined);
+  assert.equal(s.satirlar.find((r) => r.ad === hic).ek, undefined);
+});
+
+test('batak sahnesi: koz seçiminde dört seçenek', async () => {
+  const { layout } = await yukle('sahne/batak');
+  const { B, g } = batakKur((B, g) => {
+    B.act(g, g.players[g.turn], { type: 'bid', n: 7 });
+    while (g.phase === 'bid') B.act(g, g.players[g.turn], { type: 'pass' });
+  });
+  assert.equal(g.phase, 'trump');
+  const v = batakGor(B, g, g.bidder);
+  const s = layout(v);
+  const secim = s.hud.find((h) => h.tur === 'secim');
+  assert.equal(secim.baslik, 'Koz seç');
+  assert.deepEqual(secim.secenekler.map((o) => o.etiket), ['♠ Maça', '♥ Kupa', '♦ Karo', '♣ Sinek']);
+  assert.deepEqual(secim.secenekler.map((o) => o.hamle), [{ type: 'trump', s: 'S' }, { type: 'trump', s: 'H' }, { type: 'trump', s: 'D' }, { type: 'trump', s: 'C' }]);
+  assert.equal(s.hud.find((h) => h.tur === 'bilgi' && h.metin.startsWith('Koz')), undefined);
+  assert.ok(s.hud.some((h) => h.tur === 'bilgi' && h.metin === 'El 1 / 3'));
+  const sk = s.hud.find((h) => h.tur === 'skor').satirlar.find((r) => r.ad === g.bidder);
+  assert.equal(sk.ek, 'söz 7 · 0 el');
+});
+
+test('batak sahnesi: yerdeki kartlar atanın tarafında, açık; yalnız playable kartlar oynanır', async () => {
+  const { layout, click } = await yukle('sahne/batak');
+  const { koltukYeri } = await yukle('sahne/ortak');
+  const { B, g } = batakKur();
+  batakOyna(B, g, 'H');
+  assert.equal(g.phase, 'play');
+  // iki kart at
+  const atan = [];
+  for (let k = 0; k < 2; k++) {
+    const ad = g.players[g.turn];
+    atan.push(ad);
+    B.act(g, ad, { type: 'play', i: B.legal(g, ad)[0].i });
+  }
+  const ben = g.players[g.turn];
+  const v = batakGor(B, g, ben);
+  const s = layout(v);
+  const sira = [ben, ...Array.from({ length: 3 }, (_, k) => g.players[(g.players.indexOf(ben) + k + 1) % 4])];
+  for (const t of g.trick) {
+    const yer = koltukYeri(sira.indexOf(t.by), 4);
+    const b = s.masa.find((x) => x.id === `k:${t.card.r}${t.card.s}`);
+    assert.ok(b && b.acik && b.tur === 'kart');
+    assert.deepEqual(b.kod, { r: t.card.r, s: t.card.s });
+    assert.ok(Math.abs(b.konum[0] - yer.x * 0.2) < 1e-9 && Math.abs(b.konum[2] - yer.z * 0.2) < 1e-9);
+    assert.equal(b.aci, yer.aci);
+  }
+  // oynanir = playable indeksleri; click yalnız onlara
+  assert.ok(v.playable.length > 0);
+  s.el.forEach((k, i) => assert.equal(k.oynanir, v.playable.includes(i)));
+  s.el.forEach((k, i) => {
+    const h = click(v, k.id);
+    if (v.playable.includes(i)) assert.deepEqual(h, { type: 'play', i });
+    else assert.equal(h, null);
+  });
+  // bilgi + skor satırı
+  assert.ok(s.hud.some((h) => h.tur === 'bilgi' && h.metin === 'Koz: ♥ Kupa'));
+  assert.ok(s.hud.some((h) => h.tur === 'bilgi' && h.metin === 'El 1 / 3'));
+  const sk = s.hud.find((h) => h.tur === 'skor').satirlar;
+  assert.equal(sk.find((r) => r.ad === g.bidder).ek, 'söz 7 · 0 el');
+  assert.ok(sk.filter((r) => r.ad !== g.bidder).every((r) => r.ek === '0 el'));
+  assert.equal(sk.filter((r) => r.sira).length, 1);
+  // başkasının kartına / olmayan kimliğe null
+  assert.equal(click(v, 'el:' + atan[0] + ':0'), null);
+  assert.equal(click(v, 'k:99X'), null);
+  // sırası değilken hiçbiri oynanamaz
+  const bekleyen = g.players.find((p) => p !== ben);
+  const d = batakGor(B, g, bekleyen);
+  assert.ok(layout(d).el.every((k) => k.oynanir === false));
+});
+
+test('batak sahnesi: kimlikler tekil, izleyicide el boş', async () => {
+  const { layout, click } = await yukle('sahne/batak');
+  const { koltukYeri } = await yukle('sahne/ortak');
+  const { B, g } = batakKur();
+  batakOyna(B, g, 'S');
+  for (let k = 0; k < 4; k++) { const ad = g.players[g.turn]; B.act(g, ad, { type: 'play', i: B.legal(g, ad)[0].i }); }
+  assert.equal(g.phase, 'trickEnd');
+  const ad = g.players[0];
+  const s = layout(batakGor(B, g, ad));
+  const idler = [...s.masa.map((b) => b.id), ...s.el.map((b) => b.id)];
+  assert.equal(new Set(idler).size, idler.length);
+  assert.equal(s.masa.filter((b) => b.acik).length, 4); // trickEnd: kartlar yerinde
+  assert.equal(s.el.length, 12);
+  const iz = { ...B.view(g, 'Izleyici'), me: 'Izleyici', legal: [] };
+  const si = layout(iz);
+  assert.deepEqual(si.el, []);
+  assert.equal(si.hud.find((h) => h.tur === 'secim'), undefined);
+  const yer = koltukYeri(0, 4);
+  const ilk = si.masa.filter((b) => b.sahip === g.players[0]);
+  assert.equal(ilk.length, 12);
+  assert.ok(ilk.every((k) => k.aci === yer.aci));
+  assert.equal(click({ ...iz }, s.el[0].id), null);
+});
