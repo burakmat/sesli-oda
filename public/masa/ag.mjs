@@ -86,5 +86,10 @@ export function baglan(socket, { durum, tutuldu, tasindi } = {}) {
     islem: (o) => ackli('masa:islem', o),
     ekle: (o) => ackli('masa:ekle', o),
     yonet: (o) => ackli('masa:yonet', o),
+    // Kurallı oyun: hamle ack'li ({} ya da { error }); bitir/kapat/tekrar ack'siz (sonucu masa:gorunum getirir).
+    hamle: (key, id, hamle) => ackli('masa:hamle', { key, id, hamle }),
+    oyun(tur, key) {
+      socket.emit('masa:oyun', { tur, key });
+    },
   };
 }

@@ -300,6 +300,22 @@ test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır'
   assert.equal(s.kayitli(), 0);
 });
 
+test('ag: hamle masa:hamle ack\'li yollar; oyun ack\'siz', async () => {
+  const { baglan } = await yukle('ag');
+  const s = sahteSoket();
+  const ag = baglan(s, {});
+  const p = ag.hamle('pisti', 42, { type: 'play', i: 1 });
+  const g = s.gidenler.at(-1);
+  assert.equal(g.olay, 'masa:hamle');
+  assert.deepEqual(g.a[0], { key: 'pisti', id: 42, hamle: { type: 'play', i: 1 } });
+  assert.equal(typeof g.a[1], 'function');
+  g.a[1]({ error: 'Bu hamle şu an yapılamaz.' });
+  assert.deepEqual(await p, { error: 'Bu hamle şu an yapılamaz.' });
+  ag.oyun('bitir', 'batak');
+  assert.deepEqual(s.gidenler.at(-1), { olay: 'masa:oyun', a: [{ tur: 'bitir', key: 'batak' }] });
+  ag.kapat();
+});
+
 test('hud: elImza yalnız kimlik, kart kodu ya da seçim değişince değişir', async () => {
   const { elImza } = await yukle('hud');
   const el = [{ id: 'b1', kod: { r: 5, s: 'H' } }, { id: 'b2', kod: { j: 1 } }];
@@ -416,7 +432,7 @@ test('kisayollar: her satırın tuşu/açıklaması var, çakışma yok, rakamla
 });
 
 // ---------- kontrol.bagla: klavye ve desteye ekleme ----------
-async function kisayolDuzeni() {
+async function kisayolDuzeni(oz = {}) {
   const { bagla } = await yukle('kontrol');
   const olaylar = {};
   const tuval = { addEventListener: (o, f) => { olaylar[o] = f; }, removeEventListener() {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {} };
@@ -444,6 +460,7 @@ async function kisayolDuzeni() {
     kameraKoy: (k) => { kam = k; d.kameralar.push(k); },
     bul: (id) => ({ id, tur: id.startsWith('d') ? 'deste' : id.startsWith('z') ? 'zar' : 'kart', x: 0, z: 0 }),
     yerel: (id, x) => d.yerel.push([id, x ?? null]),
+    ...oz,
   });
   const fare = (tur, x = 10, y = 10) => ({ type: tur, button: 0, pointerType: 'mouse', pointerId: 1, clientX: x, clientY: y, ctrlKey: false, preventDefault() {} });
   const tus = (key, oz = {}) => {
@@ -729,6 +746,71 @@ test('kontrol: seçili el kartıyla imleç ipucu (masa/deste/yok) ve yalnız des
   // Seçiliyken masadaki kart vurgulanmaz (tık onu tutmaz, oraya koyar); deste vurgulanır.
   assert.deepEqual(d.vurgular.slice(0, 2), ['d1', null]);
   kontrol.coz();
+});
+
+test('kontrol: yalnizKamera parça tutmaz, parçanın üstünden sürükleme kamerayı kaydırır, hedef kısayolu çalışmaz', async () => {
+  const { d, kontrol, olaylar, fare, tus } = await kisayolDuzeni({ yalnizKamera: true });
+  d.yer = { id: 'k1', masa: [3, 4] };
+  olaylar.pointerdown(fare('pointerdown', 10, 10));
+  olaylar.pointermove(fare('pointermove', 40, 40));
+  olaylar.pointerup(fare('pointerup', 40, 40));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(d.tutlar, []);
+  assert.ok(d.kameralar.length > 0);
+  // İmleç k1 üstündeyken hedef kısayolları, '?' listesi, Shift+R ve sağ tık menüsü kapalı.
+  olaylar.pointermove(fare('pointermove', 50, 50));
+  tus('k');
+  tus('1');
+  tus('h');
+  tus('?', { code: 'Slash', shiftKey: true });
+  tus('R', { shiftKey: true });
+  olaylar.contextmenu({ ...fare('contextmenu', 50, 50), button: 2 });
+  assert.deepEqual(d.islemler, []);
+  assert.equal(d.liste, 0);
+  assert.deepEqual(d.menuler, []);
+  assert.deepEqual(d.vurgular, []);
+  // Kamera tuşları aynen çalışır.
+  const once = d.kameralar.length;
+  tus('ArrowLeft');
+  tus('c');
+  assert.equal(d.kameralar.length, once + 2);
+  kontrol.coz();
+});
+
+test('kural-hud: sureKaldi kendi süremi yerel saat farkıyla verir, süre yoksa null', async () => {
+  const { sureKaldi } = await yukle('kural-hud');
+  const game = { me: 'Ali', now: 1000, deadlines: { Ali: 31000 } };
+  // İstemci saati sunucudan 5 sn ileride: yerel 6000 = sunucu 1000 (30 sn kaldı); yerel 11000 = sunucu 6000 (25 sn).
+  assert.equal(sureKaldi(game, 6000, 5000), 30);
+  assert.equal(sureKaldi(game, 11000, 5000), 25);
+  assert.equal(sureKaldi(game, 11500, 5000), 25); // kesirli saniye yukarı yuvarlanır (24,5 -> 25)
+  assert.equal(sureKaldi({ ...game, deadlines: {} }, 6000, 5000), null);
+  assert.equal(sureKaldi({ ...game, deadlines: { Veli: 31000 } }, 6000, 5000), null);
+  assert.equal(sureKaldi(game, 40000, 5000), 0); // süre geçti
+});
+
+test('kural-hud: siraMetni dağıtım beklemesini, kendi sıramı ve başkasının sırasını ayırır', async () => {
+  const { siraMetni, dagitiliyor } = await yukle('kural-hud');
+  const game = { me: 'Ali', now: 1000, turn: 'Ali', hold: null };
+  assert.equal(siraMetni(game, 1000, 0), 'Sıra sende');
+  assert.equal(siraMetni({ ...game, turn: 'Veli' }, 1000, 0), 'Sıra: Veli');
+  assert.equal(siraMetni({ ...game, hold: 3000 }, 1000, 0), 'Kartlar dağıtılıyor…');
+  assert.equal(dagitiliyor({ ...game, hold: 3000 }, 1000, 0), true);
+  // Bekleme sunucu saatine göre bitti (yerel saat 2 sn ileride): sıra metnine döner.
+  assert.equal(dagitiliyor({ ...game, hold: 3000 }, 5500, 2000), false);
+  assert.equal(siraMetni({ ...game, hold: 3000 }, 5500, 2000), 'Sıra sende');
+  assert.equal(siraMetni({ ...game, turn: null }, 1000, 0), '');
+  assert.equal(siraMetni({ ...game, done: true }, 1000, 0), '');
+});
+
+test('kural-hud: sonucBasligi berabere, kazandın (takımda da) ya da kazananın adı', async () => {
+  const { sonucBasligi } = await yukle('kural-hud');
+  const st = (a, b) => [{ name: a[0], score: a[1] }, { name: b[0], score: b[1] }];
+  assert.equal(sonucBasligi({ me: 'Ali', standings: st(['Ali', 30], ['Veli', 10]) }), 'Kazandın!');
+  assert.equal(sonucBasligi({ me: 'Ali', standings: st(['Veli & Ali', 30], ['Can & Cem', 10]) }), 'Kazandın!');
+  assert.equal(sonucBasligi({ me: 'Ali', standings: st(['Veli', 30], ['Ali', 10]) }), 'Veli kazandı');
+  assert.equal(sonucBasligi({ me: 'Ali', standings: st(['Veli', 10], ['Ali', 10]) }), 'Berabere');
+  assert.equal(sonucBasligi({ me: 'Ali', standings: [] }), '');
 });
 
 test('zarOzeti: atlanan zar varsa bildirir', async () => {

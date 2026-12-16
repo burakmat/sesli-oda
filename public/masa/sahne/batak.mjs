@@ -1,6 +1,8 @@
 // Batak sahnesi (saf): kural motoru görünümü -> çizilecek SahneBilesen listeleri, HUD ögeleri, tıklama.
 import { koltukYeri, oturmaSirasi, kapaliEl, KART_Y } from './ortak.mjs';
 
+export const baslik = 'Batak'; // kural HUD'unun üst satırında görünen oyun adı
+
 const kartId = (c) => `k:${c.r}${c.s}`;
 const KOZ = { S: '♠ Maça', H: '♥ Kupa', D: '♦ Karo', C: '♣ Sinek' };
 

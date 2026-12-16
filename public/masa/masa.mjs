@@ -1,9 +1,12 @@
 // Masa giriş noktası: Oyunlar sekmesinde Masa açılınca ac(), başka yere geçilince kapat() çağrılır.
 // three.js yalnız ilk açılışta (cizim.mjs içinden) yüklenir; ikinci ac() aynı Cizim'i yeniden kullanır.
 // kapat() yalnız dinlemeyi bırakır; Cizim yok edilmez (yokEt, tuvali bir daha kullanılamaz yapar).
+// Kurallı oyun (oyunGeldi) varken serbest masa gizlenir: sahne public/masa/sahne/<anahtar>.mjs'ten çizilir, HTML
+// katmanı kural-hud.mjs'tir, kontroller yalnız kameradır. Oyun kapatılınca (null) serbest masa olduğu gibi geri gelir.
 import { baglan } from './ag.mjs';
 import { bagla } from './kontrol.mjs';
 import { kur as hudKur } from './hud.mjs';
+import { kur as kuralHudKur } from './kural-hud.mjs';
 import { HAZIR, sinirla } from './kamera.mjs';
 import { layout } from './sahne/serbest.mjs';
 
@@ -18,6 +21,11 @@ const tutulan = new Map();    // id -> tutan adı
 let kam = { ...HAZIR.koltugum };
 let cizimIstegi = 0;
 let yenidenSayac = 0;
+let oyun = null;              // kurallı oyun { key, game, alindi } ya da null
+let kuralKip = false;         // kontrol ve hud şu an kurallı kipte mi
+const sahneler = new Map();   // anahtar -> yüklenen sahne modülü (yüklenirken null)
+const SAHNE_ADI = /^[a-z]+$/;
+const alinma = new WeakMap(); // görünüm nesnesi -> ilk geldiği yerel an (aynı görünüm yeniden verilince saat kaymasın)
 
 // Koltuk halkası: oda adları herkeste aynı sıralı listedir; ben'den sonrakiler halka sırasıyla dizilir,
 // böylece her istemcide komşuluk aynı kalır (layout ben'i alt kenara koyar, ötekileri bu sırayla dizer).
@@ -44,9 +52,69 @@ function gorunum() {
   return { ...durum, bilesenler: yerel };
 }
 
+// Sahne modülü önbellekten; ilk istekte yüklenir ve yüklenince yeniden çizilir (null: henüz yok).
+function sahneModulu(key) {
+  if (sahneler.has(key)) return sahneler.get(key);
+  sahneler.set(key, null);
+  import(`./sahne/${key}.mjs`).then((m) => {
+    if (typeof m.layout !== 'function' || typeof m.click !== 'function') return; // sahne değil: null kalır
+    sahneler.set(key, m);
+    planla();
+  }, () => sahneler.delete(key)); // yüklenemedi: sonraki çizimde yeniden denenir
+  return null;
+}
+
+function kontrolBagla() {
+  return bagla(kurulum.canvas, {
+    cizim: kurulum.cizim,
+    ag: kurulum.ag,
+    hud: kurulum.hud,
+    kameraAl,
+    kameraKoy,
+    oturanlar: kurulum.secenek.oturanlar,
+    bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
+    yerel(id, x, z) {
+      if (x === null || x === undefined) yerelKonum.delete(id); else yerelKonum.set(id, [x, z]);
+      planla();
+    },
+    yalnizKamera: kuralKip,
+  });
+}
+
+// Kip değişimi: tutulan serbest parça yerelde bırakılır (kontrol.coz), yerel sürükleme konumları silinir, kontrol
+// yeni kiple yeniden bağlanır; serbest HUD gizlenir/geri gelir.
+function kipAyarla(kurali) {
+  if (kurali === kuralKip) return;
+  kuralKip = kurali;
+  const { cizim, hud, kuralHud } = kurulum;
+  if (kontrol) kontrol.coz();
+  yerelKonum.clear();
+  cizim.vurgula(null);
+  hud.kip(kurali);
+  if (!kurali) kuralHud.gizle();
+  if (kontrol) kontrol = kontrolBagla();
+}
+
+function kuralCiz() {
+  const { cizim, kuralHud } = kurulum;
+  kipAyarla(true);
+  const o = oyun;
+  const m = sahneModulu(o.key);
+  if (!m) {
+    cizim.guncelle({ masa: [] });
+    kuralHud.goster(o, { masa: [], el: [], hud: [] }, () => null);
+    return;
+  }
+  const s = m.layout(o.game);
+  cizim.guncelle({ masa: s.masa });
+  kuralHud.goster(o, { ...s, baslik: typeof m.baslik === 'string' ? m.baslik : '' }, (id) => m.click(o.game, id));
+}
+
 function ciz() {
   cizimIstegi = 0;
   if (!acik || !kurulum) return;
+  if (oyun) return kuralCiz();
+  kipAyarla(false);
   const { cizim, hud, secenek } = kurulum;
   const d = gorunum();
   const ben = secenek.ad();
@@ -56,6 +124,15 @@ function ciz() {
   hud.el(s.el);
   hud.durum(d);
 }
+// Kurallı oyunun görünümü (masa:gorunum ya da giriş yükü; app.js). null: oyun kapatıldı, serbest masa geri gelir.
+// Anahtarı /^[a-z]+$/ olmayan görünüm yok sayılır.
+export function oyunGeldi(o) {
+  const gecerli = o && typeof o === 'object' && typeof o.key === 'string' && SAHNE_ADI.test(o.key) && o.game && typeof o.game === 'object';
+  if (gecerli && !alinma.has(o.game)) alinma.set(o.game, Date.now());
+  oyun = gecerli ? { key: o.key, game: o.game, alindi: alinma.get(o.game) } : null;
+  planla();
+}
+
 // Sık gelen taşıma olayları tek kareye toplanır.
 function planla() {
   if (cizimIstegi || !acik) return;
@@ -148,16 +225,19 @@ async function kurulumYap(kap, secenek) {
   }
   hudKap.classList.remove('hata');
   const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi });
+  const toast = (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); };
   const hud = hudKur(hudKap, {
     ag, cizim, kamera: { al: kameraAl, koy: kameraKoy }, ben: () => (kurulum ? kurulum.secenek : secenek).ad(),
-    toast: (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); }, oturanlar: secenek.oturanlar,
+    toast, oturanlar: secenek.oturanlar,
     yonetici: secenek.yonetici || (() => false),
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
   });
-  return { kap, canvas, cizim, hud, ag, secenek };
+  const kuralHud = kuralHudKur(hudKap, { ag, toast }); // serbest hud'dan sonra (hud kurulurken kabı boşaltır)
+  return { kap, canvas, cizim, hud, kuralHud, ag, secenek };
 }
 
-// secenek: { socket, ad: () => string, oturanlar: () => string[], toast, yonetici?: () => boolean }
+// secenek: { socket, ad: () => string, oturanlar: () => string[], toast, yonetici?: () => boolean,
+//   oyun?: () => ({ key, game } | null) (süren kurallı oyun) }
 export async function ac(kap, secenek) {
   const bu = ++oturum;
   acik = true;
@@ -170,20 +250,12 @@ export async function ac(kap, secenek) {
   }
   kurulum.secenek = secenek;
   kameraKoy(dar() ? HAZIR.ustten : kam);
+  oyunGeldi(secenek.oyun?.());
   kontrol?.coz();
-  kontrol = bagla(kurulum.canvas, {
-    cizim: kurulum.cizim,
-    ag: kurulum.ag,
-    hud: kurulum.hud,
-    kameraAl,
-    kameraKoy,
-    oturanlar: secenek.oturanlar,
-    bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
-    yerel(id, x, z) {
-      if (x === null || x === undefined) yerelKonum.delete(id); else yerelKonum.set(id, [x, z]);
-      planla();
-    },
-  });
+  kuralKip = !!oyun;
+  kurulum.hud.kip(kuralKip);
+  if (!kuralKip) kurulum.kuralHud.gizle();
+  kontrol = kontrolBagla();
   secenek.socket.io?.off?.('reconnect', yenidenBaglandi);
   secenek.socket.io?.on?.('reconnect', yenidenBaglandi);
   window.addEventListener('resize', boyutDegisti);
@@ -211,7 +283,9 @@ export function kapat() {
   durum = { surum: 0, kilit: false, bilesenler: [] }; // eski odanın masası/eli bir daha görünmesin
   window.removeEventListener('resize', boyutDegisti);
   window.removeEventListener('orientationchange', boyutDegisti);
+  oyun = null; // açılışta secenek.oyun() yeniden okunur
   if (k) {
+    k.kuralHud.gizle();
     k.hud.sifirla();
     k.cizim.guncelle({ masa: [] });
     k.hud.el([]);

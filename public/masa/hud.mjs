@@ -81,6 +81,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   let onayZaman = 0;
   let atlasUrl = null;
   let yokEdildi = false;
+  let kurali = false;          // kurallı oyun kipi: serbest araç çubuğu, menüler ve istaka gizli
 
   // Ağ cevabındaki hatayı bildirir; true = hata yok.
   const sonuc = (r) => {
@@ -499,7 +500,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     const eski = [...istaka.querySelectorAll('.masa-el-kart')];
     const odakIdx = eski.indexOf(document.activeElement);
     const odakId = odakIdx >= 0 ? eski[odakIdx].dataset.id : null;
-    istaka.hidden = !elSon.length;
+    istaka.hidden = kurali || !elSon.length;
     const kartlar = elSon.map(kartDugmesi);
     istaka.replaceChildren(elNot, ...kartlar);
     seciliGoster();
@@ -556,6 +557,21 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       ipucuCiz();
     },
     sifirla,
+    // Kurallı oyun kipi (masa.mjs): true iken serbest araç çubuğu, menüler, ipucu ve istaka gizlenir; el seçimi bırakılır.
+    kip(k) {
+      kurali = !!k;
+      if (kurali) {
+        sifirla();
+        if (elSecim.secili) elOlay({ tur: 'esc' });
+        pulSecici.hidden = true;
+        pulDugme.setAttribute('aria-expanded', 'false');
+        arac.classList.remove('acik');
+        cekmece.setAttribute('aria-expanded', 'false');
+      }
+      cekmece.hidden = kurali;
+      arac.hidden = kurali;
+      istaka.hidden = kurali || !elSon.length;
+    },
     el(liste) {
       elSon = Array.isArray(liste) ? liste : [];
       elCiz();

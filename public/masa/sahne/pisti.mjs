@@ -1,6 +1,8 @@
 // Pişti sahnesi (saf): kural motoru görünümü -> çizilecek SahneBilesen listeleri, HUD ögeleri, tıklama.
 import { koltukYeri, oturmaSirasi, kapaliEl, KART_Y } from './ortak.mjs';
 
+export const baslik = 'Pişti'; // kural HUD'unun üst satırında görünen oyun adı
+
 const kartId = (c) => `k:${c.r}${c.s}`;
 const SIRA_RENK = { S: 0, H: 1, D: 2, C: 3 };
 
