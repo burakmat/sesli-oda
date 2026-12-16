@@ -3,7 +3,7 @@
 
 /* Marka */
 .agalar-word { font-weight: 800; letter-spacing: -.03em; }
-@supports (mask-image: url("/agalar-word.svg")) or (-webkit-mask-image: url("/agalar-word.svg")) {
+@supports (mask-image: url("/agalar-word.svg?v=cat1")) or (-webkit-mask-image: url("/agalar-word.svg?v=cat1")) {
   .agalar-word {
     display: block;
     width: 110px;
@@ -12,8 +12,8 @@
     white-space: nowrap;
     text-indent: -200%;
     background: linear-gradient(90deg, var(--text) 59.5%, var(--accent) 59.5% 64.7%, var(--text) 64.7%);
-    -webkit-mask: url("/agalar-word.svg") center / contain no-repeat;
-    mask: url("/agalar-word.svg") center / contain no-repeat;
+    -webkit-mask: url("/agalar-word.svg?v=cat1") center / contain no-repeat;
+    mask: url("/agalar-word.svg?v=cat1") center / contain no-repeat;
   }
 }
 @media (forced-colors: active) {

@@ -6,17 +6,17 @@
   <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
   <script src="/i18n.js?v=poster2"></script>
-  <link rel="icon" href="/favicon.svg?v=agalar2" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=agalar2">
+  <link rel="icon" href="/favicon.svg?v=cat1" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat1">
   <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
-  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="manifest" href="/manifest.webmanifest?v=cat1">
   <meta name="apple-mobile-web-app-title" content="agalar">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=183">
-  <link rel="stylesheet" href="/css/poster.css?v=5">
+  <link rel="stylesheet" href="/css/shell.css?v=184">
+  <link rel="stylesheet" href="/css/poster.css?v=6">
   <link rel="stylesheet" href="/css/listening-room.css?v=6">
   <link rel="stylesheet" href="/css/games.css?v=yorunge1">
   <link rel="stylesheet" href="/css/games-radio.css?v=5">
@@ -144,7 +144,7 @@
   <main id="join-screen" class="join gig-poster" hidden>
     <header class="join-mast">
       <div class="topbar-brand">
-        <img class="brand-mark" src="/art/radio.svg" alt="">
+        <img class="brand-mark" src="/agalar.svg?v=cat1" alt="">
         <span class="agalar-word" translate="no">agalar.app</span>
       </div>
       <p class="join-status"><span class="status-dot" aria-hidden="true"></span><span id="room-status"></span></p>
@@ -211,7 +211,7 @@
   <div id="lobby-screen" class="lobby-screen gig-poster" hidden>
     <header class="topbar roomlist-topbar">
       <div class="topbar-inner">
-        <span class="topbar-brand"><img class="brand-mark" src="/art/radio.svg" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
+        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg?v=cat1" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
         <nav id="lobby-nav" class="top-tabs" role="tablist" aria-label="Sayfalar">
           <button id="lobby-nav-rooms" class="top-tab active" role="tab" aria-selected="true"><svg class="ic"><use href="#i-home"></use></svg>Odalar</button>
           <button id="lobby-nav-members" class="top-tab" role="tab" aria-selected="false" hidden><svg class="ic"><use href="#i-users"></use></svg>Üyeler</button>
