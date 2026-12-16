@@ -5,6 +5,7 @@ Tasarım: `docs/superpowers/specs/2026-12-15-masa-3d-design.md` · Plan (Aşama 
 
 ## Durum
 - **Aşama 1 (çekirdek + Serbest masa) bitti.** Sunucu: `games/masa/serbest.js` (saf model), `games/masa.js` (bağlayıcı), server.js kancaları. İstemci: `public/masa/*.mjs`. Oyunlar sekmesinde "Masa".
+- **Aşama 2a (kurallı oyun altyapısı + Pişti + Batak) bitti.** Sunucu: `games/kart/oturum.js` (ortak oturum yöneticisi; 2D `games/kart.js` ve Masa aynı yöneticiyi kullanır), `games/masa/kural.js` (`OYUNLAR`, `SURE`, olaylar `masa:hamle` / `masa:oyun` / `masa:gorunum`). İstemci: `public/masa/sahne/{pisti,batak,ortak}.mjs`, `public/masa/kural-hud.mjs`. Yeni kağıt oyunu eklemek: spec §11.
 - Sonradan eklenenler: kısayollar (`public/masa/kisayollar.mjs` tek tablo, `?` ile liste), çoklu kart çekme, desteye ekleme, çoklu zar; el istakası UX'i (`public/masa/el-secim.mjs`).
 - Testler: `npm test` → 422 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
 
@@ -12,7 +13,10 @@ Tasarım: `docs/superpowers/specs/2026-12-15-masa-3d-design.md` · Plan (Aşama 
 1. **Aşama 0 ölçümü (kullanıcı):** `test/tools/masa-spike.html` (atılacak deneme sayfası). `python3 -m http.server 4200` → `http://localhost:4200/test/tools/masa-spike.html`; Safari/Chrome/Firefox'ta touchpad ile: boşta kare sayısı (0 olmalı), kaydır/kıstır/⇧+kaydır doğru mu, hızlı harekette kare süresi (≤33 ms), fan/ısınma. Sonuç spec'e "§15 Aşama 0 sonuçları" olarak yazılıp sayfa silinecek.
 2. **Gerçek tarayıcıda elle kontrol:** touchpad/Safari hareketleri, döndürme yönü, uzun basma, klavye kısayolları, elden masaya sürükleme, sahip kilidi/temizleme, sayfa yenileme, ayrılanın eli, dar ekran, gerçek Alt/Option tık.
 3. **Açık risk:** fare tekerleği/touchpad ayrımı (`public/masa/girdi.mjs` `tekerlek`) Mac touchpad'de hızlı dikey kaydırmayı yakınlaştırma sanabilir. Doğrulanırsa çözüm: kaydırma/yakınlaştırma kararını her tekerlek akışının ilk olayında bir kez ver ya da `wheelDeltaY` kullan.
-4. **Aşama 2 planı** (kurallı oyunlar: kart motoru sarmalayıcısı, Pişti/Batak sahneleri, Rengârenk) henüz yazılmadı. Erteleme: masadaki parçaları klavyeyle seçme (Tab/Enter), değişiklik başına yalnız farkı gönderme.
+4. **Aşama 2b: Rengârenk.** Kural taslağının (eylem kartları, ceza, "Rengârenk!" yakalama süresi) kullanıcı onayı ve kendi kart yüzü atlası gerekiyor; onaydan sonra ayrı plan.
+5. **Aşama 2a'dan açık maddeler** (tarayıcıda elle denemede bulundu; dalın son düzeltme turunda ele alınacak, kaydıysa burada kalır): kurallı kipte 3-4 oyunculu kamera çerçevesi; dar ekranda HUD boyutu; istakanın mobil alt gezinti çubuğunun altında kalması.
+6. **Bilinen davranış:** 2D ve 3D aynı oyun aynı odada aynı anda açılabilir (spec §5.2.1 gereği; `room.kart` Masa'dan bağımsız).
+7. Erteleme: masadaki parçaları klavyeyle seçme (Tab/Enter), değişiklik başına yalnız farkı gönderme.
 
 ## Yerelde deneme
 - Sunucu yalnız test önyüklemesiyle: `PORT=4100 node -r ./test/preload.js server.js` (`npm start` canlı veritabanına bağlanır, kullanma).

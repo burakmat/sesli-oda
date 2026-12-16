@@ -104,13 +104,13 @@ Tarayıcı                                             Sunucu
    ```
    Var olan `games/kart/*.js` motorları `sarmala(motor)` ile kayda girer: `kip: 'kurallı'` ekler, `dealKey/dealCount`'u (dağıtım animasyonu için) görünüme taşır, Kemal'e `now` geçirir.
    Motor dosyaları değişmez; 2D sürümleri aynı motorlarla çalışmayı sürdürür.
-2. **Sahne yerleşimi** `public/masa/sahne/<anahtar>.js` — yalnız tarayıcıda. Görünümü bildirimsel bir sahne
+2. **Sahne yerleşimi** `public/masa/sahne/<anahtar>.mjs` — yalnız tarayıcıda. Görünümü bildirimsel bir sahne
    tanımına çevirir ve masadaki etkileşimi hamleye çevirir:
    ```js
-   layout(view, { seat, seats }) -> { bilesenler: [...], bolgeler: [...], hud: [...] }
-   drop(view, bilesenId, bolgeId) -> hamle | null     // sürükle-bırak / tıkla-al-tıkla-bırak
-   click(view, bilesenId) -> hamle | null             // tek tıkla oynanan hamleler
+   layout(view) -> { masa, el, hud }                  // koltuk view.me / view.players'tan çıkar
+   click(view, id) -> hamle | null                    // tek tıkla oynanan hamleler
    ```
+   `drop(view, bilesenId, bolgeId)` (sürükle-bırak) kağıt oyunlarında gerekmedi; ilk ihtiyaç duyan oyunla eklenir.
    Sahne tanımı örneği:
    ```js
    { id: 'el:ali:3', tur: 'kart', yuz: { r: 12, s: 'H' } | null, bolge: 'el:ali', sira: 3, vurgu: true }
@@ -121,14 +121,16 @@ Tarayıcı                                             Sunucu
 
 ### 5.2 Kayıt: oyun başına tek satır
 
-`games/masa.js` içinde:
+`games/masa/kural.js` içinde:
 ```js
 const OYUNLAR = {
-  serbest: require('./masa/oyunlar/serbest'),
-  pisti: sarmala(require('./kart/pisti')),
+  pisti: sarmala(require('../kart/pisti')),
+  batak: sarmala(require('../kart/batak')),
   // ...
 };
 ```
+Kurallı oyunun ağ olayları: `masa:hamle` (hamle, ack ile), `masa:oyun` (`{ tur: 'bitir' | 'kapat' | 'tekrar', key }`),
+`masa:gorunum` (`{ key, game }`, kişiye özel görünüm).
 Bu liste otomatik olarak lobiye (`LOBBY_GAMES`) `masa:<anahtar>` girdileri üretir, oyun seçici kartlarını ve
 `enterRoom` yükünü besler, odadan çıkışta temizliği yapar.
 
@@ -311,7 +313,7 @@ etkileşimde 60 fps, en kötü durumda 30 fps.
    `Date.now` değil `now` kullanır; ağ ve DOM bilmez. Gizli bilgiyi `view` dışında hiçbir yoldan dışarı vermez.
 2. **Sahne yerleşimi**: `public/masa/sahne/<anahtar>.js` — `layout`, `drop`, `click`; HUD pencereleri (oylama,
    seçim, ipucu) için `hud` tanımları. Yalnız var olan bileşen türleri.
-3. **Kayıt**: `games/masa.js` içindeki `OYUNLAR`'a bir satır. Lobi, seçici kartı, giriş yükü, temizlik otomatik.
+3. **Kayıt**: `games/masa/kural.js` içindeki `OYUNLAR`'a bir satır (süre için `SURE`'ye de). Lobi, seçici kartı, giriş yükü, temizlik otomatik; olaylar `masa:hamle`, `masa:oyun`, `masa:gorunum`.
 4. **Dil**: `public/lang/en-games.js` içine İngilizce metinler (oyun adı ve HUD metinleri).
 5. **Testler** (`test/masa-<anahtar>.test.js`, mevcut `node:test` + `test/helpers.js`):
    - Kurallar: sabit `rnd` ile tam bir oyun; geçersiz hamle reddi; `legal` ile `act`'in tutarlılığı.
@@ -322,6 +324,9 @@ etkileşimde 60 fps, en kötü durumda 30 fps.
    - Sahne: `layout` her görünüm için geçerli tanım üretir (id tekil, bölgeler var) — Node'da çalışır, three.js gerekmez.
 6. **Gözle deneme**: `test/tools/` altındaki bileşen sayfası gibi bir `masa.html` aracı, oyunu sahte görünümlerle
    tek tarayıcıda dört koltuktan açar.
+
+Kağıt oyunu motoru olan bir oyun için kısa yol: `OYUNLAR`'a bir satır + `SURE` + `public/masa/sahne/<anahtar>.mjs`
+(`layout`, `click`, `baslik`) + dil metinleri + `test/masa-sahne.test.js` içine sahne testleri.
 
 Tahmini büyüklük: kağıt oyunu motoru olan bir oyun için yalnız sahne yerleşimi ~150-300 satır; sıfırdan bir kurallı
 oyun (Rengârenk) ~400-700 satır kural + ~250 satır sahne + testler.
