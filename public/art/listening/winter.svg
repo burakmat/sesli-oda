@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">
+<!-- node test/tools/mascot.js -->
+<g transform="translate(1122 347) rotate(11) scale(1.15625)" opacity="0">
+  <animate attributeName="opacity" calcMode="discrete" dur="7.2s" repeatCount="indefinite"
+    keyTimes="0;.18;.45;1" values="0;1;0;0"/>
+  <path d="M-33 4Q0 -18 33 4" fill="none" stroke="#322e30" stroke-width="16" stroke-linecap="round"/>
+  <clipPath id="lid"><path d="M-33 4Q0 -18 33 4Q0 -18 -33 4Z">
+    <animate attributeName="d" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.214;.336;.355;.377;.41;.45;1"
+      values="M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z"/>
+  </path></clipPath>
+  <g clip-path="url(#lid)">
+    <circle r="31" fill="#fff0c8"/>
+    <circle cx="-7" cy="3" r="22.5" fill="#1d1419"/>
+    <circle cx="1" cy="-8" r="6" fill="#fff9e9"/>
+  </g>
+  <path d="M-33 4Q0 -18 33 4" fill="none" stroke="#ffe3af" stroke-width="6" stroke-linecap="round">
+    <animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.187;.35;.355;.36;.444;.45;1" values="1;1;0;0;1;0;0;1;1"/>
+  </path>
+</g>
+</svg>

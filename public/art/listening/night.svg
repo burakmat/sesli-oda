@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">
+<!-- node test/tools/mascot.js -->
+<defs>
+  <linearGradient id="cloud" x2=".4" y2="1">
+    <stop stop-color="#4b406a"/><stop offset="1" stop-color="#72649f"/>
+  </linearGradient>
+  <linearGradient id="moon" x2=".45" y2="1">
+    <stop stop-color="#ffd158"/><stop offset="1" stop-color="#fdb729"/>
+  </linearGradient>
+</defs>
+<path fill="url(#cloud)" d="M846 787L1022 825 1044 873Q1026 908 980 907Q893 921 860 852Z"/>
+<path fill="url(#moon)" d="M836 788Q927 850 1045 870Q1042 785 985 783L961 706Q865 702 836 788Z"/>
+<path opacity=".28" fill="url(#grain)" d="M850 780Q905 720 968 717L977 810 1030 825 1033 879 990 908 923 906 863 866Z"/>
+<defs>
+  <linearGradient id="fur" x1="0" x2="1" y1=".15" y2=".8">
+    <stop stop-color="#3a3032"/><stop offset=".57" stop-color="#2c272e"/><stop offset="1" stop-color="#251f27"/>
+  </linearGradient>
+  <pattern id="grain" patternUnits="userSpaceOnUse" width="37" height="39" patternTransform="scale(.58) rotate(12)">
+    <path stroke="#ffddb3" opacity=".075" d="M0 7l2-3M8 29l3-4m4-4 3-5M8 15l2-4M16 33l2-2m6-5 4-5M31 15l3-6M8 3l1-2M27 36l4-4M23 7l2-2M2 37l2-2"/>
+    <path stroke="#08020b" opacity=".11" stroke-width="2" d="M4 23l3-4M11 36l2-3M16 8l4-6M19 28l2-3M29 16l3-3M30 27l4-6M3 11l4-5M35 37l1-3M11 19l2-1"/>
+  </pattern>
+  <path id="curve" fill="none" d="M965 725C898 734 879 839 948 855Q965 860 983 854">
+    <animate attributeName="d" values="M965 725C898 734 879 839 948 855Q965 860 983 854;M965 725C892 747 904 837 989 830Q1013 828 1030 808;M965 725C898 734 871 826 936 856Q962 868 993 853;M965 725C894 732 843 814 905 848Q928 868 949 849;M965 725C898 734 879 839 948 855Q965 860 983 854" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" dur="4.8s" repeatCount="indefinite"/>
+  </path>
+</defs>
+<g stroke-linecap="round">
+  <use href="#curve" stroke="url(#fur)" stroke-width="103"/>
+  <use href="#curve" stroke="#b96d35" opacity=".52" stroke-width="102" transform="translate(-2 -2)"/>
+  <use href="#curve" stroke="#603e32" stroke-width="101"/>
+  <use href="#curve" stroke="url(#fur)" stroke-width="103" transform="translate(2 3)"/>
+  <use href="#curve" stroke="url(#grain)" stroke-width="106"/>
+</g><g transform="translate(1161 358) rotate(11) scale(1.125)" opacity="0">
+  <animate attributeName="opacity" calcMode="discrete" dur="7.2s" repeatCount="indefinite"
+    keyTimes="0;.18;.45;1" values="0;1;0;0"/>
+  <path d="M-33 4Q0 -18 33 4" fill="none" stroke="#322d31" stroke-width="16" stroke-linecap="round"/>
+  <clipPath id="lid"><path d="M-33 4Q0 -18 33 4Q0 -18 -33 4Z">
+    <animate attributeName="d" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.214;.336;.355;.377;.41;.45;1"
+      values="M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -125 33 4Q0 125 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z;M-33 4Q0 -18 33 4Q0 -18 -33 4Z"/>
+  </path></clipPath>
+  <g clip-path="url(#lid)">
+    <circle r="31" fill="#fff0c8"/>
+    <circle cx="-7" cy="3" r="22.5" fill="#1d1419"/>
+    <circle cx="1" cy="-8" r="6" fill="#fff9e9"/>
+  </g>
+  <path d="M-33 4Q0 -18 33 4" fill="none" stroke="#ffe3af" stroke-width="6" stroke-linecap="round">
+    <animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.187;.35;.355;.36;.444;.45;1" values="1;1;0;0;1;0;0;1;1"/>
+  </path>
+</g>
+</svg>

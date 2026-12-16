@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 112" width="640" height="112">
+  <!-- Two rows share the same undulating top edge, with a slight sideways shear. -->
+  <defs>
+    <path id="a" d="M0 22Q16 17 32 13l7 32Q23 49 7 54Z
+      M64 6Q80 3 96 2l7 32Q87 35 71 38Z
+      M128 1Q144 1 160 3l7 32Q151 33 135 33Z
+      M192 8Q208 11 224 16l7 32Q215 43 199 40Z
+      M256 26Q272 31 288 35l7 32Q279 63 263 58Z
+      M320 42Q336 45 352 47l7 32Q343 77 327 74Z
+      M384 50Q400 51 416 51l7 32Q407 83 391 82Z
+      M448 51Q464 51 480 50l7 32Q471 83 455 83Z
+      M512 48Q528 46 544 44l7 32Q535 78 519 80Z
+      M576 39Q592 36 608 31l7 32Q599 68 583 71Z"/>
+    <path id="b" d="M32 13Q48 9 64 6l7 32Q55 41 39 45Z
+      M96 2Q112 1 128 1l7 32Q119 33 103 34Z
+      M160 3Q176 5 192 8l7 32Q183 37 167 35Z
+      M224 16Q240 21 256 26l7 32Q247 53 231 48Z
+      M288 35Q304 39 320 42l7 32Q311 71 295 67Z
+      M352 47Q368 49 384 50l7 32Q375 81 359 79Z
+      M416 51Q432 51 448 51l7 32Q439 83 423 83Z
+      M480 50Q496 49 512 48l7 32Q503 81 487 82Z
+      M544 44Q560 42 576 39l7 32Q567 74 551 76Z
+      M608 31Q624 27 640 22l7 32Q631 59 615 63Z"/>
+  </defs>
+  <g fill="#10100e">
+    <use xlink:href="#a"/>
+    <use xlink:href="#b" x="7" y="32"/><use xlink:href="#b" x="-633" y="32"/>
+    <use xlink:href="#a" x="14" y="64"/>
+    <use xlink:href="#b" x="21" y="96"/><use xlink:href="#b" x="-619" y="96"/>
+  </g>
+</svg>

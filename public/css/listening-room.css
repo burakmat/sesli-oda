@@ -1,0 +1,525 @@
+/* Boş oynatıcıda ortak maskot, her odada ayrı bir sahne. */
+.listening-invite { display: none; }
+[data-theme=gece] { --sleeve: url('/art/listening/night.webp'); }
+[data-theme=aydinlik] { --sleeve: url('/art/listening/day.webp'); }
+[data-theme=kis] { --sleeve: url('/art/listening/winter.webp'); }
+[data-theme=piksel] { --sleeve: url('/art/listening/pixel.webp'); }
+[data-theme=neon] { --sleeve: url('/art/listening/neon.webp'); }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme=gece] { --cat-motion: url('/art/listening/night.svg'); }
+  [data-theme=aydinlik] { --cat-motion: url('/art/listening/day.svg'); }
+  [data-theme=kis] { --cat-motion: url('/art/listening/winter.svg'); }
+  [data-theme=piksel] { --cat-motion: url('/art/listening/pixel.svg'); }
+  [data-theme=neon] { --cat-motion: url('/art/listening/neon.svg'); }
+}
+
+/* Özel temalar kendi renk taslaklarını korur. */
+.theme-swatch:is([data-theme=gece], [data-theme=aydinlik], [data-theme=kis], [data-theme=piksel], [data-theme=neon]) .theme-swatch-art {
+  background: var(--sleeve) 72% center / cover no-repeat var(--sw-bg);
+  & > span { display: none; }
+}
+
+[data-theme=gece] .room {
+  --sky: #201b43;
+  --note: #ffda7c;
+  --ink: #0e0d20;
+  --paper: #21213b;
+  --sheet: #30304d;
+  --crease: #51516c;
+  --print: #fff3da;
+  --subprint: #cbc8dc;
+  --wash: #42415f;
+  --edge: #141328;
+}
+[data-theme=aydinlik] .room {
+  --sky: #b2f0df;
+  --note: #8a3742;
+  --ink: #292132;
+  --paper: #ffe7ab;
+  --sheet: #fff9e9;
+  --crease: #cbc0a7;
+  --print: #292132;
+  --subprint: #58505d;
+  --wash: #f5ebd6;
+  --edge: #292132;
+}
+
+:is([data-theme=gece], [data-theme=aydinlik]) .room {
+  --highlight: #ffda7c;
+  --punch: #ff9f9a;
+  --label-face: 'Titan One', var(--font-display);
+  --cutout: 3px 4px var(--edge);
+  min-height: 100dvh;
+  --grain: color-mix(in srgb, var(--paper) 94%, transparent);
+  background: linear-gradient(var(--grain) 0 0), url('/art/paper.svg') var(--paper);
+
+  /* Oyun ve radyo sayfaları da odanın kâğıt ve mürekkep renklerini kullanır. */
+  & :is(.room-topbar, .room-tabbar),
+  & .room-layout:not(.cinema, .cinema-chat) > :is(.stage, .side, .games, .radio) {
+    --surface: var(--sheet);
+    --surface-2: var(--wash);
+    --surface-3: color-mix(in srgb, var(--wash), var(--print) 8%);
+    --text: var(--print);
+    --border: var(--crease);
+    --border-strong: color-mix(in srgb, var(--crease), var(--print) 23%);
+    --muted: var(--subprint);
+    --accent: var(--note);
+    --accent-soft: color-mix(in srgb, var(--note) 12%, var(--sheet));
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--note) 40%, transparent);
+    color: var(--text);
+    font-family: var(--font-display);
+  }
+  & .room-topbar { background: var(--paper); }
+  & .topbar-room { font: 400 18px/1.15 var(--label-face); letter-spacing: -.03em; }
+  & .topbar-emblem .room-emblem {
+    color: var(--ink);
+    background: hsl(var(--hue) 86% 77%);
+    font: 400 16px var(--label-face);
+    border: 2px solid var(--ink);
+    rotate: -5deg;
+    box-shadow: 1px 1px var(--ink);
+  }
+  & .room-topbar .top-tabs {
+    gap: 5px;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+  & .room-topbar .top-tab { font-weight: 720; }
+  & .room-topbar .top-tab.active,
+  & .tabbar-btn.active .ic,
+  & .room-layout:not(.cinema, .cinema-chat) :is(.ctl-play, .send) {
+    background: var(--highlight);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    box-shadow: 1px 2px var(--ink);
+  }
+  & .room-topbar .top-tab.active .ic { color: inherit; }
+  & .mic-group, & .topbar-settings { background: var(--wash); }
+  & .room-topbar .ic, & .room-tabbar .ic { stroke-width: 2; }
+  & .room-layout:not(.cinema, .cinema-chat) {
+    & :is(.now, .people, .player-wrap:not(.audio-only)) {
+      border: 2px solid var(--edge);
+      border-radius: 18px;
+      box-shadow: var(--cutout);
+    }
+    & .player-wrap:not(.audio-only) { background: var(--ink); }
+    & .ctl-play:hover { background: var(--punch); }
+    & .now-title { font-size: 15px; font-weight: 730; }
+    & .now-title.muted { font-weight: 550; font-size: 14px; }
+    & .now-title.muted::before {
+      content: '';
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      vertical-align: -3px;
+      margin-right: 8px;
+      background: var(--punch);
+      mask: url('/art/radio.svg') center / contain no-repeat;
+    }
+    & .controls .ic, & .tool .ic, & .chat-form .ic { stroke-width: 2; }
+    & .people-btn { font-weight: 750; white-space: nowrap; gap: 6px; }
+    & .people-count {
+      padding: 2px 7px;
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface-2);
+      border-radius: var(--radius-pill);
+    }
+    & .people-count::before { content: none; }
+    & .person .avatar { border: 2px solid var(--ink); font-weight: 760; }
+    & .person-name { font-weight: 650; }
+    & .panel-tabs .tab { font-weight: 710; }
+    & .chat-list { background: radial-gradient(circle, color-mix(in srgb, var(--subprint) 9%, transparent) 1px, transparent 1.3px) center / 19px 19px; }
+    & .chat-system {
+      justify-self: center;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      padding: 4px 12px;
+      border-radius: 15px;
+      background-color: var(--surface-2);
+    }
+    & .chat-form { padding-top: 12px; border-top: 1px dashed var(--border); gap: 6px; }
+    & .chat-form input { padding: 0 12px; }
+    & .send { background: var(--punch); }
+    & .add .btn-primary {
+      background: var(--highlight);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      font-weight: 750;
+    }
+    & .add .btn-primary:hover { background: var(--punch); }
+    & .send:hover { background: var(--highlight); }
+    & .side .empty-title { font: 400 20px/1.2 var(--label-face); letter-spacing: -.02em; }
+  }
+
+  /* Kapak yalnız boşken tam sütunu doldurur. Video başladığında 16:9 ölçüsüne geri döner. */
+  & .room-layout:not(.cinema, .cinema-chat) .player-wrap:not(.audio-only):has(.player-empty:not([hidden])) {
+    --free-h: max(290px, 100dvh - var(--topbar-h) - var(--space-4) - var(--space-5) - var(--stage-rest));
+    width: min(100%, var(--free-h) * 2.1);
+    max-height: var(--free-h);
+    aspect-ratio: 1.9;
+  }
+  /* Tepki yokken araçlar başlığın yanına sığar. */
+  @media (max-width: 1340px) {
+    & .room-layout:not(.cinema, .cinema-chat) .now:has(.reactions:empty) {
+      grid-template-columns: minmax(0,1fr) auto;
+      grid-template-areas: "head tools" "ctl ctl";
+      align-items: center;
+      gap: 6px 12px;
+      & .now-head { grid-area: head; }
+      & .controls { grid-area: ctl; }
+      & .tool-row { display: contents; }
+      & .tools { grid-area: tools; padding-left: 0; border: none; }
+    }
+  }
+  @media (min-width: 1000px) and (max-width: 1120px) {
+    & .room-layout:not(.cinema, .cinema-chat) .seek-row { flex-basis: 100%; order: -1; margin: 0; }
+    & .room-layout:not(.cinema, .cinema-chat) .vol { margin-left: auto; }
+  }
+  @media (min-width: 1000px) {
+    & .room-topbar .topbar-inner,
+    & .room-layout:not(.cinema, .cinema-chat) > .side {
+      border: 2px solid var(--edge);
+      border-radius: 18px;
+      box-shadow: var(--cutout);
+    }
+    & .room-layout:not(.cinema, .cinema-chat) {
+      & .panel-tabs { padding: 0; border-bottom: 2px solid var(--edge); box-shadow: none; }
+      & .panel-tabs .tab { border: none; min-height: 46px; }
+      & .panel-tabs .tab + .tab { border-left: 1px solid var(--border); }
+      & .panel-tabs .tab.active { background: var(--highlight); color: var(--ink); }
+      & .panel-tabs .tab.active .count { background: var(--ink); color: var(--highlight); }
+      & .people { grid-template-columns: max-content minmax(0, 1fr); }
+      & .people-head { justify-content: center; align-self: center; padding: 0; }
+      & .people-btn { padding-right: 4px; }
+      & .controls { flex-wrap: wrap; }
+      & .seek-row { min-width: 144px; }
+    }
+  }
+  @media (max-width: 999px) {
+    & .room-topbar, & .room-tabbar { background: var(--sheet); border-color: var(--edge); }
+    & .room-layout:not(.cinema, .cinema-chat) .side { background: var(--sheet); }
+    & .room-layout:not(.cinema, .cinema-chat) .player-wrap:not(.audio-only):has(.player-empty:not([hidden])) {
+      aspect-ratio: 1.72;
+    }
+    & .tabbar-btn.active .ic { padding-block: 2px; }
+    & .panel-tabs .tab.active { background: var(--highlight); color: var(--ink); }
+  }
+  @media (max-width: 370px) {
+    & .room-layout:not(.cinema, .cinema-chat) .controls {
+      column-gap: 1px;
+      & .ctl { width: 35px; min-width: 35px; }
+      & .ctl-play { width: 40px; height: 40px; margin: 0 2px; }
+    }
+  }
+}
+
+/* Özel odalar panel, yazı tipi ve vurgu renklerini etkin tema dosyasından alır. */
+:is([data-theme=kis], [data-theme=piksel], [data-theme=neon]) .room {
+  --ink: var(--accent-contrast);
+  --print: var(--text);
+  --subprint: var(--muted);
+  --sheet: var(--surface);
+  --wash: var(--surface-2);
+  --crease: var(--border);
+  --highlight: var(--accent);
+  --note: var(--accent);
+  --selection: var(--accent);
+  --dial: var(--accent);
+  --label-face: var(--font-display);
+  --cutout: var(--shadow-2);
+  --edge: var(--border-strong);
+  --sky: var(--bg);
+}
+/* Oynatıcı kapalıyken veya ekran paylaşılırken kapak denetimlerin önüne geçmez. */
+:is([data-theme=gece], [data-theme=aydinlik], [data-theme=kis], [data-theme=piksel], [data-theme=neon]) .room {
+  & .player-empty {
+    container-type: size;
+    padding: 0;
+    background: var(--cat-motion, none) center / cover no-repeat,
+      var(--sleeve) center / cover no-repeat var(--sky);
+    color: var(--print);
+  }
+  & .player-empty::before, & .player-empty::after { content: none; }
+  & .player-empty > .player-hint, & .audio-only .player-empty { display: none; }
+  & .stage:has(.screen-wrap:not([hidden])) .player-wrap:has(.player-empty:not([hidden])) {
+    display: none;
+  }
+  /* Her kapakta metnin güvenli alanı soldaki gökyüzü. */
+  & .listening-invite {
+    position: absolute;
+    inset: 0 auto 5% 7%;
+    width: 37%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    align-content: center;
+    gap: clamp(11px, 5cqh, 30px);
+    text-align: left;
+  }
+  & .listening-invite p:not(.muted) {
+    margin: 0;
+    font: var(--caption-weight, 400) min(6.1cqw, 68px)/1.03 var(--label-face);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  & .listening-invite:lang(en) p:not(.muted) { font-size: min(5.2cqw, 56px); }
+  & #pick-song {
+    min-height: clamp(40px, 7cqw, 54px);
+    padding: 0 clamp(12px, 3cqw, 26px);
+    gap: 6px;
+    background: var(--highlight);
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    font: 760 clamp(14px, 2.4cqw, 19px) var(--font-display);
+    box-shadow: 2px 3px var(--ink);
+  }
+  & #pick-song .ic { display: block; border: 0; margin: 0; background: none; padding: 0; width: 1.2em; height: 1.2em; color: inherit; stroke-width: 2.5; }
+  & #pick-song:hover { background: var(--punch); transform: translateY(-1px); }
+  & #pick-song:active { transform: translate(1px, 2px); box-shadow: none; }
+  @container (max-width: 460px) {
+    & .listening-invite { left: 5%; }
+    & #pick-song { padding-inline: 9px; gap: 4px; font-size: 14px; }
+    & #pick-song:lang(en) .ic { display: none; }
+  }
+  @container (max-width: 350px) {
+    & #pick-song .ic { display: none; }
+    & #pick-song:lang(en) { padding-inline: 6px; font-size: 13px; }
+  }
+}
+
+/* Dar masaüstünde süre ve ses denetimleri aynı satıra sığmıyor. */
+@media (min-width: 1000px) and (max-width: 1179px) {
+  :is([data-theme=piksel], [data-theme=kis], [data-theme=neon]) .room .room-layout:not(.cinema,.cinema-chat) .stage {
+    & .controls { flex-wrap: wrap; }
+    & .seek-row { flex-basis: 100%; order: -1; margin: 0; }
+    & .vol { margin-left: auto; }
+  }
+}
+
+/* Piksel — kabartma tuşlar ve içe gömülü ekranlar. */
+[data-theme=piksel] .room {
+  --punch: #ff9dcf;
+  --marquee: #352762;
+  --ink: #1b1138;
+  --edge: #19112e;
+  --rim: #9d82da;
+  --cutout: inset 3px 3px #c4acff55, inset -3px -3px #180b3980, 4px 4px var(--edge);
+  --key: inset 0 3px #ffffff88, inset 0 -4px #29114c4a, 2px 3px var(--edge);
+  min-height: 100dvh;
+  background:
+    linear-gradient(#ccb6ff0b 2px, transparent 2px) 0 0 / 32px 32px,
+    linear-gradient(90deg, #ccb6ff0b 2px, transparent 2px) 0 0 / 32px 32px,
+    linear-gradient(155deg, #594393, #281b4d 66%) fixed;
+  & .room-topbar { background: transparent; }
+  & :is(.topbar-inner, .room-tabbar, .now, .people, .room-panel) {
+    border: 3px solid var(--edge);
+    background-color: #514081;
+    box-shadow: var(--cutout);
+  }
+  & .topbar-room { font-size: 18px; }
+  @media (min-width: 1000px) {
+    & .room-layout:not(.cinema,.cinema-chat) .player-wrap:not(.audio-only):has(.player-empty:not([hidden])) {
+      --space-for-screen: max(250px, 100dvh - var(--topbar-h) - var(--space-4) - var(--space-5) - var(--stage-rest));
+      width: min(100%, var(--space-for-screen) * 2.15);
+      aspect-ratio: 1.85;
+      max-height: var(--space-for-screen);
+    }
+  }
+  & .topbar-brand { border-color: var(--rim); }
+  & .room-topbar :is(.mic-group, .topbar-settings, .top-tabs) {
+    border: 2px solid var(--edge);
+    background: var(--surface);
+    box-shadow: inset 2px 2px var(--edge);
+  }
+  & .room-topbar .top-tab, & .panel-tabs .tab { font-size: 15px; color: var(--text); }
+  & .room-topbar .top-tab.active, & .tabbar-btn.active .ic,
+  & .room-layout:not(.cinema,.cinema-chat) :is(.ctl-play, .send, .panel-tabs .tab.active) {
+    color: var(--ink);
+    background: var(--highlight);
+    box-shadow: var(--key);
+  }
+  & .room-topbar .top-tab.active .ic { color: inherit; }
+  & .room-layout:not(.cinema,.cinema-chat) {
+    & .player-wrap:not(.audio-only) {
+      border: 4px solid var(--edge);
+      box-shadow: 0 0 0 2px var(--rim), 5px 6px var(--edge);
+    }
+    & .stage { gap: 16px; }
+    & .now-head {
+      align-items: center;
+      padding: 6px 10px;
+      border: 2px solid var(--edge);
+      background: #211739;
+      box-shadow: 0 2px #b297ed;
+    }
+    & .now-title { color: var(--highlight); font: 400 18px/1.1 var(--font-body); }
+    & .now-title.muted::before { content: '♫  ' / ''; color: var(--punch); }
+    & .now :is(.ctl, .tool):not(:disabled, .on, .rec, [aria-pressed=true], .ctl-play) { color: var(--text); }
+    & .controls button.ctl.ctl-play { border: 2px solid var(--edge); background: var(--punch); }
+    & .panel-tabs { padding: 4px; gap: 4px; background: #514081; border-bottom: 3px solid var(--edge); }
+    & .panel-tabs .tab { border: none; min-height: 39px; }
+    & .room-panel { background-color: var(--surface); }
+    & .chat-list { background: radial-gradient(#67539455 1px, transparent 1.5px) 0 0 / 16px 16px; }
+    & .chat-msg, & .chat-msg .who, & .chat-system { font-size: 16px; }
+    & .chat-system { color: var(--highlight); }
+    & .chat-form { background: #514081; border-top: 3px solid var(--edge); padding-block: 10px 12px; }
+    & .chat-form input { font-size: 16px; background: #271d48; border: 2px solid var(--ink); }
+    & .people-count { background: var(--ink); padding: 3px 6px; color: var(--highlight); }
+    & .people-count::before { content: none; }
+    & .people-btn { font-size: 15px; }
+    & .person .avatar { outline: 2px solid #c9b7ff; }
+  }
+  & .listening-invite p:not(.muted) { font-size: min(6.9cqw, 70px); text-shadow: 3px 3px #13071f; }
+  & #pick-song { background: #ffdc67; font-size: clamp(16px, 2.6cqw, 22px); box-shadow: var(--key); border-radius: 0; }
+  & #pick-song:hover { background: var(--highlight); }
+  & #pick-song:active { box-shadow: inset 2px 2px #1c0f3b66; }
+  @media (max-width: 999px) {
+    & .room-topbar .topbar-inner { border-width: 0 0 3px; }
+    & .room-tabbar { border-width: 3px 0 0; }
+    & .tabbar-btn { color: var(--text); }
+    & .tabbar-btn.active { color: var(--highlight); }
+  }
+}
+
+/* Kış — ahşap pencere, çam yeşili kumaş ve örgü bordürler. */
+[data-theme=kis] .room {
+  --punch: #a3e4d9;
+  --marquee: #432e29;
+  --caption-weight: 790;
+  --cutout: 0 5px 18px #030e1366, inset 0 1px #fff1c218;
+  --trim: url('/art/skies/knit.svg') center top / 88px 22px repeat-x;
+  --cloth: repeating-linear-gradient(45deg,#fff2cf04 0 1px,transparent 1px 4px), repeating-linear-gradient(-45deg,#fff2cf03 0 1px,transparent 1px 4px);
+  background: radial-gradient(ellipse at 40% 15%,#3a626250,transparent 76%), var(--cloth);
+  min-height: 100dvh;
+  & .room-topbar { background: transparent; }
+  & .room-topbar .topbar-inner {
+    background: var(--cloth), #1a3535;
+    border: 1px solid #927456;
+    box-shadow: inset 0 0 0 3px #182b2c, inset 0 0 0 4px #eac58d30, var(--shadow-1);
+    border-radius: 16px;
+  }
+  & .room-topbar .topbar-inner::after {
+    /* İnce ışık şeridi, pencerenin üst kenarında kalır. */
+    height: 25px;
+    background-size: 375px 25px;
+    left: 16px;
+    right: 16px;
+  }
+  & .topbar-room { font-size: 18px; color: #ffdfab; }
+  & .room-topbar .top-tabs { background: #102324; border: none; }
+  & .room-topbar .top-tab.active, & .tabbar-btn.active .ic { background: #953e41; color: #fff2d2; box-shadow: inset 0 0 0 1px #e29b73; }
+  & .room-topbar .top-tab.active .ic { color: var(--accent); }
+  & .room-layout:not(.cinema,.cinema-chat) {
+    & .player-wrap:not(.audio-only) { border: 3px solid #543828; box-shadow: 0 0 0 1px #cc9566, 0 5px 14px #050e0e80; }
+    & :is(.people,.now,.side) { border: 1px solid #966f4d; box-shadow: var(--cutout); background: var(--cloth), var(--surface); }
+    & .people {
+      background: var(--trim), var(--cloth), linear-gradient(115deg,#284843,#193132);
+      padding-top: 32px;
+    }
+    & .people-btn, & .people-count { color: var(--highlight); }
+    & .panel-tabs { background: var(--cloth), #213b38; box-shadow: inset 0 -1px #937452; }
+    & .panel-tabs .tab.active { border-bottom: 3px solid var(--highlight); color: var(--highlight); }
+    & .now { background: var(--cloth), linear-gradient(110deg, #294742,#193332); }
+    & .now-title { color: var(--text); font-size: 16px; }
+    & .now-title.muted::before { content: '❄  ' / ''; color: var(--accent); }
+    & .ctl-play, & button.send { box-shadow: 0 2px #9f6748, 0 0 18px #febb5f27; }
+    & .chat-list {
+      background: linear-gradient(var(--surface) calc(100% - 170px),#193132ce), url('/art/skies/winter.svg') center bottom / 100% 180px no-repeat;
+    }
+    & .chat-system { color: #e9cfaf; font-size: 13px; }
+    & .chat-form { background: var(--cloth), #1e3937; border-top: 1px dashed #7b7460; padding-block: 12px; }
+    & .chat-form input { background: var(--bg); }
+  }
+  & .listening-invite { color: #fff0cc; }
+  & #pick-song { text-shadow: none; background: #ffda96; border: 2px solid #542a19; color: #451a12; box-shadow: 0 3px #b46839, 0 0 18px #ff972760; }
+  & #pick-song:hover { background: #fff2d6; }
+  @media (max-width: 999px) {
+    & .room-topbar .topbar-inner { border-radius: 0; border-width: 0 0 1px; }
+    & .room-tabbar { background: var(--cloth), var(--surface); border-top: 1px solid var(--edge); }
+    & .tabbar-btn.active .ic { padding: 2px; }
+    & .room-layout:not(.cinema,.cinema-chat) .people { padding-top: 31px; }
+  }
+}
+
+/* Neon — iki kanallı gece stüdyosu. */
+[data-theme=neon] .room {
+  --punch: #62e5ff;
+  --marquee: #23143e;
+  --caption-weight: 850;
+  --cutout: 0 10px 24px #0005;
+  --edge: #375983;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 9% 32%, #07365966, transparent 50%),
+    radial-gradient(ellipse at 75% 62%, #5c105566, transparent 54%),
+    linear-gradient(#526da410 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg,#526da410 1px, transparent 1px) 0 0 / 36px 36px,
+    var(--bg);
+  & .room-topbar { background: var(--bg); }
+  & .room-topbar .topbar-inner {
+    background: #0d152a;
+    border-radius: 12px;
+    border-color: #2d476d;
+    box-shadow: 0 2px 22px #0c2e5044;
+  }
+  & .topbar-room { padding-right: .2em; font-size: 18px; font-weight: 850; letter-spacing: -.04em; font-style: italic; }
+  & .topbar-emblem .room-emblem { border-radius: 6px; border: 1px solid var(--punch); color: var(--punch); background: #0a2b45; }
+  & .room-topbar .top-tabs { border-radius: 8px; background: #070c19; gap: 4px; }
+  & .room-topbar .top-tab, & .panel-tabs .tab, & .radio-tabs .tab, & .tabbar-btn {
+    font: 700 12px var(--font-mono);
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    border-radius: 6px;
+  }
+  & .room-topbar .top-tab.active, & .tabbar-btn.active .ic {
+    background: #10344b;
+    color: #75faff;
+    box-shadow: inset 0 0 0 1px #44d9f3, 0 0 14px #3ac8e333;
+  }
+  & .room-topbar .top-tab.active .ic, & .tabbar-btn.active { color: #75faff; }
+  & .room-layout:not(.cinema,.cinema-chat) {
+    & .panel-tabs { padding-inline: 3px; }
+    & .panel-tabs .tab { letter-spacing: .01em; border-radius: 0; }
+    & .chat-list {
+      background: linear-gradient(#10162b30,#0b1021c9), url('/art/skies/spectrum.svg') center bottom / 100% 90px no-repeat;
+    }
+    & .chat-system { color: #86cadb; font: 12px var(--font-mono); }
+    & .chat-form { border-color: #694080; padding-block: 6px; }
+    & .stage .ctl-play, & .radio-player .ctl-play {
+      background: radial-gradient(ellipse at 35% 25%,#ff93d9,#f445a3 70%);
+      color: #210822;
+      border: 2px solid #ffb6e5;
+      box-shadow: 0 0 22px #ff279657, 0 4px 0 #740c4b;
+    }
+    & .stage .ctl-play:hover:enabled, & .radio-player .ctl-play:hover:enabled { background: #ffb8ed; }
+  }
+  & .listening-invite p:not(.muted) { font-style: italic; letter-spacing: -.05em; text-shadow: 0 0 15px #2085ff; }
+  & #pick-song {
+    background: #7af2ff;
+    color: #001634;
+    border: 1px solid #e2ffff;
+    border-radius: 7px;
+    box-shadow: 0 0 18px #00ccff66;
+  }
+  & #pick-song:hover { background: #c8fcff; }
+  @media (min-width: 1180px) {
+    & .room-layout:not(.cinema,.cinema-chat) .stage {
+      background: url('/art/skies/spectrum.svg') right bottom / calc(100% - 80px) min(16dvh, 140px) no-repeat;
+    }
+    & .stage .player-wrap { box-shadow: -2px 0 0 #56dced99, 2px 0 0 #f073cf99; }
+    & .stage .person .avatar { outline-color: #42ddef; }
+    & .stage .seek-row .time { color: var(--punch); font-size: 13px; }
+  }
+  @media (max-width: 999px) {
+    & .tabbar-btn { font-size: 10px; }
+    & .room-layout:not(.cinema,.cinema-chat) .people {
+      background: url('/art/skies/spectrum.svg') right bottom / 55% 58px no-repeat, #10172c;
+    }
+    & .room-tabbar { border-color: #365379; }
+    & .room-topbar .topbar-inner { border-radius: 0; }
+    & .room-layout:not(.cinema,.cinema-chat) .player-wrap:not(.audio-only) { border: 1px solid #51b6db; }
+  }
+}

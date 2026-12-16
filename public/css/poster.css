@@ -1,0 +1,367 @@
+/* Giriş ve oda listesi aynı afişi paylaşır. Odada yalnızca odanın seçtiği tema geçerlidir. */
+@font-face {
+  font-family: 'Titan One';
+  font-display: swap;
+  src: url('/vendor/fonts/titan-one/titan-one-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Titan One';
+  font-display: swap;
+  src: url('/vendor/fonts/titan-one/titan-one-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+0300-036F, U+1E00-1EFF;
+}
+.gig-poster {
+  color-scheme: light;
+  --poster-bg: #ffdb68;
+  --spot: #ff9192;
+  --ink: #241d1b;
+  --bg: var(--poster-bg);
+  --selection: var(--spot);
+  --text: var(--ink);
+  --surface: #fff7e2;
+  --surface-2: #fffdf5;
+  --surface-3: #ffefbd;
+  --surface-raised: var(--surface);
+  --muted: #524b43;
+  --border: var(--ink);
+  --border-strong: var(--ink);
+  --accent: var(--ink);
+  --accent-contrast: var(--surface);
+  --accent-soft: var(--spot);
+  --danger: #a11932;
+  --danger-contrast: var(--surface);
+  --danger-soft: #ffded9;
+  --live: #006438;
+  --live-soft: #c1f9c6;
+  --ink-mix: 65%;
+  --focus-ring: 0 0 0 3px var(--spot);
+  --shadow-2: 6px 6px var(--ink);
+  --press: translate(2px, 2px);
+  --poster-font: 'Titan One', var(--font-display);
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--poster-bg);
+  font-family: var(--font-display);
+}
+[data-poster=mint] .gig-poster { --poster-bg: #76edc2; --spot: #ff8252; }
+[data-poster=pink] .gig-poster { --poster-bg: #ff86ba; --spot: #c4f85a; }
+[data-poster=lilac] .gig-poster { --poster-bg: #bca2ff; --spot: #ffda4e; }
+.gig-poster::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: url('/art/paper.svg');
+  mix-blend-mode: multiply;
+  opacity: .27;
+}
+.gig-poster .agalar-word { background: var(--ink); }
+.gig-poster .ic { stroke-width: 2.2; }
+.gig-poster .btn-primary, .gig-poster .btn-primary:hover:where(:not(:disabled)) {
+  background: var(--spot);
+  color: var(--ink);
+  font-weight: 800;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px var(--ink);
+}
+.gig-poster .btn-primary:hover:where(:not(:disabled)) { transform: translate(-1px,-1px); box-shadow: 4px 4px var(--ink); }
+.gig-poster .btn-primary:active:not(:disabled) { transform: var(--press); box-shadow: none; }
+
+/* Afişin başlığı ve dil seçimi */
+.join {
+  --checks: clamp(62px, 11svh, 116px);
+  display: grid;
+  grid-template-rows: auto 1fr var(--checks);
+  overflow: clip;
+}
+.join::after {
+  content: '';
+  background: url('/art/checks.svg') bottom center / auto 100% repeat-x;
+}
+.join-mast {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: clamp(20px, 4svh, 44px) 5vw 0;
+}
+.join-mast .topbar-brand { margin-right: auto; }
+.join-mast .agalar-word { width: 165px; }
+.join-mast .brand-mark { width: 42px; height: 42px; }
+.join-status { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 650; }
+.join-status:has(#room-status:empty) { visibility: hidden; }
+.status-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink); }
+.join-status.is-live .status-dot { background: #41e574; }
+.join-lang { display: flex; align-items: center; position: relative; }
+.join-lang .ic { position: absolute; pointer-events: none; }
+.join-lang .ic:first-child { left: 14px; width: 19px; height: 19px; }
+.join-lang .ic:last-child { right: 12px; width: 16px; height: 16px; }
+.join-lang select {
+  min-height: 42px;
+  padding: 0 34px 0 41px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  background: transparent;
+  font-weight: 720;
+}
+.join-lang select:is(:focus, :hover) { background: var(--surface); }
+
+/* Sahne */
+.join-stage {
+  width: min(85%, 1150px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(410px, 37vw, 466px);
+  align-items: center;
+  gap: clamp(34px, 6vw, 94px);
+  padding: 54px 0 38px;
+}
+.join-mascot {
+  width: min(100%, 68svh);
+  aspect-ratio: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  background: url('/art/airwaves.svg') center / 100% auto;
+  filter: drop-shadow(0 8px #43232826);
+}
+.join-mascot .cat-art { width: 84%; }
+
+.cat-art {
+  display: none;
+  position: relative;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.gig-poster .cat-art { display: block; }
+.cat-art::before, .cat-art::after { position: absolute; inset: 0; background: center / contain no-repeat; }
+.cat-art::before { content: ''; background-image: var(--cat); }
+.cat-music { --cat: url('/art/listening/cat-music.webp'); }
+.cat-radio { --cat: url('/art/listening/cat-radio.webp'); }
+.cat-games { --cat: url('/art/listening/cat-games.webp'); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Sabit kuyruğun sınırını gövde boyunca kes, oynayan kuyruğu gözlerle birlikte çiz. */
+  .cat-music {
+    --motion: url('/art/listening/cat-music.svg');
+    --body: polygon(0 0,100% 0,100% 100%,62% 100%,62% 88%,57% 94%,53% 88%,54% 83%,40% 84%,38% 80%,36% 77%,30% 77%,25% 80%,22% 89%,0 100%);
+  }
+  .cat-games {
+    --motion: url('/art/listening/cat-games.svg');
+    --body: polygon(0 0,100% 0,100% 52%,78% 52%,76% 56%,71% 56%,73% 68%,77% 75%,79% 81%,78% 87%,75% 92%,68% 100%,0 100%);
+  }
+  .cat-radio {
+    --motion: url('/art/listening/cat-radio.svg');
+    --body: polygon(0 0,100% 0,100% 40%,85% 40%,82% 47%,76% 51%,81% 60%,85% 70%,100% 70%,100% 100%,0 100%);
+  }
+  .cat-art::before { clip-path: var(--body); }
+  .cat-art::after { content: ''; background-image: var(--motion); }
+}
+
+.join-card {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+  background: var(--surface);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  padding: 36px 38px 40px;
+  box-shadow: 8px 9px var(--ink);
+  rotate: 1.4deg;
+}
+.join-intro h1 {
+  display: inline-block;
+  position: relative;
+  font: 400 clamp(54px, 4.5vw, 66px)/1 var(--poster-font);
+  letter-spacing: -.055em;
+  rotate: -3deg;
+}
+.join-intro h1::after {
+  content: '';
+  position: absolute;
+  top: -.02em;
+  left: calc(100% + .13em);
+  width: .55em;
+  height: .58em;
+  background: var(--ink);
+  clip-path: polygon(0 57%, 22% 0, 37% 6%, 8% 61%, 0 57%, 14% 75%, 80% 22%, 90% 35%, 20% 82%, 14% 75%, 25% 94%, 98% 76%, 100% 94%, 26% 100%, 25% 94%);
+}
+.join-intro p { margin: 12px 0 0; font-size: 16px; line-height: 1.35; font-weight: 540; letter-spacing: -.025em; }
+#poster-color {
+  position: absolute;
+  z-index: 1;
+  top: -47px;
+  right: -44px;
+  width: 116px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  rotate: 15deg;
+  transition: rotate .3s cubic-bezier(.25,1.65,.5,1);
+}
+#poster-color svg { width: 100%; filter: drop-shadow(3px 3px var(--ink)); }
+#poster-color:is(:hover,:focus-visible) { rotate: -13deg; }
+.sticker-eyes { transform-origin: 55px 46px; transition: transform .14s; }
+.join-card:has(input[type=password]:focus) .sticker-eyes, #poster-color:active .sticker-eyes { transform: scale(1.25,.15); }
+.auth-fields { display: grid; gap: 16px; min-width: 0; }
+.auth-tabs { margin: 0 0 4px; gap: 0; border: 2px solid var(--ink); border-radius: 12px; box-shadow: none; }
+.auth-tabs .tab {
+  flex: 1;
+  border: none;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 750;
+  font-size: 16px;
+  letter-spacing: -.025em;
+}
+.auth-tabs .tab + .tab { border-left: 2px solid var(--ink); }
+.auth-tabs .tab:hover { background: var(--surface-3); }
+.auth-tabs .tab.active { background: var(--poster-bg); }
+.auth-tabs .tab:focus-visible { outline-offset: -5px; }
+.join-card .field { color: var(--ink); font-weight: 720; font-size: 15px; letter-spacing: -.02em; }
+.join-input { display: flex; align-items: center; position: relative; min-width: 0; }
+.join-input .ic { position: absolute; width: 20px; height: 20px; left: 15px; pointer-events: none; }
+.join-input .input {
+  min-width: 0;
+  min-height: 50px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  padding-left: 46px;
+  font-size: 16px;
+  font-weight: 550;
+}
+.join-input .input:focus { background: white; }
+.join-error { margin: 0; color: var(--danger); font-weight: 680; animation: shake .4s ease-in-out; }
+#join-btn { min-height: 56px; border-radius: 12px; font-size: 19px; letter-spacing: -.035em; gap: 14px; }
+#join-btn .ic { width: 27px; height: 22px; stroke-width: 3; transition: translate .2s; }
+#join-btn:hover .ic { translate: 5px; }
+
+/* Oda listesi */
+.lobby-screen {
+  display: flex;
+  flex-direction: column;
+}
+.lobby-screen::after {
+  content: '';
+  height: 72px;
+  background: url('/art/checks.svg') bottom center / auto 100% repeat-x;
+  margin-top: auto;
+}
+/* Maskot yalnız kartlardan artan boşluğa sığar, listeyi aşağı itmez. */
+.lobby-screen .roomlist {
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+.lobby-cat { display: none; }
+.lobby-screen .roomlist:has(#lobby-rooms:not([hidden]) .room-card) .lobby-cat {
+  display: flex;
+  justify-content: end;
+  min-height: 0;
+  flex: 1 0 0;
+  max-height: 244px;
+  margin-top: auto;
+}
+.lobby-cat .cat-art { height: 100%; }
+.lobby-screen #lobby-rooms { padding-bottom: 28px; }
+.lobby-screen .topbar { background: var(--poster-bg); border-bottom: 2px solid; }
+.lobby-screen .topbar-inner { height: 68px; }
+.lobby-screen .agalar-word { width: 128px; }
+.lobby-screen .account-chip { background: var(--surface); border-width: 2px; }
+.lobby-screen .top-tab.active { border-bottom-width: 4px; }
+.lobby-screen .btn-primary { min-height: 44px; }
+.lobby-screen .roomlist-title { font: 400 clamp(36px, 5vw, 60px)/1.1 var(--poster-font); letter-spacing: -.045em; }
+.lobby-screen .roomlist-summary { color: var(--ink); font-weight: 600; }
+.lobby-screen .room-grid { gap: 24px; }
+.lobby-screen .room-card, .lobby-screen .room-empty, .lobby-screen .members-panel {
+  border: 2px solid var(--ink);
+  box-shadow: 4px 5px var(--ink);
+}
+.lobby-screen button.room-card.target { box-shadow: 0 0 0 4px var(--spot), 6px 7px var(--ink); }
+.lobby-screen .room-emblem {
+  background: hsl(var(--hue) 92% 76%);
+  color: var(--ink);
+  border: 2px solid;
+  box-shadow: 2px 2px var(--ink);
+  font: 400 24px var(--poster-font);
+  rotate: -6deg;
+}
+.lobby-screen .room-name { font-size: 18px; font-weight: 810; }
+.lobby-screen .room-foot { border-top-style: dashed; }
+.lobby-screen .room-go { font-weight: 750; background: var(--spot); }
+.lobby-screen .room-empty-icon { display: none; }
+.lobby-screen .room-empty .cat-art { width: clamp(128px, 22svh, 220px); }
+.lobby-screen .room-empty-title { font: 400 28px/1.2 var(--poster-font); letter-spacing: -.035em; }
+.lobby-screen .room-empty { padding-block: 32px; }
+.lobby-screen .dialog { border: 2px solid var(--ink); }
+.lobby-screen .badge-accent { color: var(--ink); background: var(--spot); }
+
+@media (max-width: 1050px) {
+  .join-stage { width: 89%; gap: 4vw; grid-template-columns: minmax(0, 1fr) clamp(360px, 44vw, 410px); }
+  .join-card { padding: 29px 26px 32px; }
+  #poster-color { width: 96px; right: -29px; top: -37px; }
+  .join-intro p { font-size: 15px; }
+}
+@media (max-height: 805px) {
+  .join { --checks: 9svh; }
+  .join-stage { padding-block: 42px 24px; }
+  .join-card { gap: 18px; padding-block: 26px 30px; }
+  .auth-fields { gap: 12px; }
+  .join-intro h1 { font-size: 52px; }
+  .join-intro p { margin-top: 9px; }
+  .join-input .input { min-height: 46px; }
+  #join-btn { min-height: 50px; }
+  #poster-color { width: 98px; top: -37px; right: -32px; }
+}
+@media (max-width: 740px), (max-width: 930px) and (orientation: portrait) {
+  .join { --checks: clamp(44px, 6.5svh, 76px); grid-template-rows: auto 1fr auto var(--checks); }
+  .join-mast { display: contents; }
+  .join-mast .topbar-brand, .join-lang { grid-area: 1 / 1; margin: 16px 5vw 0; }
+  .join-mast .topbar-brand { justify-self: start; align-self: center; gap: 5px; }
+  .join-mast .agalar-word { width: clamp(103px, 31vw, 160px); }
+  .join-mast .brand-mark { width: 30px; height: 32px; }
+  .join-lang { justify-self: end; }
+  .join-lang select { min-height: 38px; font-size: 13px; padding: 0 26px 0 34px; }
+  .join-lang .ic:first-child { left: 10px; width: 17px; }
+  .join-lang .ic:last-child { right: 8px; width: 14px; }
+  .join-status { grid-area: 3 / 1; justify-self: center; margin: 0 0 14px; font-size: 13px; }
+  .join-stage { grid-area: 2 / 1; width: min(88%, 440px); grid-template-columns: 100%; gap: 16px; padding: 16px 0 26px; }
+  .join-mascot { width: min(80%, 26svh); }
+  .join-stage:has(#password2-field:not([hidden])) .join-mascot { width: clamp(90px, 100svh - 705px, 200px); }
+  .join-card { rotate: 1deg; box-shadow: 5px 6px var(--ink); }
+  #poster-color { right: -13px; top: -40px; width: 86px; }
+}
+@media (max-width: 520px) {
+  .join-card { padding: 21px 20px 24px; gap: 16px; border-radius: 18px; }
+  .join-intro h1 { font-size: clamp(36px, 10.5vw, 48px); }
+  .join-intro p { margin-top: 9px; font-size: 14px; }
+  .auth-fields { gap: 12px; }
+  .auth-tabs { margin: 0; }
+  .auth-tabs .tab { font-size: 15px; min-height: 40px; }
+  .join-card .field { gap: 4px; font-size: 14px; }
+  .join-input .input { min-height: 44px; }
+  #join-btn { min-height: 48px; font-size: 17px; }
+  .lobby-screen .topbar-inner { height: 56px; }
+  .lobby-screen .agalar-word { width: 100px; }
+  .lobby-screen .roomlist { padding: 24px 16px 36px; }
+  .lobby-screen .room-grid { gap: 18px; }
+}
+@media (max-width: 520px) and (max-height: 780px) {
+  .join-mascot { width: clamp(86px, 100svh - 586px, 190px); }
+  .join-stage { padding-top: 8px; }
+}
+@media (max-height: 600px) and (max-width: 520px) {
+  .join-card { padding-block: 14px 18px; gap: 12px; }
+  .auth-fields { gap: 8px; }
+}
+@media (forced-colors: active) {
+  .gig-poster::before, .join::after, .lobby-screen::after { display: none; }
+  .gig-poster .agalar-word { background: transparent; }
+  .auth-tabs .tab.active { text-decoration: underline; }
+}

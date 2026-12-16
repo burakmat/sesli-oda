@@ -1,11 +1,5 @@
-/* Tema: Kış Odası. Karlı bir gecenin soğuk mavisi: derin gece mavisi zemin, buzlu mavi-gri yüzeyler, tek buz mavisi
-   vurgu; pencere ışığı kehribarı (--accent-2: yalnız skor, taç, "senin sıran"), çam yeşili (--live), kızılcık (--danger).
-   Köşeler biraz daha yumuşak (kar yığını), gölgeler soğuk. Yavaş bir kar yağışı var:
-   oda sayfasında içeriğin üstünden soluk geçer, videonun ve oyunların üstünden geçmez. Dosyanın sonunda kış süsleri:
-   boyalı bulutlar, yılbaşı ışıkları, kar yığınları; boş oynatıcıda yılbaşı ağacının yanında kartopu atışan iki chibi.
-   Bir tema dosyası değişken sözleşmesinin hepsini tanımlar (sözleşme ve yedek değerler: css/base.css).
-   Kontrast (WCAG): --muted, --accent, --live, --danger, --accent-2 her yüzeyde (--surface-3 dahil) en az 4,5:1;
-   --accent-contrast / --danger-contrast dolu zeminlerinde en az 4,5:1. */
+/* Kış Odası: koyu çam yeşili, sıcak bal rengi vurgular ve buz mavisi skorlar. */
+
 /* Yazı tipi: Merienda (SIL OFL 1.1, lisans themes/kis/OFL.txt), değişken ağırlık 300–900; Google Fonts'un latin ve
    latin-ext (Türkçe harfler) alt kümeleri, yalnız bu tema seçilince iner. */
 @font-face {
@@ -27,33 +21,33 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0B1622;
-  --surface: #111F2E;
-  --surface-2: #19293B;
-  --surface-3: #22384F;
-  --surface-raised: #22384F; /* bildirim, sürüklenen kart: en açık kat */
-  --surface-dock: #19293B; /* telefondaki şimdi çalıyor şeridi */
-  --emphasis: #EAF3FA;      /* hedef sayı, "Senin sayın": ters blok (kar beyazı zemin) */
-  --emphasis-text: #0B1622;
-  --border: #263E57;
-  --border-strong: #3B5A7A;
-  --text: #EAF3FA;
-  --muted: #9FB6CB; /* --surface-3 üstünde 5,74:1 */
-  --accent: #8FD6F5;          /* buz mavisi */
-  --accent-contrast: #0B1622;
-  --accent-soft: rgba(143, 214, 245, .15);
-  --accent-2: #FFC96B;        /* pencere ışığı kehribarı */
+  --bg: #101F21;
+  --surface: #193132;
+  --surface-2: #213D3E;
+  --surface-3: #294544;
+  --surface-raised: #294544; /* bildirim, sürüklenen kart: en açık kat */
+  --surface-dock: #213D3E; /* telefondaki şimdi çalıyor şeridi */
+  --emphasis: #FFF3D9;      /* hedef sayı, "Senin sayın": ters blok (kar beyazı zemin) */
+  --emphasis-text: #101F21;
+  --border: #42635C;
+  --border-strong: #8E7859;
+  --text: #FFF3D9;
+  --muted: #C3D4CA; /* --surface-3 üstünde 5,74:1 */
+  --accent: #FFD494;          /* bal rengi */
+  --accent-contrast: #101F21;
+  --accent-soft: rgba(255, 212, 148, .15);
+  --accent-2: #9BE5ED;        /* buz mavisi */
   --live: #6EE7A8;            /* çam yeşili */
   --live-soft: rgba(110, 231, 168, .14);
-  --danger: #FF8A93;          /* kızılcık */
+  --danger: #FFA8AF;          /* kızılcık */
   --danger-soft: rgba(255, 138, 147, .14);
-  --danger-contrast: #0B1622;
+  --danger-contrast: #101F21;
   --overlay: rgba(4, 10, 18, .74);
   --avatar-text: #FFFFFF;
-  --on-media: #EAF3FA;        /* uydu küresinin üstünde: halka, seçili yer */
-  --on-media-accent: #8FD6F5; /* uydu küresinin üstünde: radyo noktaları */
+  --on-media: #FFF3D9;        /* uydu küresinin üstünde: halka, seçili yer */
+  --on-media-accent: #FFD494; /* uydu küresinin üstünde: radyo noktaları */
   --ink-mix: 0%;              /* içerik renkleri koyu zeminde olduğu gibi okunur */
-  --selection: rgba(143, 214, 245, .34);
+  --selection: rgba(255, 212, 148, .34);
   --game-tint: 82% .12;   /* oyun simgesi: tonun açıklığı ve doygunluğu (oklch L C; ton açısı oyunun --hue değeri) */
   --game-soft: 39% .075;  /* simgenin içindeki yumuşak dolgu */
   --game-tile: 27% .045; /* simgenin arkasındaki kutu ve oyun kartının çizim alanı */
@@ -62,7 +56,7 @@
   --game-corner: 1;
 
   --font-display: 'Merienda', 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Merienda', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --font-control: initial; /* denetimler bulundukları yerin yazı tipiyle */
   --font-label: initial;   /* küçük büyük harfli etiketler --font-display ile */
@@ -92,7 +86,7 @@
   --dur: 200ms;
   --ease: cubic-bezier(.2, 0, 0, 1);
 
-  --focus-ring: 0 0 0 3px rgba(143, 214, 245, .45);
+  --focus-ring: 0 0 0 3px rgba(255, 212, 148, .45);
 }
 
 /* Kar yağışı: iki katman (yakın: boyalı iri taneler, hızlı; uzak: küçük noktalar, yavaş). Her katman kendini tekrarlayan kar tanesi

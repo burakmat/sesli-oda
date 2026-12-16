@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=odaonay1"></script>
+  <script src="/i18n.js?v=poster2"></script>
   <link rel="icon" href="/favicon.svg?v=agalar2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=agalar2">
   <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
@@ -15,8 +15,11 @@
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=182">
+  <link rel="stylesheet" href="/css/shell.css?v=183">
+  <link rel="stylesheet" href="/css/poster.css?v=5">
+  <link rel="stylesheet" href="/css/listening-room.css?v=6">
   <link rel="stylesheet" href="/css/games.css?v=yorunge1">
+  <link rel="stylesheet" href="/css/games-radio.css?v=5">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -138,44 +141,77 @@
   </svg><!-- /game-icons -->
 
   <!-- Giriş ekranı -->
-  <main id="join-screen" class="join" hidden>
-    <form id="join-form" class="card join-card" novalidate>
-      <div class="brand">
-        <img class="brand-mark brand-mark-lg" src="/agalar.svg" alt="">
-        <h1 class="agalar-word" translate="no">agalar.app</h1>
-        <p class="muted">Arkadaşlarınla konuş, birlikte izle ve oyna.</p>
+  <main id="join-screen" class="join gig-poster" hidden>
+    <header class="join-mast">
+      <div class="topbar-brand">
+        <img class="brand-mark" src="/art/radio.svg" alt="">
+        <span class="agalar-word" translate="no">agalar.app</span>
       </div>
-      <!-- Kullanıcı adı + şifre; giriş yapınca oda listesi açılır -->
-      <div id="auth-fields" class="auth-fields">
-        <div class="tabs auth-tabs" role="tablist" aria-label="Giriş ya da kayıt">
-          <button type="button" id="auth-login" class="tab active" role="tab" aria-selected="true">Giriş yap</button>
-          <button type="button" id="auth-register" class="tab" role="tab" aria-selected="false">Kayıt ol</button>
-        </div>
-        <label class="field" for="name">Kullanıcı adı
-          <input id="name" class="input" maxlength="24" autocomplete="username" autocapitalize="off" spellcheck="false">
-        </label>
-        <label class="field" for="password">Şifre
-          <input id="password" class="input" type="password" maxlength="200" autocomplete="current-password">
-        </label>
-        <label id="password2-field" class="field" for="password2" hidden>Şifre (tekrar)
-          <input id="password2" class="input" type="password" maxlength="200" autocomplete="new-password">
-        </label>
-      </div>
-      <p id="join-error" class="join-error" role="alert" hidden></p>
-      <button type="submit" id="join-btn" class="btn btn-primary btn-block">Giriş yap</button>
       <p class="join-status"><span class="status-dot" aria-hidden="true"></span><span id="room-status"></span></p>
-      <label class="field-inline lang-field">Dil
+      <label class="join-lang">
+        <svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg>
         <select class="lang-select" translate="no" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select>
+        <svg class="ic" aria-hidden="true"><use href="#i-chevron"></use></svg>
       </label>
-    </form>
+    </header>
+
+    <div class="join-stage">
+      <div class="join-mascot" aria-hidden="true"><span class="cat-art cat-music" aria-hidden="true"></span></div>
+      <form id="join-form" class="join-card" novalidate>
+        <button type="button" id="poster-color" aria-label="Renkleri değiştir" title="Renkleri değiştir">
+          <svg aria-hidden="true" viewBox="0 0 112 112">
+            <path fill="var(--poster-bg)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"
+              d="M56 3 64 16 76 7 79 22 93 19 90 33 105 36 96 48 109 56 96 64 105 76 90 79 93 93 79 90 76 105 64 96 56 109 48 96 36 105 33 90 19 93 22 79 7 76 16 64 3 56 16 48 7 36 22 33 19 19 33 22 36 7 48 16Z"/>
+            <g class="sticker-eyes" fill="currentColor">
+              <ellipse cx="40" cy="47" rx="5" ry="11"/>
+              <ellipse cx="70" cy="47" rx="5" ry="11"/>
+            </g>
+            <path d="M31 60c5 25 41 29 50-1m-54 3 8-4m42-1 8 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="join-intro">
+          <h1>Alooo!</h1>
+          <p>Arkadaşlarınla konuş, birlikte izle ve oyna.</p>
+        </div>
+        <div id="auth-fields" class="auth-fields">
+          <div class="tabs auth-tabs" role="tablist" aria-label="Giriş ya da kayıt">
+            <button type="button" id="auth-login" class="tab active" role="tab" aria-selected="true">Giriş yap</button>
+            <button type="button" id="auth-register" class="tab" role="tab" aria-selected="false">Kayıt ol</button>
+          </div>
+          <label class="field" for="name">Kullanıcı adı
+            <span class="join-input">
+              <svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg>
+              <input id="name" class="input" maxlength="24" autocomplete="username" autocapitalize="off" spellcheck="false">
+            </span>
+          </label>
+          <label class="field" for="password">Şifre
+            <span class="join-input">
+              <svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <input id="password" class="input" type="password" maxlength="200" autocomplete="current-password">
+            </span>
+          </label>
+          <label id="password2-field" class="field" for="password2" hidden>Şifre (tekrar)
+            <span class="join-input">
+              <svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <input id="password2" class="input" type="password" maxlength="200" autocomplete="new-password">
+            </span>
+          </label>
+        </div>
+        <p id="join-error" class="join-error" role="alert" hidden></p>
+        <button type="submit" id="join-btn" class="btn btn-primary btn-block">
+          <span id="join-label">Giriş yap</span>
+          <svg class="ic" viewBox="0 0 30 24" aria-hidden="true"><path d="M2 12h25m-9-9 9 9-9 9"/></svg>
+        </button>
+      </form>
+    </div>
   </main>
   <input id="avatar-file" type="file" accept="image/*" hidden>
 
   <!-- Oda listesi: giriş yapınca açılır (public/lobby.js). /uyeler de bu ekrandadır (yalnız yönetici). -->
-  <div id="lobby-screen" class="lobby-screen" hidden>
+  <div id="lobby-screen" class="lobby-screen gig-poster" hidden>
     <header class="topbar roomlist-topbar">
       <div class="topbar-inner">
-        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
+        <span class="topbar-brand"><img class="brand-mark" src="/art/radio.svg" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
         <nav id="lobby-nav" class="top-tabs" role="tablist" aria-label="Sayfalar">
           <button id="lobby-nav-rooms" class="top-tab active" role="tab" aria-selected="true"><svg class="ic"><use href="#i-home"></use></svg>Odalar</button>
           <button id="lobby-nav-members" class="top-tab" role="tab" aria-selected="false" hidden><svg class="ic"><use href="#i-users"></use></svg>Üyeler</button>
@@ -229,6 +265,7 @@
 
         <!-- Boş liste: üç adım şeridi -->
         <div id="room-list-empty" class="room-empty" hidden>
+          <span class="cat-art cat-music" aria-hidden="true"></span>
           <svg class="ic room-empty-icon"><use href="#i-door"></use></svg>
           <p class="room-empty-title">Henüz oda yok</p>
           <p id="room-empty-text" class="room-empty-text"></p>
@@ -258,6 +295,7 @@
           <p id="members-empty" class="muted empty" hidden></p>
         </div>
       </section>
+      <div class="lobby-cat"><span class="cat-art cat-radio" aria-hidden="true"></span></div>
     </main>
 
     <!-- Hesap penceresi: profil resmi, şifre değiştirme, çıkış -->
@@ -605,10 +643,16 @@
           <!-- YouTube'un kendi tıklamalarını engeller; kontrol bizim butonlarda -->
           <div class="player-shield"></div>
           <div id="player-empty" class="player-empty">
-            <div>
+            <div class="player-hint">
               <svg class="ic"><use href="#i-music"></use></svg>
               <p>Henüz bir şey çalmıyor</p>
               <p class="muted small">Sıra sekmesinden şarkı ara ya da YouTube veya X linki yapıştır.</p>
+            </div>
+            <div class="listening-invite">
+              <p>Ne dinleyelim?</p>
+              <button type="button" id="pick-song" class="btn" aria-controls="queue-view">
+                <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Şarkı seç
+              </button>
             </div>
           </div>
           <!-- Video başlamamışken YouTube'un tıklanamayan kapağı yerine bizim kapağımız -->
@@ -680,6 +724,7 @@
         <div class="panel games-panel">
           <!-- Oyun seçici: Oyunlar sayfası kart ızgarasıyla açılır; oyundayken üstte geri düğmesi + son oynananlar; sekme düğmeleri gizli durur -->
           <div class="game-switch">
+            <span class="cat-art cat-games" aria-hidden="true"></span>
             <button id="game-home-btn" class="game-home-btn" title="Bütün oyunlar"></button>
             <div id="game-recent" class="game-recent"></div>
           </div>
@@ -1651,7 +1696,9 @@
 
         <div class="radio-side">
           <div class="radio-card radio-place">
+            <h2 class="radio-masthead">Radyo<span class="cat-art cat-radio" aria-hidden="true"></span></h2>
             <div class="radio-place-head">
+              <span class="cat-art cat-radio" aria-hidden="true"></span>
               <span id="radio-place-count" class="radio-badge" title="Bu yerdeki istasyon sayısı">–</span>
               <div class="radio-place-name">
                 <strong id="radio-place-title">Dünyayı çevir</strong>
@@ -1897,11 +1944,11 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="/theme.js?v=kapak1"></script>
+  <script src="/theme.js?v=kapak3"></script>
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=agalar2"></script>
+  <script src="/app.js?v=poster4"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>

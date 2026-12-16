@@ -1,11 +1,4 @@
-/* Tema: Piksel Oda. Sıcak bir retro oyun konsolu: derin lacivert-çivit gece zemini, kalın 2 px çerçeveli köşeli
-   paneller, bulanıklığı olmayan blok gölgeler, 16 renk paletinden sınırlı renkler: tek parlak vurgu (elektrik camgöbeği),
-   jeton sarısı (--accent-2: yalnız skor, taç, "senin sıran"), 1-up yeşili (--live), hasar kırmızısı (--danger).
-   Geniş alanlar sakin; gövde yazısı neon değil, saatlerce sohbet için kırık beyaz.
-   Kendi yazı tipleri (Pixelify Sans başlık ve düğmede, VT323 gövdede) ve kendi piksel ikon seti (icons/ui/piksel.svg).
-   Bir tema dosyası değişken sözleşmesinin hepsini tanımlar (sözleşme ve yedek değerler: css/base.css).
-   Kontrast (WCAG): --muted, --accent, --live, --danger, --accent-2 her yüzeyde (--surface-3 dahil) en az 4,5:1;
-   --accent-contrast / --danger-contrast dolu zeminlerinde en az 4,5:1. */
+/* Piksel Oda: mor konsol, nane rengi tuşlar, jeton sarısı skorlar. */
 
 /* Yazı tipleri yalnız bu tema yüklenince iner (SIL OFL 1.1, lisanslar dosyaların yanında).
    Kaynak: github.com/google/fonts (ofl/pixelifysans, ofl/vt323), TTF'ten woff2'ye çevrildi, alt küme yok.
@@ -38,33 +31,33 @@
 :root {
   color-scheme: dark;
 
-  --bg: #13152F;
-  --surface: #1B1E42;
-  --surface-2: #232753;
-  --surface-3: #2D3266;
-  --surface-raised: #2D3266;  /* bildirim, tier kartı, kaydırmaca parçası: en açık kat */
-  --surface-dock: #232753; /* telefondaki şimdi çalıyor şeridi */
-  --emphasis: #EEEAF8;        /* hedef sayı, "Senin sayın": ters blok */
-  --emphasis-text: #13152F;
-  --border: #353A78;
-  --border-strong: #5058A6;
-  --text: #EEEAF8;
-  --muted: #A4A8D4;           /* --surface-3 üstünde 5,19:1 */
-  --accent: #5AD8F0;          /* elektrik camgöbeği; pembe de denendi, tehlike kırmızısına fazla yakındı */
-  --accent-contrast: #13152F;
-  --accent-soft: rgba(90, 216, 240, .15);
+  --bg: #20173D;
+  --surface: #35275D;
+  --surface-2: #463471;
+  --surface-3: #503D7D;
+  --surface-raised: #503D7D;  /* bildirim, tier kartı, kaydırmaca parçası: en açık kat */
+  --surface-dock: #463471; /* telefondaki şimdi çalıyor şeridi */
+  --emphasis: #FFF8E9;        /* hedef sayı, "Senin sayın": ters blok */
+  --emphasis-text: #20173D;
+  --border: #7662AB;
+  --border-strong: #B298EF;
+  --text: #FFF8E9;
+  --muted: #D5C8F3;
+  --accent: #7CF4EA;          /* elektrik camgöbeği; pembe de denendi, tehlike kırmızısına fazla yakındı */
+  --accent-contrast: #20173D;
+  --accent-soft: rgba(124, 244, 234, .15);
   --accent-2: #FFD23F;        /* jeton sarısı */
-  --live: #5BE37A;            /* 1-up yeşili */
+  --live: #A1F695;            /* 1-up yeşili */
   --live-soft: rgba(91, 227, 122, .14);
-  --danger: #FF7C7C;          /* hasar kırmızısı */
+  --danger: #FFA3B5;          /* hasar kırmızısı */
   --danger-soft: rgba(255, 124, 124, .13);
-  --danger-contrast: #13152F;
+  --danger-contrast: #20173D;
   --overlay: rgba(8, 9, 26, .78);
   --avatar-text: #FFFFFF;
-  --on-media: #EEEAF8;
-  --on-media-accent: #5AD8F0;
+  --on-media: #FFF8E9;
+  --on-media-accent: #7CF4EA;
   --ink-mix: 50%;             /* oyuncu renkleri yazıyken %50 --text'e karışır: kendi renkli kelime satırında da 4,5:1 */
-  --selection: rgba(90, 216, 240, .4);
+  --selection: rgba(124, 244, 234, .4);
   --game-tint: 83% .14;   /* oyun simgesi: tonun açıklığı ve doygunluğu (oklch L C; ton açısı oyunun --hue değeri) */
   --game-soft: 40% .1;  /* simgenin içindeki yumuşak dolgu */
   --game-tile: 28% .055; /* simgenin arkasındaki kutu ve oyun kartının çizim alanı */
@@ -108,5 +101,5 @@
   --ease: steps(3, end);      /* geçişler basamaklı, yumuşak kayma değil */
 
   /* Basamaklı sert odak halkası: zemin renginde 2 px boşluk + 2 px vurgu, bulanıklık yok */
-  --focus-ring: 0 0 0 2px #13152F, 0 0 0 4px #5AD8F0;
+  --focus-ring: 0 0 0 2px #20173D, 0 0 0 4px #7CF4EA;
 }
