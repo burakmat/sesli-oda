@@ -2156,9 +2156,15 @@ const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) 
 let masaOyun = null;
 socket.on('masa:gorunum', ({ key, game } = {}) => {
   if (typeof key !== 'string') return;
+  const onceki = masaOyun?.key ?? null;
   if (game) masaOyun = { key, game, alindi: Date.now() };
   else if (masaOyun?.key === key) masaOyun = null;
-  renderLobbies();
+  // Görünüm bilgisayarlarla saniyede bir gelebilir: lobiler yalnız oyun başlayınca/kapanınca (ya da anahtar
+  // değişince) yeniden çizilir; yoksa açık lobi kutuları her görünümde baştan kurulur, odak ve tıklama kaybolur.
+  if ((masaOyun?.key ?? null) !== onceki) {
+    for (const g of Object.keys(LOBBY)) if (g.startsWith('masa:')) renderLobby(g);
+    masaLobiPaneli();
+  }
   masaModule?.then((m) => m.oyunGeldi(masaOyun));
 });
 // Kurallı oyunların lobileri (giriş yükündeki masaOyunlar): her oyuna bir kez LOBBY kaydı ve Masa'daki

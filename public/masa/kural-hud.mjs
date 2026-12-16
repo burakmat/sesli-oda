@@ -33,14 +33,25 @@ export function siraMetni(game, simdi, yerelFark) {
 
 const benimSiram = (game) => (Array.isArray(game.turn) ? game.turn.includes(game.me) : Boolean(game.turn) && game.turn === game.me);
 
-// Sonuç başlığı: berabere, kazandın ya da kazananın adı (takım adı "A & B" biçiminde).
+// Sıralama satırı bakanın kendisinin ya da takımının mı (takım adı "A & B" biçiminde).
+const benimSatirim = (ad, ben) => ad === ben || String(ad).split(' & ').includes(ben);
+const berabere = (s) => Boolean(s[0] && s[1] && s[1].score === s[0].score);
+
+// Sonuç başlığı: berabere, kazandın ya da kazananın adı.
 export function sonucBasligi(game) {
   const s = game?.standings || [];
   const ilk = s[0];
   if (!ilk) return '';
-  if (s[1] && s[1].score === ilk.score) return 'Berabere';
-  if (ilk.name === game.me || String(ilk.name).split(' & ').includes(game.me)) return 'Kazandın!';
+  if (berabere(s)) return 'Berabere';
+  if (benimSatirim(ilk.name, game.me)) return 'Kazandın!';
   return `${ilk.name} kazandı`;
+}
+
+// Sonuç listesinin satır sınıfları: 'ben' kendi (takım) satırım; 'kazanan' yalnız berabere değilse birinci satır.
+export function siralamaSiniflari(game) {
+  const s = game?.standings || [];
+  const esit = berabere(s);
+  return s.map((r, i) => [benimSatirim(r?.name, game.me) ? 'ben' : '', i === 0 && !esit ? 'kazanan' : ''].filter(Boolean).join(' '));
 }
 
 function h(etiket, sinif, metin, oz = {}) {
@@ -73,6 +84,18 @@ export function kur(kap, { ag, toast = () => {} }) {
   const sonucEt = h('div', 'masa-kural-sonuc', undefined, { role: 'status' });
   sonucEt.hidden = true;
   const altEt = h('div', 'masa-kural-alt');
+  // "Oyunu bitir" bir kez kurulur; görünüm gelince yalnız metni ve sınıfı değişir (tıklama arada kaybolmaz).
+  const bitirEt = dugme('Oyunu bitir', () => {
+    if (!oyun || oyun.game.done) return;
+    if (!bitirOnay) {
+      bitirOnay = setTimeout(() => { bitirOnay = 0; ciz(); }, ONAY_MS);
+    } else {
+      bitirOnayBirak();
+      ag.oyun('bitir', oyun.key);
+    }
+    ciz();
+  }, 'sm ghost', 'bitir');
+  altEt.append(bitirEt);
   panel.append(ust, ogeler, sonucEt, altEt);
   const istaka = h('div', 'masa-el masa-kural-el', undefined, { role: 'group', 'aria-label': 'Elim', tabindex: '-1' });
   istaka.dataset.odak = 'istaka';
@@ -158,8 +181,9 @@ export function kur(kap, { ag, toast = () => {} }) {
     const kutu = [h('strong', 'masa-kural-sonuc-baslik', sonucBasligi(game))];
     if (game.reason) kutu.push(h('span', 'masa-kural-neden', String(game.reason)));
     const liste = h('ol', 'masa-kural-siralama');
-    for (const s of game.standings || []) {
-      const li = h('li', s.name === game.me ? 'ben' : undefined);
+    const siniflar = siralamaSiniflari(game);
+    for (const [i, s] of (game.standings || []).entries()) {
+      const li = h('li', siniflar[i] || undefined);
       li.append(h('span', undefined, String(s.name ?? '')), h('b', undefined, `${s.score ?? 0} puan`));
       liste.append(li);
     }
@@ -220,19 +244,9 @@ export function kur(kap, { ag, toast = () => {} }) {
     ogeler.replaceChildren(...hud.map((o) => ogeCiz(o, kapali)).filter(Boolean));
     sonucEt.hidden = !game.done;
     sonucEt.replaceChildren(...(game.done ? sonucCiz(game, key) : []));
-    altEt.replaceChildren();
-    if (oyuncu) {
-      const b = dugme(bitirOnay ? 'Emin misin? Tekrar bas' : 'Oyunu bitir', () => {
-        if (!bitirOnay) {
-          bitirOnay = setTimeout(() => { bitirOnay = 0; ciz(); }, ONAY_MS);
-        } else {
-          bitirOnayBirak();
-          ag.oyun('bitir', key);
-        }
-        ciz();
-      }, bitirOnay ? 'sm danger' : 'sm ghost', 'bitir');
-      altEt.append(b);
-    }
+    const bitirMetni = bitirOnay ? 'Emin misin? Tekrar bas' : 'Oyunu bitir';
+    if (bitirEt.textContent !== bitirMetni) bitirEt.textContent = bitirMetni;
+    bitirEt.className = bitirOnay ? 'sm danger' : 'sm ghost';
     altEt.hidden = !oyuncu;
     istaka.classList.toggle('sira', benimSiram(game) && !dagit && !game.done);
     istaka.replaceChildren(...el.map((b) => kartDugmesi(b, kapali)));
@@ -266,7 +280,6 @@ export function kur(kap, { ag, toast = () => {} }) {
     imza = null;
     ogeler.replaceChildren();
     sonucEt.replaceChildren();
-    altEt.replaceChildren();
     istaka.replaceChildren();
     if (odakta) tuval()?.focus({ preventScroll: true });
   }

@@ -177,9 +177,16 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage, oyunVar
     socket.on('masa:birak', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
-      if (oyunVar(c.code)) return fail(ack, OYUN_VAR);
-      if (hizli()) return fail(ack, HIZLI);
       const id = obj(msg) ? msg.id : null;
+      if (oyunVar(c.code)) {
+        // Oyun başlamadan tutulan parça: tutuş düşer, parça sunucudaki yerinde kalır (kilitli dalı gibi).
+        if (heldOf(c.code).get(id)?.sid === socket.id) {
+          release(c.code, id);
+          socket.emit('masa:durum', viewOf(c.code, c.ad));
+        }
+        return fail(ack, OYUN_VAR);
+      }
+      if (hizli()) return fail(ack, HIZLI);
       if (kilitli(c.code)) {
         // Masa kilitlendi: tutuş düşer, parça sunucudaki yerinde kalır; tutan kendi görünümüyle düzelir.
         if (heldOf(c.code).get(id)?.sid === socket.id) {

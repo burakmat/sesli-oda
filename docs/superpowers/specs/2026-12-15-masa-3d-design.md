@@ -44,8 +44,9 @@ kayıt satırı ve oyunun kendi dosyalarıyla olmalı.
   kendi görünümünü yolluyor, bot ve süre dolumunu yönetiyor. Masa'nın kural modülü arayüzü buna çok yakın; altı kağıt
   oyunu (Blackjack, Arasında, Hold'em, Pişti, Batak, Kemal) ince bir sarmalayıcıyla (§5.1) motorlarına dokunmadan
   masada açılabilir. Farklar: `kip` alanı yok, Kemal
-  `create`'e `now` alır ve zamanla işleyen bir işaret düzeni var (sarmalayıcı `now`'u geçirir; Kemal'in
-  deterministik testi o `now` ile yapılır).
+  `create`'e `now` alır ve zamanla işleyen bir işaret düzeni var (sarmalayıcı `now`'a dokunmaz; oturum yöneticisi
+  `games/kart/oturum.js` `create(koltuklar, botlar, ayarlar)` çağırır, `rnd` ve `now` motorun varsayılanları
+  `Math.random` / `Date.now` olur; Kemal'in deterministik testi `now`'u doğrudan motora verir, `test/kart.test.js`).
 - **Kod Adı** (`games/kodadi.js`) zaten var ama kural modülü biçiminde değil: `create({ io, rooms, … })` ile odaya
   bağlı, `setTimeout` botları ve `Math.random` kullanıyor. Tahta kurma, ipucu doğrulama, koltuk seçimi saf
   yardımcılar olarak dışa açık; kural akışı Masa arayüzüne taşınmak zorunda (§9).

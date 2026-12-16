@@ -993,4 +993,8 @@ I18N.add({
   "El {0} / {1}": "Hand {0} / {1}",
   "söz {0} · {1} el": "bid {0} · {1} tricks",
   "{0} el": "{0} tricks",
+  // Tekil el: tam anahtar ve daha uzun kalıp genel kalıbın önüne geçer
+  "1 el": "1 trick",
+  "söz {0} · 1 el": "bid {0} · 1 trick",
+  "Batak": "Batak",
 });

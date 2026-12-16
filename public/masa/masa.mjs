@@ -125,18 +125,23 @@ function ciz() {
   hud.durum(d);
 }
 // Kurallı oyunun görünümü (masa:gorunum ya da giriş yükü; app.js). null: oyun kapatıldı, serbest masa geri gelir.
-// Anahtarı /^[a-z]+$/ olmayan görünüm yok sayılır.
+// Bozuk yük (anahtarı /^[a-z]+$/ olmayan, nesne olmayan) yok sayılır: o anki durum kalır.
 export function oyunGeldi(o) {
-  oyun = oyunKaydi(o, alinma, Date.now());
+  const yeni = oyunKaydi(o, alinma, Date.now(), oyun);
+  if (yeni === oyun) return;
+  oyun = yeni;
   planla();
 }
 
-// Saf: gelen { key, game, alindi? } -> { key, game, alindi } ya da null. alindi görünümün geldiği yerel an: app.js
-// görünümü aldığı anda damgalar (Masa modülü sonradan yüklenirse de saat doğru kalır); yoksa simdi. Aynı görünüm
-// nesnesi ikinci kez gelirse ilk damga korunur (damgalar: görünüm -> an).
-export function oyunKaydi(o, damgalar, simdi) {
-  const gecerli = o && typeof o === 'object' && typeof o.key === 'string' && SAHNE_ADI.test(o.key) && o.game && typeof o.game === 'object';
-  if (!gecerli) return null;
+// Saf: gelen { key, game, alindi? } -> { key, game, alindi }; null/undefined ya da { key, game: null } -> null (oyun
+// kapandı); bozuk yük -> onceki (değişmez). alindi görünümün geldiği yerel an: app.js görünümü aldığı anda damgalar
+// (Masa modülü sonradan yüklenirse de saat doğru kalır); yoksa simdi. Aynı görünüm nesnesi ikinci kez gelirse ilk damga
+// korunur (damgalar: görünüm -> an).
+export function oyunKaydi(o, damgalar, simdi, onceki = null) {
+  if (o === null || o === undefined) return null;
+  if (typeof o !== 'object' || typeof o.key !== 'string' || !SAHNE_ADI.test(o.key)) return onceki;
+  if (o.game === null || o.game === undefined) return null;
+  if (typeof o.game !== 'object') return onceki;
   if (!damgalar.has(o.game)) damgalar.set(o.game, typeof o.alindi === 'number' && Number.isFinite(o.alindi) ? o.alindi : simdi);
   return { key: o.key, game: o.game, alindi: damgalar.get(o.game) };
 }
@@ -302,6 +307,9 @@ export function kapat() {
     k.ag.kapat();
   }
 }
+
+// Süren kurallı oyun kaydı ({ key, game, alindi } ya da null); testler ve geliştirici konsolu için.
+export const surenOyun = () => oyun;
 
 // Geliştirici konsolu için: await (await import('/masa/masa.mjs')).olcum()
 export function olcum() {

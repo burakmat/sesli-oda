@@ -197,6 +197,30 @@ test('sunucu: oyun sürerken serbest masa işlemi ve ikinci Masa lobisi reddedil
   assert.equal(l['masa:batak'], undefined);
 });
 
+test('sunucu: oyun başlamadan tutulan serbest parçanın kilidi oyun sürerken bırakılabilir', async () => {
+  const id = await oda();
+  const ali = await girdi(id, 'Ali');
+  const veli = await girdi(id, 'Veli');
+  assert.ok((await ack(ali, 'masa:ac')).durum);
+  assert.ok((await ack(veli, 'masa:ac')).durum);
+  const zar = await ack(veli, 'masa:ekle', { tur: 'zar' });
+  assert.ok(zar.id, JSON.stringify(zar));
+  const tutuldu = until(ali, 'masa:tutuldu', (m) => m.id === zar.id && m.by === 'Veli');
+  assert.deepEqual(await ack(veli, 'masa:tut', { id: zar.id }), {});
+  await tutuldu;
+  const basladi = pistiGorunum(veli);
+  await lobidenBaslat('masa:pisti', ali, [veli]);
+  await basladi;
+  const birakildi = until(ali, 'masa:tutuldu', (m) => m.id === zar.id && m.by === null);
+  const kendiGorunumu = until(veli, 'masa:durum', (d) => d.bilesenler.some((b) => b.id === zar.id));
+  assert.deepEqual(await ack(veli, 'masa:birak', { id: zar.id, x: 10, z: 10 }), { error: 'Masada oyun sürüyor; serbest masa oyun bitince geri gelir.' });
+  await Promise.all([birakildi, kendiGorunumu]);
+  // Başkası tutmuyor: Ali'nin bırakma denemesi kimsenin kilidini düşürmez
+  const sus = sessiz(veli, 'masa:tutuldu', 300);
+  assert.deepEqual(await ack(ali, 'masa:birak', { id: zar.id }), { error: 'Masada oyun sürüyor; serbest masa oyun bitince geri gelir.' });
+  await sus;
+});
+
 test('sunucu: yeniden giren oyuncu giriş yükünde kendi görünümünü alır', async () => {
   const id = await oda();
   const ali = await girdi(id, 'Ali');
@@ -236,4 +260,68 @@ test('sunucu: ayrılanın yerine bilgisayar; insan kalmazsa oyun biter, kapatın
   const r = await ack(veli, 'masa:ekle', { tur: 'zar' });
   assert.equal(r.error, undefined, JSON.stringify(r));
   assert.ok(r.id);
+});
+
+test('sunucu: izleyici varken ayrılan oyuncunun yerine bilgisayar oynar; geri gelen sırası gelince hamle yapar', async () => {
+  const id = await oda();
+  const ali = await girdi(id, 'Ali');
+  const veli = await girdi(id, 'Veli');
+  const can = await girdi(id, 'Can');
+  // Ali sırası geldikçe ilk geçerli hamleyi oynar (oyun Ali'yi beklemesin)
+  ali.on('masa:gorunum', (m) => {
+    const g = m?.game;
+    if (m?.key === 'pisti' && g && !g.done && !g.hold && g.turn === 'Ali' && g.legal.length) {
+      ali.emit('masa:hamle', { key: 'pisti', id: g.id, hamle: g.legal[0] });
+    }
+  });
+  const basladi = pistiGorunum(can);
+  await lobidenBaslat('masa:pisti', ali, [veli]);
+  const g0 = await basladi;
+  assert.deepEqual([...g0.players].sort(), ['Ali', 'Veli']);
+  assert.deepEqual(g0.legal, [], 'izleyici hamle yapamaz');
+  // Veli ayrılır: izleyicinin görünümünde Veli bilgisayar olur
+  const botOldu = pistiGorunum(can, (g) => g.bots.includes('Veli'), 4000);
+  veli.close();
+  const g1 = await botOldu;
+  // Oyun sürer: Veli'nin koltuğundaki bilgisayar kart atar
+  const kalan = g1.hands.Veli.length + g1.deal * 100;
+  const oynandi = pistiGorunum(can, (g) => g.bots.includes('Veli') && g.hands.Veli.length + g.deal * 100 !== kalan, 15000);
+  await oynandi;
+  // Veli geri gelir: kendi elini görür, sırası gelince oynar
+  const yeni = await girdi(id, 'Veli', 'Veli-geri' + seq);
+  assert.equal(yeni.giris.masaOyun?.key, 'pisti');
+  assert.ok(yeni.giris.masaOyun.game.hands.Veli.every(Boolean), 'kendi eli açık');
+  const sonuc = await new Promise((resolve, reject) => {
+    const t = setTimeout(() => { yeni.off('masa:gorunum', on); reject(new Error('Veli sırasında oynayamadı')); }, 20000);
+    let deniyor = false;
+    async function on(m) {
+      const g = m?.game;
+      if (deniyor || m?.key !== 'pisti' || !g || g.done || g.hold || g.turn !== 'Veli' || !g.legal.length) return;
+      deniyor = true;
+      const r = await ack(yeni, 'masa:hamle', { key: 'pisti', id: g.id, hamle: g.legal[0] });
+      deniyor = false;
+      if (r.error) return; // bilgisayar o anda oynamış olabilir: sonraki sırayı bekle
+      clearTimeout(t);
+      yeni.off('masa:gorunum', on);
+      resolve(g);
+    }
+    yeni.on('masa:gorunum', on);
+  });
+  assert.equal(sonuc.turn, 'Veli');
+  const sonra = await pistiGorunum(can, (g) => !g.bots.includes('Veli'), 3000);
+  assert.ok(!sonra.bots.includes('Veli'), 'Veli koltuğunu geri aldı');
+});
+
+test('sunucu: Masa lobisinin ayarı motorun izin verdiği anahtar ve değerle değişir', async () => {
+  const id = await oda();
+  const ali = await girdi(id, 'Ali');
+  const acildi = until(ali, 'lobbies', (l) => l['masa:pisti'] && l['masa:batak'] === undefined);
+  ali.emit('lobby:open', { game: 'masa:pisti' });
+  const l0 = await acildi;
+  assert.equal(l0['masa:pisti'].opts.target, 51);
+  ali.emit('lobby:opts', { game: 'masa:pisti', target: 999, rounds: 5 }); // izinsiz değer ve başka oyunun anahtarı yok sayılır
+  const degisti = until(ali, 'lobbies', (l) => l['masa:pisti']?.opts.target === 101);
+  ali.emit('lobby:opts', { game: 'masa:pisti', target: 101 });
+  const l1 = await degisti;
+  assert.deepEqual(l1['masa:pisti'].opts, { ...l0['masa:pisti'].opts, target: 101 });
 });

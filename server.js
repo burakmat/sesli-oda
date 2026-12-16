@@ -1922,11 +1922,13 @@ io.on('connection', (socket) => {
   socket.on('lobby:leave', lobbyAction((room, name, game) => leaveLobby(room, game, name)));
 
   // Kurallar: tur sayısı (yarış) kuranındır; kelimede anlatıcı koltuğunu lobideki herkes alabilir.
-  socket.on('lobby:opts', lobbyAction((room, name, game, { rounds, narrator, numbers, colors, digits, level, secs, target, lang }) => {
+  socket.on('lobby:opts', lobbyAction((room, name, game, arg) => {
+    const { rounds, narrator, numbers, colors, digits, level, secs, target, lang } = arg;
     const lobby = room.lobbies[game];
     if (!lobby?.players.includes(name)) return;
     if (kartGames.KEYS.includes(game) && name === lobby.host) return (kartGames.lobbyOpts(lobby, game, { rounds, target }), sendLobbies(room));
-    if (masaKural.KEYS.some((k) => 'masa:' + k === game) && name === lobby.host) return (masaKural.lobbyOpts(lobby, game, { rounds, target }), sendLobbies(room));
+    // Masa oyunlarının ayarı genel geçer: masaKural.lobbyOpts yalnız motorun optsSpec'indeki anahtar ve değerleri alır.
+    if (masaKural.KEYS.some((k) => 'masa:' + k === game) && name === lobby.host) return (masaKural.lobbyOpts(lobby, game, arg), sendLobbies(room));
     if (game === 'mantik') mantik.lobbyOpts(lobby, name, { level });
     if (game === 'dorttas' && name === lobby.host && dorttas.LEVELS.includes(level)) lobby.opts.level = level;
     if (game === 'duvar' && name === lobby.host && duvar.LEVELS.includes(level)) lobby.opts.level = level;

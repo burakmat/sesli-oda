@@ -346,10 +346,30 @@ test('masa: oyunKaydi görünümün geldiği anı (alindi) korur; yoksa şimdiyi
   const g2 = { id: 'g2' };
   assert.equal(oyunKaydi({ key: 'batak', game: g2 }, new WeakMap(), 3000).alindi, 3000);
   assert.equal(oyunKaydi({ key: 'batak', game: { id: 'g3' }, alindi: NaN }, new WeakMap(), 4000).alindi, 4000);
-  // Geçersiz: null, anahtarı bozuk, game yok
-  assert.equal(oyunKaydi(null, d, 1), null);
+  // Oyun kapandı: null, undefined ya da game: null -> null (serbest masa geri gelir)
+  const suren = { key: 'pisti', game, alindi: 5000 };
+  assert.equal(oyunKaydi(null, d, 1, suren), null);
+  assert.equal(oyunKaydi(undefined, d, 1, suren), null);
+  assert.equal(oyunKaydi({ key: 'pisti', game: null }, d, 1, suren), null);
+  // Bozuk yük yok sayılır: süren oyun (ya da serbest masa) olduğu gibi kalır
+  assert.equal(oyunKaydi({ key: '../x', game }, d, 1, suren), suren);
+  assert.equal(oyunKaydi({ key: 'Pisti', game }, d, 1, suren), suren);
+  assert.equal(oyunKaydi({ game }, d, 1, suren), suren);
+  assert.equal(oyunKaydi('pisti', d, 1, suren), suren);
+  assert.equal(oyunKaydi({ key: 'pisti', game: 'x' }, d, 1, suren), suren);
+  assert.equal(oyunKaydi({ key: '../x', game }, d, 1, null), null);
   assert.equal(oyunKaydi({ key: '../x', game }, d, 1), null);
-  assert.equal(oyunKaydi({ key: 'pisti', game: null }, d, 1), null);
+});
+
+test('masa: oyunGeldi bozuk yükte süren oyunu bırakmaz (modül durumu)', async () => {
+  const m = await yukle('masa');
+  // Masa kapalı (ac çağrılmadı): planla çizim istemez; yalnız durum değişir
+  m.oyunGeldi({ key: 'pisti', game: { id: 'g9' }, alindi: 1 });
+  assert.equal(m.surenOyun()?.key, 'pisti');
+  m.oyunGeldi({ key: '../kotu', game: { id: 'x' } });
+  assert.equal(m.surenOyun()?.game.id, 'g9');
+  m.oyunGeldi(null);
+  assert.equal(m.surenOyun(), null);
 });
 
 test('kontrol: tutma reddedilince hızlı sürükleme yerel konumu temizlenir, ağa bırakma gitmez', async () => {
@@ -829,6 +849,17 @@ test('kural-hud: sonucBasligi berabere, kazandın (takımda da) ya da kazananın
   assert.equal(sonucBasligi({ me: 'Ali', standings: st(['Veli', 30], ['Ali', 10]) }), 'Veli kazandı');
   assert.equal(sonucBasligi({ me: 'Ali', standings: st(['Veli', 10], ['Ali', 10]) }), 'Berabere');
   assert.equal(sonucBasligi({ me: 'Ali', standings: [] }), '');
+});
+
+test('kural-hud: siralamaSiniflari beraberlikte birinciyi vurgulamaz; kendi (takım) satırımı işaretler', async () => {
+  const { siralamaSiniflari } = await yukle('kural-hud');
+  const st = (...r) => r.map(([name, score]) => ({ name, score }));
+  assert.deepEqual(siralamaSiniflari({ me: 'Ali', standings: st(['Ali', 10], ['Veli', 10]) }), ['ben', '']);
+  assert.deepEqual(siralamaSiniflari({ me: 'Ali', standings: st(['Veli', 30], ['Ali', 10]) }), ['kazanan', 'ben']);
+  assert.deepEqual(siralamaSiniflari({ me: 'Ali', standings: st(['Can & Cem', 30], ['Veli & Ali', 10]) }), ['kazanan', 'ben']);
+  assert.deepEqual(siralamaSiniflari({ me: 'Ali', standings: st(['Veli & Ali', 30], ['Can & Cem', 10]) }), ['ben kazanan', '']);
+  assert.deepEqual(siralamaSiniflari({ me: 'Ali', standings: [] }), []);
+  assert.deepEqual(siralamaSiniflari({ me: 'İzleyen', standings: st(['A', 5], ['B', 5], ['C', 1]) }), ['', '', '']);
 });
 
 test('zarOzeti: atlanan zar varsa bildirir', async () => {
