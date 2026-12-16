@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=snow1"></script>
+  <script src="/i18n.js?v=quality1"></script>
   <link rel="icon" href="/favicon.svg?v=cat2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat2">
   <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
@@ -15,7 +15,7 @@
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=185">
+  <link rel="stylesheet" href="/css/shell.css?v=186">
   <link rel="stylesheet" href="/css/poster.css?v=8">
   <link rel="stylesheet" href="/css/listening-room.css?v=8">
   <link rel="stylesheet" href="/css/games.css?v=worlds2">
@@ -564,7 +564,7 @@
     <div id="fq-pop" class="pop fq-pop" popover>
       <h2 class="pop-title">Video kalitesi</h2>
       <div id="fq-list" class="fq-list"></div>
-      <p class="muted small">Yalnız sende geçerli. Otomatik, internet hızına göre seçer; donarsa düşürür, düzelince geri yükseltir.</p>
+      <p class="muted small" id="fq-note"></p>
     </div>
     <div id="sub-pop" class="pop sub-pop" popover>
       <h2 class="pop-title">Altyazı</h2>
@@ -684,6 +684,10 @@
               <div id="now-title" class="now-title muted">Şu an bir şey çalmıyor</div>
               <div id="now-by" class="muted small"></div>
             </div>
+            <!-- Kalite ve altyazı seçimleri bu cihaza özeldir. -->
+            <button id="fq-btn" class="ctl fq-btn" popovertarget="fq-pop" title="Video kalitesi (sadece sende)" aria-label="Video kalitesi" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg><span class="fq-label">Kalite</span></button>
+            <!-- Yüklenen videoda altyazı varsa görünür; seçim ve görünüm yalnız sende (public/app.js, Altyazı) -->
+            <button id="sub-btn" class="ctl sub-btn" popovertarget="sub-pop" title="Altyazı (sadece sende)" aria-label="Altyazı" aria-pressed="false" hidden><span class="sub-label">CC</span></button>
           </div>
           <div class="controls">
             <button id="back5" class="ctl" title="5 sn geri (←)" aria-label="5 saniye geri"><svg class="ic"><use href="#i-back5"></use></svg></button>
@@ -692,10 +696,6 @@
             <button id="next" class="ctl" title="Sonraki" aria-label="Sonraki"><svg class="ic"><use href="#i-skip"></use></svg></button>
             <button id="loop" class="ctl" title="Bu videoyu tekrarla" aria-label="Bu videoyu tekrarla" aria-pressed="false"><svg class="ic"><use href="#i-repeat"></use></svg></button>
             <button id="speed-btn" class="ctl speed-btn" popovertarget="speed-pop" title="Oynatma hızı (odadaki herkes için)" aria-label="Oynatma hızı" aria-pressed="false" disabled><span class="speed-label">1x</span></button>
-            <!-- Yüklenen videonun birden çok kalitesi varsa görünür; seçim yalnız sende (public/app.js, kalite) -->
-            <button id="fq-btn" class="ctl fq-btn" popovertarget="fq-pop" title="Video kalitesi (sadece sende)" aria-label="Video kalitesi" aria-pressed="false" hidden><span class="fq-label">Oto</span></button>
-            <!-- Yüklenen videoda altyazı varsa görünür; seçim ve görünüm yalnız sende (public/app.js, Altyazı) -->
-            <button id="sub-btn" class="ctl sub-btn" popovertarget="sub-pop" title="Altyazı (sadece sende)" aria-label="Altyazı" aria-pressed="false" hidden><span class="sub-label">CC</span></button>
             <div class="seek-row">
               <span id="time-cur" class="time">0:00</span>
               <input id="seek" class="range" type="range" min="0" max="0" step="0.1" value="0" aria-label="Konum">
@@ -2001,7 +2001,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=worlds3"></script>
+  <script src="/app.js?v=quality1"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
