@@ -144,7 +144,7 @@ app.get('/radio/stations', async (req, res) => {
 });
 // Sayfanın ekranları kendi adresinde açılır; hepsi aynı sayfadır: / oda listesi, /uyeler, /oda/<id> ve
 // odanın içindeki ekranlar (/oda/<id>/gecmis, /oda/<id>/oyunlar/kelime, /oda/<id>/radyo ...).
-app.get(/^\/(uyeler|oda\/[\w-]+(\/[\w-]*)*)\/?$/, (req, res) => res.sendFile(path.join(__dirname, 'public/index.html')));
+app.get(/^\/(uyeler|oda\/[\w-]+(\/[\w-]*)*)\/?$/, (req, res) => res.sendFile('index.html', { root: path.join(__dirname, 'public') }));
 // Tek oda zamanının adresleri genel odasına gider (kayıtlı linkler bozulmasın).
 app.get(/^\/(gecmis|oyunlar|radyo)(\/[\w-]*)*\/?$/, (req, res) => res.redirect(302, `/oda/genel${req.url}`));
 accounts.setup(app, {

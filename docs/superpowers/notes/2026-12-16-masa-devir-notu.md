@@ -6,7 +6,7 @@ Tasarım: `docs/superpowers/specs/2026-12-15-masa-3d-design.md` · Plan (Aşama 
 ## Durum
 - **Aşama 1 (çekirdek + Serbest masa) bitti.** Sunucu: `games/masa/serbest.js` (saf model), `games/masa.js` (bağlayıcı), server.js kancaları. İstemci: `public/masa/*.mjs`. Oyunlar sekmesinde "Masa".
 - Sonradan eklenenler: kısayollar (`public/masa/kisayollar.mjs` tek tablo, `?` ile liste), çoklu kart çekme, desteye ekleme, çoklu zar; el istakası UX'i (`public/masa/el-secim.mjs`).
-- Testler: `npm test` → 422 testten 420 geçer. Kalan 2 (routes "oda adresleri…", themes "test önyüklemesiyle…") ortamdan: proje yolunda `.t3` gibi noktalı bir klasör varsa `res.sendFile` 404 verir; noktasız bir yolda hepsi geçer. `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
+- Testler: `npm test` → 422 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
 
 ## Bekleyenler
 1. **Aşama 0 ölçümü (kullanıcı):** `test/tools/masa-spike.html` (atılacak deneme sayfası). `python3 -m http.server 4200` → `http://localhost:4200/test/tools/masa-spike.html`; Safari/Chrome/Firefox'ta touchpad ile: boşta kare sayısı (0 olmalı), kaydır/kıstır/⇧+kaydır doğru mu, hızlı harekette kare süresi (≤33 ms), fan/ısınma. Sonuç spec'e "§15 Aşama 0 sonuçları" olarak yazılıp sayfa silinecek.
@@ -15,7 +15,7 @@ Tasarım: `docs/superpowers/specs/2026-12-15-masa-3d-design.md` · Plan (Aşama 
 4. **Aşama 2 planı** (kurallı oyunlar: kart motoru sarmalayıcısı, Pişti/Batak sahneleri, Rengârenk) henüz yazılmadı. Erteleme: masadaki parçaları klavyeyle seçme (Tab/Enter), değişiklik başına yalnız farkı gönderme.
 
 ## Yerelde deneme
-- Sunucu yalnız test önyüklemesiyle: `PORT=4100 node -r ./test/preload.js server.js` (`npm start` canlı veritabanına bağlanır, kullanma). Proje noktalı bir klasördeyse oda adresleri 404 verir; kodu noktasız bir yola kopyalayıp oradan çalıştır.
+- Sunucu yalnız test önyüklemesiyle: `PORT=4100 node -r ./test/preload.js server.js` (`npm start` canlı veritabanına bağlanır, kullanma).
 - Kayıtsız giriş: test sunucusu `test:<ad>` belirteçlerini kabul eder. `http://localhost:4100` açıkken konsolda `localStorage.setItem('token', 'test:Ali')` → `/oda/genel/oyunlar/masa`. `osyalcin` adı yönetici (kilit/temizle düğmeleri). İkinci kişi için gizli pencere.
 - Odaya girmeden araçlar (`python3 -m http.server 4200`, depo kökünden): `test/tools/masa.html` (çizim katmanı), `test/tools/masa-el.html` (gerçek masa arayüzü + sahte soket; el istakası ve kontroller).
 
