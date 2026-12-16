@@ -12,7 +12,7 @@ const ZAR_B = 3.2; // sahne/serbest.mjs YUKSEK.zar = ZAR_B / 2
 const TAHTA_B = 50;
 const KAPASITE = 600; // örnek (instance) üst sınırı; masa sınırı 300
 const KALDIRMA = 1.5;
-const KAYMA_MS = 180, YUVARLANMA_MS = 600, KARISMA_MS = 900;
+const KAYMA_MS = 180, YUVARLANMA_MS = 750, KARISMA_MS = 900, CEVIRME_MS = 420;
 const DOKUNUS_MS = 1600, DOKUNUS_SON_MS = 300; // işlem çerçevesi: bu kadar durur, son kısmında içeri çekilir
 const CERCEVE = 0.75; // oyuncu çerçevesinin kalınlığı (birim, her yanda)
 const FOV = 45;
@@ -110,20 +110,132 @@ function renkOku(metin, yedek) {
   return c;
 }
 
-function kumasDokusu(taban) {
+function gurultu(boy, adet, guc) {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = boy;
+  const g = c.getContext('2d');
+  for (let i = 0; i < adet; i++) {
+    const a = Math.random() * guc;
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(0,0,0,' + a + ')';
+    g.fillRect(Math.random() * boy, Math.random() * boy, 1, 1);
+  }
+  return c;
+}
+
+function yuvarlakYol(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// Masa kumaşı (tek parça, birim başına 10 px): ince doku, ortası aydınlık kenarı koyu, kenarda dikiş, ortada silik amblem.
+function kumasDokusu(taban) {
+  const P = 10, W = MASA.x * 2 * P, H = MASA.z * 2 * P;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.fillStyle = '#' + taban.getHexString();
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5000; i++) {
-    const a = Math.random() * 0.1;
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(0,0,0,' + a + ')';
-    g.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = g.createPattern(gurultu(256, 9000, 0.09), 'repeat');
+  g.fillRect(0, 0, W, H);
+  const isik = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.62);
+  isik.addColorStop(0, 'rgba(255,240,200,0.13)');
+  isik.addColorStop(0.55, 'rgba(255,240,200,0.03)');
+  isik.addColorStop(1, 'rgba(0,0,0,0.42)');
+  g.fillStyle = isik;
+  g.fillRect(0, 0, W, H);
+  // Dikiş
+  g.save();
+  g.setLineDash([2.2 * P, 1.4 * P]);
+  g.lineWidth = 0.35 * P;
+  g.strokeStyle = 'rgba(255,244,214,0.2)';
+  yuvarlakYol(g, 4 * P, 4 * P, W - 8 * P, H - 8 * P, 6 * P);
+  g.stroke();
+  g.restore();
+  // Amblem: iki halka ve sekiz kollu yıldız
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.strokeStyle = 'rgba(255,244,214,0.075)';
+  g.lineWidth = 0.3 * P;
+  for (const r of [21, 19.4]) { g.beginPath(); g.arc(0, 0, r * P, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = 'rgba(255,244,214,0.05)';
+  g.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const r = (i % 2 ? 4.5 : i % 4 ? 12 : 17) * P, a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
   }
+  g.closePath();
+  g.fill();
+  g.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Ahşap kenar dokusu: damarlar x yönünde; ExtrudeGeometry uv'leri dünya birimindedir (repeat ile ölçeklenir).
+function ahsapDokusu() {
+  const W = 1024, H = 256;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const zemin = g.createLinearGradient(0, 0, 0, H);
+  zemin.addColorStop(0, '#5a3720'); zemin.addColorStop(0.5, '#6a4227'); zemin.addColorStop(1, '#55331d');
+  g.fillStyle = zemin;
+  g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) {
+    const y0 = Math.random() * H, gen = 2 + Math.random() * 6, faz = Math.random() * 6;
+    g.strokeStyle = Math.random() < 0.6 ? `rgba(30,15,6,${0.12 + Math.random() * 0.2})` : `rgba(255,210,160,${0.05 + Math.random() * 0.08})`;
+    g.lineWidth = 0.6 + Math.random() * 1.8;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 16) g.lineTo(x, y0 + Math.sin(x / 90 + faz) * gen + Math.sin(x / 23 + faz * 2) * gen * 0.3);
+    g.stroke();
+  }
+  g.fillStyle = g.createPattern(gurultu(128, 2500, 0.08), 'repeat');
+  g.fillRect(0, 0, W, H);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(24, 14);
+  t.repeat.set(1 / 60, 1 / 14);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Arka plan: masanın üstündeki lambadan gelen sıcak, yumuşak ışık halesi.
+function arkaPlanDokusu(koyu) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const orta = koyu.clone().lerp(new THREE.Color(0x6b4a2a), 0.35).multiplyScalar(1.5);
+  const kenar = koyu.clone().multiplyScalar(0.4);
+  const gr = g.createRadialGradient(256, 200, 10, 256, 256, 380);
+  gr.addColorStop(0, '#' + orta.getHexString());
+  gr.addColorStop(1, '#' + kenar.getHexString());
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Pulun üst yüzü: kenarda kısa beyaz çentikler ve ince iç halka (fiş görünümü); saydam, pulun renginin üstüne biner.
+function pulUstDokusu() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.translate(64, 64);
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  for (let i = 0; i < 6; i++) {
+    g.save();
+    g.rotate((i / 6) * Math.PI * 2);
+    g.fillRect(-9, -63, 18, 14);
+    g.restore();
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.55)';
+  g.lineWidth = 3;
+  g.setLineDash([6, 5]);
+  g.beginPath(); g.arc(0, 0, 38, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -194,9 +306,8 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   const lum = 0.2126 * taban.r + 0.7152 * taban.g + 0.0722 * taban.b;
   const koyu = lum > 0.08 ? taban.clone().multiplyScalar(0.08 / lum) : taban.clone();
   const kumas = koyu.clone().lerp(new THREE.Color(0x0f4d4a), 0.7).multiplyScalar(0.85);
-  scene.background = koyu.clone().multiplyScalar(0.55);
-  scene.add(new THREE.AmbientLight(0xffffff, 1.6));
-  const gunes = new THREE.DirectionalLight(0xffffff, 1.4);
+  scene.add(new THREE.AmbientLight(0xfff4e2, 1.55));
+  const gunes = new THREE.DirectionalLight(0xfff0dc, 1.5);
   gunes.position.set(-30, 80, 40);
   scene.add(gunes);
 
@@ -247,6 +358,28 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   pullar.frustumCulled = false;
   pullar.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(KAPASITE * 3), 3);
   scene.add(pullar);
+  const pulUstDoku = tut(pulUstDokusu());
+  const pulUstleri = new THREE.InstancedMesh(tut(new THREE.CircleGeometry(PUL_R, 28).rotateX(-Math.PI / 2)),
+    tut(new THREE.MeshLambertMaterial({ map: pulUstDoku, transparent: true, depthWrite: false })), KAPASITE);
+  pulUstleri.frustumCulled = false;
+  scene.add(pulUstleri);
+
+  // Halka dalgası (zar durunca, karışma bitince, kart açılınca): eklemeli karışım; renk sönerek kaybolur.
+  const dalgaMat = tut(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const dalgaMesh = new THREE.InstancedMesh(tut(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2)), dalgaMat, 64);
+  dalgaMesh.frustumCulled = false;
+  dalgaMesh.renderOrder = 4;
+  dalgaMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(64 * 3), 3);
+  dalgaMesh.count = 0;
+  scene.add(dalgaMesh);
+  const dalgalar = []; // { x, y, z, r0, r1, t0, sure, renk }
+  const DALGA_RENK = new THREE.Color(0xffe2a8);
+  function dalga(o, r0, r1, y = 0.05) {
+    if (dalgalar.length >= 64) dalgalar.shift();
+    const g = gecici.get(o.id) || null;
+    const renk = (kalici.get(o.id) || (g && g.renk) || DALGA_RENK).clone();
+    dalgalar.push({ x: o.k[0], y, z: o.k[2], r0, r1, t0: performance.now(), sure: 650, renk });
+  }
 
   const zarDoku = tut(new THREE.CanvasTexture(zarAtlasi(renkler)));
   zarDoku.colorSpace = THREE.SRGBColorSpace;
@@ -299,13 +432,29 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
 
   // Masa: kumaş + çerçeve
   const kumasDoku = tut(kumasDokusu(kumas));
+  kumasDoku.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const masaMesh = new THREE.Mesh(tut(new THREE.PlaneGeometry(MASA.x * 2, MASA.z * 2).rotateX(-Math.PI / 2)),
     tut(new THREE.MeshBasicMaterial({ map: kumasDoku, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
   scene.add(masaMesh);
-  const cerceve = new THREE.Mesh(tut(new THREE.PlaneGeometry(MASA.x * 2 + 16, MASA.z * 2 + 16).rotateX(-Math.PI / 2)),
-    tut(new THREE.MeshBasicMaterial({ color: kumas.clone().multiplyScalar(0.45) })));
-  cerceve.position.y = -0.2;
+  // Ahşap kenar: kumaşın kenarını hafifçe örten, yuvarlatılmış, kabarık çerçeve.
+  const ahsapDoku = tut(ahsapDokusu());
+  const kenarSekli = new THREE.Shape();
+  const yol = (s, w, h, r) => {
+    s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r);
+    s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h);
+    s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h);
+  };
+  yol(kenarSekli, MASA.x + 7, MASA.z + 7, 9);
+  const delik = new THREE.Path();
+  yol(delik, MASA.x - 0.4, MASA.z - 0.4, 3);
+  kenarSekli.holes.push(delik);
+  const kenarGeo = tut(new THREE.ExtrudeGeometry(kenarSekli, { depth: 1.2, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.7, bevelSegments: 3, curveSegments: 10 }));
+  kenarGeo.rotateX(-Math.PI / 2);
+  const cerceve = new THREE.Mesh(kenarGeo, tut(new THREE.MeshLambertMaterial({ map: ahsapDoku })));
+  cerceve.position.y = -0.9;
   scene.add(cerceve);
+  const arkaDoku = tut(arkaPlanDokusu(koyu));
+  scene.background = arkaDoku;
 
   // ---- Kamera ----
   let kamera = null;
@@ -417,7 +566,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     const o = {
       id: b.id, tur: b.tur, b,
       k: [...b.konum], aci: b.aci || 0,
-      an: null, kal: 0, kalHedef: 0, zar: null, kar: null,
+      an: null, kal: 0, kalHedef: 0, zar: null, kar: null, cev: null, yay: 0,
       q: b.tur === 'zar' ? yuzQuaternion(b.deger, b.aci) : null,
       mesh: null,
     };
@@ -446,6 +595,10 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       }
     }
     if (b.tur === 'deste' && (b.karisma || 0) > (eski.karisma || 0)) o.kar = { t0: simdi, sure: KARISMA_MS };
+    if ((b.tur === 'kart' || b.tur === 'deste') && !!b.acik !== !!eski.acik) {
+      // Çevirme: önce eski yüz incelir, ortada yeni yüz görünür.
+      o.cev = { t0: simdi, sure: CEVIRME_MS, kod: eski.acik ? (eski.tur === 'deste' ? eski.ust : eski.kod) || null : null, arka: eski.arka };
+    }
     if (b.tur === 'tahta' && b.resim !== eski.resim) { tahtaSil(o); tahtaKur(o); }
   }
 
@@ -459,13 +612,22 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         const e = ease(p);
         for (let i = 0; i < 3; i++) o.k[i] = lerp(o.an.k0[i], o.an.k1[i], e);
         o.aci = lerp(o.an.a0, o.an.a1, e);
-        if (p >= 1) { o.k = [...o.an.k1]; o.aci = o.an.a1; o.an = null; } else canli = true;
+        // Uzun kaymalarda parça hafif bir yay çizer (sürüklemenin küçük adımlarında yay yok).
+        const mesafe = Math.hypot(o.an.k1[0] - o.an.k0[0], o.an.k1[2] - o.an.k0[2]);
+        o.yay = mesafe > 4 ? Math.sin(p * Math.PI) * Math.min(3, mesafe * 0.05) : 0;
+        if (p >= 1) { o.k = [...o.an.k1]; o.aci = o.an.a1; o.an = null; o.yay = 0; } else canli = true;
       }
       if (o.zar) {
-        if ((simdi - o.zar.t0) / o.zar.sure >= 1) o.zar = null; else canli = true;
+        if ((simdi - o.zar.t0) / o.zar.sure >= 1) { o.zar = null; dalga(o, ZAR_B * 0.7, ZAR_B * 2.2); } else canli = true;
       }
       if (o.kar) {
-        if ((simdi - o.kar.t0) / o.kar.sure >= 1) o.kar = null; else canli = true;
+        if ((simdi - o.kar.t0) / o.kar.sure >= 1) { o.kar = null; dalga(o, KART_W * 0.6, KART_W * 1.5, o.k[1] + 0.05); } else canli = true;
+      }
+      if (o.cev) {
+        if ((simdi - o.cev.t0) / o.cev.sure >= 1) {
+          o.cev = null;
+          if (o.b.acik) dalga(o, KART_W * 0.55, KART_W * 1.2, o.k[1] + 0.05);
+        } else canli = true;
       }
       if (o.kal !== o.kalHedef) {
         o.kal += (o.kalHedef - o.kal) * kal;
@@ -474,6 +636,8 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     }
     // Süresi dolan işlem çerçeveleri (parçası hiç gelmemiş ya da silinmiş olanlar da) düşer.
     for (const [id, g] of gecici) { if (simdi - g.t0 >= DOKUNUS_MS) gecici.delete(id); else canli = true; }
+    while (dalgalar.length && simdi - dalgalar[0].t0 >= dalgalar[0].sure) dalgalar.shift();
+    if (dalgalar.length) canli = true;
     // kamera: üstel yumuşatma; süre ~ 4 zaman sabiti
     const tau = kamSure / 4000;
     const a = kamIlk ? 1 : 1 - Math.exp(-dt / tau);
@@ -496,7 +660,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   const renkTmp = new THREE.Color();
   const golgeVar = () => KALITELER[kaliteAd].golge;
 
-  function konumY(o) { return o.k[1] + o.kal; }
+  function konumY(o) { return o.k[1] + o.kal + o.yay; }
   function golgeYaz(o, n, en, boy, y) {
     qy.setFromAxisAngle(yUstu, o.aci * DEG);
     pv.set(o.k[0] + 0.6 + y * 0.55, 0.02, o.k[2] - 0.4 - y * 0.35);
@@ -597,22 +761,30 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       if (o.tur === 'deste' && o.kar) { karismaYaz(o, simdi); continue; }
       if (o.tur === 'kart' || o.tur === 'deste') {
         if (nk >= KAPASITE) continue;
-        qy.setFromAxisAngle(yUstu, o.aci * DEG);
-        pv.set(o.k[0], y, o.k[2]);
-        m4.compose(pv, qy, sv);
-        kartlar.setMatrixAt(nk, m4);
-        let kod = null;
+        let kod = null, arka = b.arka, en = 1, kalk = 0;
         if (o.tur === 'deste') kod = b.acik ? (b.ust || null) : null;
         else kod = b.acik ? b.kod : null;
-        uvKoy(nk, kod, kod ? null : b.arka);
+        if (o.cev) {
+          // Kart uzun ekseni çevresinde döner gibi incelir; ilk yarıda eski yüz, sonra yeni yüz.
+          const p = Math.min(1, (simdi - o.cev.t0) / o.cev.sure);
+          en = Math.max(0.04, Math.abs(Math.cos(p * Math.PI)));
+          kalk = Math.sin(p * Math.PI) * 2.2;
+          if (p < 0.5) { kod = o.cev.kod; arka = o.cev.arka; }
+        }
+        qy.setFromAxisAngle(yUstu, o.aci * DEG);
+        pv.set(o.k[0], y + kalk, o.k[2]);
+        sv.set(en, 1, 1);
+        m4.compose(pv, qy, sv);
+        kartlar.setMatrixAt(nk, m4);
+        uvKoy(nk, kod, kod ? null : arka);
         nk++;
         if (o.tur === 'deste' && nd < KAPASITE) {
-          sv.set(KART_W, Math.max(0.05, y - o.kal), KART_H);
-          pv.set(o.k[0], y - 0.01, o.k[2]);
+          sv.set(KART_W * en, Math.max(0.05, y - o.kal - o.yay), KART_H);
+          pv.set(o.k[0], y + kalk - 0.01, o.k[2]);
           m4.compose(pv, qy, sv);
           desteGovde.setMatrixAt(nd++, m4);
-          sv.set(1, 1, 1);
         }
+        sv.set(1, 1, 1);
         if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, KART_W, KART_H, y);
       } else if (o.tur === 'pul') {
         if (np >= KAPASITE) continue;
@@ -622,6 +794,9 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         pullar.setMatrixAt(np, m4);
         renkTmp.setHex(PUL_RENK[(b.renk | 0) & 7] ?? 0xffffff);
         pullar.setColorAt(np, renkTmp);
+        pv.y = y + PUL_Y / 2 + 0.015;
+        m4.compose(pv, qy, sv);
+        pulUstleri.setMatrixAt(np, m4);
         np++;
         if (golgeVar() && ng < KAPASITE) golgeYaz(o, ng++, PUL_R * 1.8, PUL_R * 1.8, y);
       } else if (o.tur === 'zar') {
@@ -632,7 +807,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
           const p = Math.min(1, (simdi - o.zar.t0) / o.zar.sure);
           qs.setFromAxisAngle(o.zar.eksen, (1 - ease(p)) * o.zar.tur * Math.PI * 2);
           qa.premultiply(qs);
-          yy += Math.sin(p * Math.PI) * 5 * (1 - p * 0.4);
+          yy += Math.abs(Math.sin(p * Math.PI * 2.5)) * 6 * Math.pow(1 - p, 1.4); // azalan sekmeler
         }
         pv.set(o.k[0], yy, o.k[2]);
         m4.compose(pv, qa, sv);
@@ -652,6 +827,20 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     goster(kartlar, nk); uvOz.needsUpdate = true;
     goster(desteGovde, nd);
     goster(pullar, np); if (pullar.instanceColor) pullar.instanceColor.needsUpdate = true;
+    goster(pulUstleri, np);
+    let ndl = 0;
+    for (const d of dalgalar) {
+      const p = Math.min(1, (simdi - d.t0) / d.sure);
+      const r = lerp(d.r0, d.r1, ease(p));
+      pv.set(d.x, d.y, d.z);
+      sv.set(r, 1, r);
+      m4.compose(pv, qa.identity(), sv);
+      dalgaMesh.setMatrixAt(ndl, m4);
+      renkTmp.copy(d.renk).multiplyScalar(0.9 * Math.pow(1 - p, 1.5));
+      dalgaMesh.setColorAt(ndl++, renkTmp);
+    }
+    sv.set(1, 1, 1);
+    goster(dalgaMesh, ndl); dalgaMesh.instanceColor.needsUpdate = true;
     goster(zarlar, nz);
     goster(golgeler, golgeVar() ? ng : 0);
     goster(cerceveKare, nck); if (cerceveKare.instanceColor) cerceveKare.instanceColor.needsUpdate = true;
@@ -761,6 +950,9 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     for (const o of nesneler.values()) tahtaSil(o);
     nesneler.clear();
     atlasDoku.needsUpdate = true; zarDoku.needsUpdate = true; kumasDoku.needsUpdate = true;
+    ahsapDoku.needsUpdate = true; arkaDoku.needsUpdate = true; pulUstDoku.needsUpdate = true;
+    if (setDoku) setDoku.needsUpdate = true;
+    dalgalar.length = 0;
     for (const d of dokular.values()) if (d.doku) d.doku.needsUpdate = true;
     const son = sonMasa;
     sonMasa = [];
@@ -936,7 +1128,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       etiketler.clear();
       for (const d of dokular.values()) if (d.doku) d.doku.dispose();
       for (const k of kaynaklar) if (k && k.dispose) k.dispose();
-      for (const m of [kartlar, desteGovde, pullar, zarlar, golgeler, cerceveKare, cerceveDaire]) m.dispose();
+      for (const m of [kartlar, desteGovde, pullar, pulUstleri, zarlar, golgeler, cerceveKare, cerceveDaire, dalgaMesh]) m.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },
