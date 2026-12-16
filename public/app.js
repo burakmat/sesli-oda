@@ -1651,7 +1651,7 @@ function renderTopbarNow() {
   btn.classList.toggle('is-playing', Boolean(media?.playing));
   if (title && btn.dataset.title !== title) {
     btn.dataset.title = title;
-    btn.innerHTML = `<span class="now-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="topbar-now-title"></span>${icon('up')}`;
+    btn.innerHTML = `<span class="cat-art cat-music now-dj" aria-hidden="true"></span><span class="now-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="topbar-now-title"></span>${icon('up')}`;
     btn.querySelector('.topbar-now-title').textContent = title;
     btn.setAttribute('aria-label', `Çalan şarkı: ${title}`);
   }
@@ -6135,6 +6135,7 @@ function onPlayerState(state) {
 // referer göndermeyen aynı kaynaklı bir çerçevede oynar; YouTube oynatıcısıyla aynı arayüzü sunar.
 
 let xVideo = null;
+let xQualityUrl = null; // X için kullanıcının bu videoda seçtiği akış
 let xItem = null; // çerçevede yüklü X öğesi (kalite değişince kaynağı yeniden seçmek için)
 
 const xReady = new Promise((resolve) => {
@@ -6211,6 +6212,9 @@ function xSource(item) {
   const mode = $('audio-only').checked ? '144' : $('quality').value;
   let max = X_MAX_BITRATE[mode] ?? X_MAX_BITRATE.auto;
   let list = item.sources;
+  if (item.videoId.startsWith('x:') && !$('audio-only').checked && list.some(s => s.url === xQualityUrl)) {
+    return new URL(xQualityUrl, location.href).href;
+  }
   if (item.videoId?.startsWith('f:')) {
     const ok = list.filter(canDecode);
     if (ok.length) list = ok;
@@ -6393,7 +6397,6 @@ function applyQuality() {
 function applyAudioOnly() {
   const on = $('audio-only').checked;
   $('player-wrap').classList.toggle('audio-only', on);
-  $('quality-field').hidden = on;
   applyQuality();
 }
 
@@ -6404,11 +6407,13 @@ try {
   $('audio-only').checked = localStorage.getItem('audio-only') === '1';
 } catch {}
 applyAudioOnly();
+$('quality-field').hidden = $('audio-only').checked;
 $('audio-only').onchange = () => {
   try {
     localStorage.setItem('audio-only', $('audio-only').checked ? '1' : '');
   } catch {}
   applyAudioOnly();
+  renderQualityMenu();
 };
 $('quality').onchange = () => {
   fileAutoCap = Infinity; // elle seçilince donma yüzünden düşürülen sınır sıfırlanır
@@ -6416,6 +6421,7 @@ $('quality').onchange = () => {
     localStorage.setItem('quality', $('quality').value);
   } catch {}
   applyQuality();
+  renderQualityMenu();
 };
 
 // ---------- Altyazı (yüklenen videolar) ----------
@@ -6628,58 +6634,95 @@ new ResizeObserver(applySubStyle).observe($('player-wrap'));
 applySubStyle();
 setInterval(tickSubs, 100);
 
-// ---------- Yüklenen video kalitesi (kişiye özel) ----------
-// Oynatıcıdaki kalite düğmesi: Otomatik (ölçülen hıza göre) ya da videonun kopyalarından biri. Seçim yalnız bu
-// cihazda ve sonraki videolarda da geçerli (yükseklik olarak: "1080" seçen 1080'i geçmeyen en iyiyi alır).
+// ---------- Oynatıcının kalite menüsü ----------
+// Dosyada gerçek kopya, X'te sunulan akış, YouTube'da ayarlardaki görüntü boyutu tercihi.
 const heightLabel = (h) => `${h}p`;
-function fileQualityOptions() {
-  const cur = media?.current;
-  if (!cur?.videoId?.startsWith('f:')) return [];
-  return cur.sources.filter(canDecode);
-}
 let fqKey = '';
-function tickFileQuality() {
-  const sources = fileQualityOptions();
-  const main = sources.find((s) => s.main);
-  const heights = [...new Set(sources.filter((s) => !s.main).map((s) => s.height).filter(Boolean))].sort((a, b) => b - a);
+function renderQualityMenu() {
+  const cur = media?.current;
   const btn = $('fq-btn');
-  btn.hidden = sources.length < 2;
+  const file = cur?.videoId?.startsWith('f:');
+  const tweet = cur?.videoId?.startsWith('x:');
+  const audio = $('audio-only').checked;
+  const hidePreference = Boolean(audio || file || tweet);
+  if ($('quality-field').hidden !== hidePreference) $('quality-field').hidden = hidePreference;
+  if (btn.hidden !== (!cur || audio)) btn.hidden = !cur || audio;
+  if (btn.hidden) {
+    if ($('fq-pop').matches(':popover-open')) $('fq-pop').hidePopover();
+    return;
+  }
+  const sources = file ? cur.sources.filter(canDecode) : cur.sources || [];
   const playing = currentFileSource();
-  const nowLabel = playing ? (playing.main ? 'Orijinal' : heightLabel(playing.height)) : '';
-  btn.querySelector('.fq-label').textContent =
-    fileQuality === 'auto' ? (nowLabel ? `Oto ${nowLabel}` : 'Oto') : fileQuality === 'orig' ? 'Orijinal' : heightLabel(fileQuality);
-  btn.setAttribute('aria-pressed', String(fileQuality !== 'auto'));
-  const key = sources.map((s) => s.url).join(',') + '|' + fileQuality + '|' + nowLabel;
+  const selected = file ? fileQuality : tweet ? String(sources.findIndex(s => s.url === xQualityUrl)) : $('quality').value;
+  const key = [cur.videoId, selected, playing?.url, ...sources.map(s => s.url)].join('|');
   if (key === fqKey) return;
   fqKey = key;
   const list = $('fq-list');
+  const note = $('fq-note');
   list.replaceChildren();
+  list.classList.toggle('fq-targets', !file && !tweet);
   const add = (value, text) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'list-row fq-option';
     b.dataset.value = value;
     b.textContent = text;
-    b.setAttribute('aria-pressed', String(fileQuality === value));
+    b.setAttribute('aria-pressed', String(selected === value));
     list.append(b);
   };
-  add('auto', nowLabel ? `Otomatik (şu an ${nowLabel})` : 'Otomatik');
-  if (main) add('orig', main.height ? `Orijinal (${heightLabel(main.height)})` : 'Orijinal');
-  for (const h of heights) add(String(h), heightLabel(h));
+  let label = 'Kalite';
+  if (file) {
+    const main = sources.find(s => s.main);
+    const heights = [...new Set(sources.filter(s => !s.main && s.height).map(s => s.height))].sort((a, b) => b - a);
+    if (playing) label = playing.height ? heightLabel(playing.height) : 'Orijinal';
+    add('auto', playing ? `Otomatik (şu an ${label})` : 'Otomatik');
+    if (main) add('orig', main.height ? `Orijinal (${heightLabel(main.height)})` : 'Orijinal');
+    for (const h of heights) add(String(h), heightLabel(h));
+    note.textContent = 'Yalnız sende geçerli. Otomatik, internet hızına göre seçer; donarsa düşürür, düzelince geri yükseltir.';
+  } else if (tweet) {
+    add('-1', 'Varsayılan');
+    for (let i = sources.length - 1; i >= 0; i--) {
+      const rate = sources[i].bitrate;
+      add(String(i), rate ? `${Math.round(rate / 1000)} kbps` : 'Orijinal');
+    }
+    note.textContent = 'X videolarında mevcut akışlar veri hızına göre listelenir. Seçim yalnız sende geçerli.';
+  } else {
+    for (const option of $('quality').options) add(option.value, option.value === '144' ? '144p' : option.textContent);
+    if (selected !== 'auto') label = heightLabel(selected);
+    note.textContent = 'Bu hedef yalnız senin ekranını etkiler. Gerçek çözünürlüğü YouTube belirler.';
+  }
+  if ((file || tweet) && sources.length === 1) {
+    note.textContent = 'Bu video için şu anda tek kalite mevcut.';
+  }
+  btn.querySelector('.fq-label').textContent = label;
+  btn.setAttribute('aria-pressed', String(selected !== 'auto' && selected !== '-1'));
 }
 $('fq-list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-value]');
-  if (!b) return;
-  fileQuality = b.dataset.value;
-  try {
-    localStorage.setItem('file-quality', fileQuality);
-  } catch {}
-  fileAutoCap = Infinity;
-  xPlayer.applySource();
-  tickFileQuality();
+  const cur = media?.current;
+  if (!b || !cur) return;
+  const value = b.dataset.value;
+  if (cur.videoId.startsWith('f:')) {
+    fileQuality = value;
+    try {
+      localStorage.setItem('file-quality', fileQuality);
+    } catch {}
+    fileAutoCap = Infinity;
+    xPlayer.applySource();
+  } else if (cur.videoId.startsWith('x:')) {
+    xQualityUrl = cur.sources[Number(value)]?.url || null;
+    xPlayer.applySource();
+  } else {
+    $('quality').value = value;
+    $('quality').dispatchEvent(new Event('change'));
+  }
+  renderQualityMenu();
   $('fq-pop').hidePopover();
 });
-setInterval(tickFileQuality, 500);
+// Dosyalarda otomatik kalite seçimi oynatma sırasında değişebilir.
+setInterval(() => {
+  if (media?.current?.videoId?.startsWith('f:')) renderQualityMenu();
+}, 500);
 
 // ---------- Donma takibi ----------
 // Video 1 sn'den uzun yüklenirse diğerlerine "⏳" gösterilir. Sık donuyorsa kaliteyi düşürmeyi öneririz.
@@ -6737,6 +6780,8 @@ function applyMedia() {
   if (isX(media.current?.videoId) && !xVideo) return void xReady.then(applyMedia);
   const cur = media.current;
 
+  if (cur?.videoId !== loadedId) xQualityUrl = null;
+  renderQualityMenu();
   $('player-empty').hidden = Boolean(cur);
   $('now-title').textContent = cur ? cur.title : 'Şu an bir şey çalmıyor';
   $('now-title').classList.toggle('muted', !cur);
@@ -7055,6 +7100,52 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat && Date.now() - lastNudge < NUDGE_REPEAT) return;
   nudge(e.key === 'ArrowLeft' ? -1 : 1);
 });
+
+// Kar topu yerel bir oyuncak. Video konumu ve odanın paylaşılan durumu değişmez.
+$('snowball').onclick = () => {
+  const ball = $('snowball');
+  const rink = ball.parentElement;
+  const cat = rink.querySelector('.snow-kitten');
+  // Yeni bir tıklama, koşuyu o anki konumdan tersine çevirir.
+  const from = ball.offsetLeft;
+  const start = getComputedStyle(cat).left;
+  for (const el of [ball, cat]) for (const a of el.getAnimations()) a.cancel();
+  const right = rink.classList.toggle('is-left');
+  rink.classList.remove('chasing');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const end = ball.offsetLeft;
+  const finish = getComputedStyle(cat).left;
+  const edge = ball.offsetWidth / 2;
+  const wall = right ? rink.clientWidth - edge : edge;
+  const radius = edge - 5;
+  const direction = right ? 1 : -1;
+  // İlk sekmede kenara çarpıp patilere döner. Dönüş açısı yuvarlandığı mesafeye bağlı.
+  const frames = [];
+  const bounce = (x, y, height, begin, duration) => {
+    for (let i = frames.length ? 1 : 0; i <= 12; i++) {
+      const t = i / 12;
+      const left = x + (y - x) * t;
+      const up = 4 * height * t * (1 - t);
+      frames.push({ offset: begin + duration * t, left: left + 'px',
+        transform: `translateY(${-up}px) rotate(${(left - from) / radius}rad)` });
+    }
+  };
+  const landing = wall + (end - wall) * .68;
+  bounce(from, wall, rink.clientHeight * .31, 0, .45);
+  bounce(wall, landing, rink.clientHeight * .065, .45, .32);
+  bounce(landing, end, 4, .77, .23);
+  rink.classList.add('chasing');
+  ball.animate(frames, 1050);
+  const run = cat.animate([
+    { left: start, scale: direction + ' 1', offset: 0 },
+    { left: start, scale: direction + ' 1', offset: .12, easing: 'cubic-bezier(.36,0,.62,1)' },
+    { left: finish, scale: direction + ' 1', offset: .75 },
+    { left: finish, scale: -direction + ' 1', offset: .82 },
+    { left: finish, scale: -direction + ' 1' },
+  ], 1050);
+  run.onfinish = () => rink.classList.remove('chasing');
+};
 
 $('seek').oninput = () => {
   seeking = true;
@@ -8683,7 +8774,8 @@ function gameIcon(key, cls) {
     cover.decoding = 'async';
     cover.draggable = false;
     cover.onerror = () => cover.remove();
-    cover.src = `/art/covers/${key}.svg`;
+    cover.onload = () => el.classList.add('cover-ready');
+    cover.src = `/art/covers/${key}.svg?v=scene1`;
     el.classList.add('illustrated');
     el.append(cover);
   }

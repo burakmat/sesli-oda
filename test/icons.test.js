@@ -187,3 +187,32 @@ test('görünür her oyunun 2:1 kapağı var ve tek başına yüklenebiliyor', (
     }
   }
 });
+
+test('her odanın oyun kartı ve oyun lobisi için kendi kapak manzarası var', () => {
+  const themes = JSON.parse(read('theme.js').match(/const LIST = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  const css = read('css/games-radio.css');
+  const scenes = new Set();
+  for (const id of themes) {
+    const rule = css.split(`[data-theme=${id}] .room {`)[1]?.split('}')[0];
+    const file = rule?.match(/--game-scene:\s*url\('\/(art\/covers\/scenes\/[\w-]+\.svg)'\)/)?.[1];
+    assert.ok(file, id);
+    const svg = read(file);
+    assert.match(svg, /viewBox="0 0 480 240"/, id);
+    assert.doesNotMatch(svg, /<script|<foreignObject|<image|href="(?!#)|url\((?!#)/i, id);
+    scenes.add(svg);
+  }
+  assert.equal(scenes.size, themes.length);
+});
+
+test('maskotun iki göz kapağı aynı hareket dizisini kullanır', () => {
+  for (const name of ['night', 'day', 'pixel', 'winter', 'neon', 'cat-games', 'cat-radio', 'cat-music']) {
+    const svg = read(`art/listening/${name}.svg`);
+    // Uyuyan kedide kırpma maskesi, uyanık kedide maskenin altındaki iki kapak hareket eder.
+    const lids = [...svg.matchAll(/<clipPath id="lid(\d+)">([\s\S]*?)<\/clipPath>\s*<g clip-path="url\(#lid\1\)"[^>]*>([\s\S]*?)<\/g>/g)];
+    assert.equal(lids.length, 2, name);
+    assert.notEqual(lids[0][1], lids[1][1], name);
+    const movements = lids.map(([, , mask, group]) => (mask + group).match(/<animate attributeName="d"[^>]+\/>/g));
+    assert.ok(movements[0]?.length, name);
+    assert.deepEqual(movements[0], movements[1], name);
+  }
+});

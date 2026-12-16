@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=poster2"></script>
-  <link rel="icon" href="/favicon.svg?v=cat1" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat1">
+  <script src="/i18n.js?v=quality1"></script>
+  <link rel="icon" href="/favicon.svg?v=cat2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat2">
   <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
-  <link rel="manifest" href="/manifest.webmanifest?v=cat1">
+  <link rel="manifest" href="/manifest.webmanifest?v=cat2">
   <meta name="apple-mobile-web-app-title" content="agalar">
   <meta name="theme-color" content="#0E0F13">
   <!-- Tema: varsayılan tema baştan bağlıdır (ilk boyama temalı); Theme.apply (theme.js) bu bağlantıyı değiştirir. -->
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/shell.css?v=184">
-  <link rel="stylesheet" href="/css/poster.css?v=6">
-  <link rel="stylesheet" href="/css/listening-room.css?v=6">
-  <link rel="stylesheet" href="/css/games.css?v=yorunge1">
-  <link rel="stylesheet" href="/css/games-radio.css?v=5">
+  <link rel="stylesheet" href="/css/shell.css?v=186">
+  <link rel="stylesheet" href="/css/poster.css?v=8">
+  <link rel="stylesheet" href="/css/listening-room.css?v=8">
+  <link rel="stylesheet" href="/css/games.css?v=worlds2">
+  <link rel="stylesheet" href="/css/games-radio.css?v=6">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/vendor/fonts/geist/Geist-wght.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -144,7 +144,7 @@
   <main id="join-screen" class="join gig-poster" hidden>
     <header class="join-mast">
       <div class="topbar-brand">
-        <img class="brand-mark" src="/agalar.svg?v=cat1" alt="">
+        <img class="brand-mark" src="/agalar.svg?v=cat2" alt="">
         <span class="agalar-word" translate="no">agalar.app</span>
       </div>
       <p class="join-status"><span class="status-dot" aria-hidden="true"></span><span id="room-status"></span></p>
@@ -211,7 +211,7 @@
   <div id="lobby-screen" class="lobby-screen gig-poster" hidden>
     <header class="topbar roomlist-topbar">
       <div class="topbar-inner">
-        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg?v=cat1" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
+        <span class="topbar-brand"><img class="brand-mark" src="/agalar.svg?v=cat2" alt=""><span class="brand-name agalar-word" translate="no">agalar.app</span></span>
         <nav id="lobby-nav" class="top-tabs" role="tablist" aria-label="Sayfalar">
           <button id="lobby-nav-rooms" class="top-tab active" role="tab" aria-selected="true"><svg class="ic"><use href="#i-home"></use></svg>Odalar</button>
           <button id="lobby-nav-members" class="top-tab" role="tab" aria-selected="false" hidden><svg class="ic"><use href="#i-users"></use></svg>Üyeler</button>
@@ -254,6 +254,21 @@
           <button type="button" id="my-request-dismiss" class="btn btn-ghost btn-icon btn-sm" aria-label="Kapat" hidden><svg class="ic"><use href="#i-x"></use></svg></button>
         </div>
 
+        <div id="room-tools" class="room-tools" hidden>
+          <div id="room-filters" class="room-filters" role="group" aria-label="Oda filtreleri">
+            <button type="button" data-filter="all" aria-pressed="true">Tümü</button>
+            <button type="button" data-filter="live" aria-pressed="false"><svg class="ic"><use href="#i-users"></use></svg>Aktif</button>
+            <button type="button" data-filter="open" aria-pressed="false"><svg class="ic"><use href="#i-unlock"></use></svg>Şifresiz</button>
+          </div>
+          <label class="room-search">
+            <svg class="ic"><use href="#i-search"></use></svg>
+            <input id="room-search" type="search" placeholder="Oda veya oda sahibi ara" aria-label="Oda veya oda sahibi ara" autocomplete="off">
+          </label>
+        </div>
+        <div id="room-no-match" class="room-no-match" role="status" hidden>
+          <span>Eşleşen oda yok.</span>
+          <button type="button" id="room-clear" class="btn btn-ghost btn-sm">Filtreleri temizle</button>
+        </div>
         <ul id="room-list" class="room-grid" aria-label="Odalar"></ul>
 
         <!-- İlk liste alınamadı (liste varken hata olursa liste kalır) -->
@@ -295,7 +310,6 @@
           <p id="members-empty" class="muted empty" hidden></p>
         </div>
       </section>
-      <div class="lobby-cat"><span class="cat-art cat-radio" aria-hidden="true"></span></div>
     </main>
 
     <!-- Hesap penceresi: profil resmi, şifre değiştirme, çıkış -->
@@ -550,7 +564,7 @@
     <div id="fq-pop" class="pop fq-pop" popover>
       <h2 class="pop-title">Video kalitesi</h2>
       <div id="fq-list" class="fq-list"></div>
-      <p class="muted small">Yalnız sende geçerli. Otomatik, internet hızına göre seçer; donarsa düşürür, düzelince geri yükseltir.</p>
+      <p class="muted small" id="fq-note"></p>
     </div>
     <div id="sub-pop" class="pop sub-pop" popover>
       <h2 class="pop-title">Altyazı</h2>
@@ -670,6 +684,10 @@
               <div id="now-title" class="now-title muted">Şu an bir şey çalmıyor</div>
               <div id="now-by" class="muted small"></div>
             </div>
+            <!-- Kalite ve altyazı seçimleri bu cihaza özeldir. -->
+            <button id="fq-btn" class="ctl fq-btn" popovertarget="fq-pop" title="Video kalitesi (sadece sende)" aria-label="Video kalitesi" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-settings"></use></svg><span class="fq-label">Kalite</span></button>
+            <!-- Yüklenen videoda altyazı varsa görünür; seçim ve görünüm yalnız sende (public/app.js, Altyazı) -->
+            <button id="sub-btn" class="ctl sub-btn" popovertarget="sub-pop" title="Altyazı (sadece sende)" aria-label="Altyazı" aria-pressed="false" hidden><span class="sub-label">CC</span></button>
           </div>
           <div class="controls">
             <button id="back5" class="ctl" title="5 sn geri (←)" aria-label="5 saniye geri"><svg class="ic"><use href="#i-back5"></use></svg></button>
@@ -678,10 +696,6 @@
             <button id="next" class="ctl" title="Sonraki" aria-label="Sonraki"><svg class="ic"><use href="#i-skip"></use></svg></button>
             <button id="loop" class="ctl" title="Bu videoyu tekrarla" aria-label="Bu videoyu tekrarla" aria-pressed="false"><svg class="ic"><use href="#i-repeat"></use></svg></button>
             <button id="speed-btn" class="ctl speed-btn" popovertarget="speed-pop" title="Oynatma hızı (odadaki herkes için)" aria-label="Oynatma hızı" aria-pressed="false" disabled><span class="speed-label">1x</span></button>
-            <!-- Yüklenen videonun birden çok kalitesi varsa görünür; seçim yalnız sende (public/app.js, kalite) -->
-            <button id="fq-btn" class="ctl fq-btn" popovertarget="fq-pop" title="Video kalitesi (sadece sende)" aria-label="Video kalitesi" aria-pressed="false" hidden><span class="fq-label">Oto</span></button>
-            <!-- Yüklenen videoda altyazı varsa görünür; seçim ve görünüm yalnız sende (public/app.js, Altyazı) -->
-            <button id="sub-btn" class="ctl sub-btn" popovertarget="sub-pop" title="Altyazı (sadece sende)" aria-label="Altyazı" aria-pressed="false" hidden><span class="sub-label">CC</span></button>
             <div class="seek-row">
               <span id="time-cur" class="time">0:00</span>
               <input id="seek" class="range" type="range" min="0" max="0" step="0.1" value="0" aria-label="Konum">
@@ -1814,6 +1828,45 @@
           </div>
         </div>
       </aside>
+      <!-- Kış odasında oynatıcı doluyken, sohbetin altındaki küçük kar pisti. -->
+      <div class="snow-play">
+        <svg class="snow-kitten" viewBox="0 0 130 102" aria-hidden="true">
+          <defs>
+            <linearGradient id="snow-fur" x2=".3" y2="1">
+              <stop stop-color="#684744"/><stop offset=".35" stop-color="#3c3236"/><stop offset="1" stop-color="#201e29"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="70" cy="94" rx="50" ry="5" fill="#7092b3" opacity=".6"/>
+          <g class="snow-stride" stroke-linecap="round">
+            <g class="snow-tail" fill="none">
+              <path d="M43 79C4 83 5 35 23 37Q37 39 28 51" stroke="#ad6950" stroke-width="16"/>
+              <path d="M43 80C4 84 5 36 23 38Q37 40 28 52" stroke="url(#snow-fur)" stroke-width="15"/>
+            </g>
+            <path class="snow-leg" d="M50 76 41 88h-6M86 78l6 10h6" stroke="#1b1924" stroke-width="14" fill="none"/>
+            <path d="M28 80Q28 52 63 55L97 59Q109 89 78 90H42Q28 90 28 80Z" fill="url(#snow-fur)" stroke="#ae7050" stroke-width="1.5"/>
+            <path class="snow-scarf" d="M76 61C53 61 47 36 28 30L23 43Q38 44 44 55T76 69Z" fill="#cb312c" stroke="#f36340" stroke-width="2"/>
+            <path class="snow-leg-front" d="M48 74Q42 91 56 90M94 76Q96 91 108 88" fill="none" stroke="url(#snow-fur)" stroke-width="16"/>
+            <g class="snow-head">
+              <path d="M57 55Q75 72 109 62L111 73Q76 86 55 65Z" fill="#c92c28" stroke="#ff7541" stroke-width="3"/>
+              <path d="M66 70l3-6m6 10 3-7m7 8 2-7m8 6 1-7m8 5-1-7" stroke="#ff9b59" stroke-width="2"/>
+              <image href="/agalar.svg?v=cat2" x="41" y="-4" width="84" height="84"/>
+              <g class="snow-blink" fill="#332b31">
+                <circle cx="65" cy="44" r="7.5"/><circle cx="89" cy="46.5" r="7.5"/>
+                <path d="M60 44q5-6 10 1m14 2q5-6 10 1" stroke="#ffe8be" stroke-width="1.9" fill="none"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+        <button id="snowball" type="button" aria-label="Kar topunu yuvarla" title="Kar topunu yuvarla">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="20" fill="#a2cde5" stroke="#ecfbff" stroke-width="1.5"/>
+            <path d="M3 19C6-4 38-4 40 21Q34 34 22 33T3 19Z" fill="#e1f4fb"/>
+            <path d="M7 16Q12 2 28 6" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+            <path d="m22 13 2 5 6 3-6 2-2 6-2-6-6-2 6-3Z" fill="white"/>
+            <circle cx="33" cy="26" r="2" fill="#9ac8e2"/><circle cx="12" cy="23" r="1.6" fill="#b5d4ec"/>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <dialog id="leave-dialog" class="dialog" closedby="any" aria-labelledby="leave-title" aria-describedby="leave-note">
@@ -1948,7 +2001,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=poster4"></script>
+  <script src="/app.js?v=quality1"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>
@@ -1976,7 +2029,7 @@
   <script src="/kart.js?v=iskambil1"></script>
   <script src="/okuma.js?v=pratik1"></script>
   <script src="/boards.js?v=1"></script>
-  <script src="/lobby.js?v=i18n"></script>
+  <script src="/lobby.js?v=rooms2"></script>
   <script src="/pwa.js?v=1"></script>
 </body>
 </html>

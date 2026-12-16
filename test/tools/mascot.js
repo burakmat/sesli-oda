@@ -18,32 +18,30 @@ function eyes({ left, right, angle = 11, fur, sleeping = false, pixel = false })
     const transform = `translate(${x} ${y}) rotate(${angle}) scale(${radius / 32})`;
     const lid = 'M-33 4Q0 -18 33 4';
     if (sleeping) {
-      // Önce tek gözle bakar, kısa bir kırpıştan sonra yeniden uykuya dalar.
+      // İki göz aynı anda açılır, kısa bir kırpıştan sonra yeniden uykuya dalar.
       const closed = lid + 'Q0 -18 -33 4Z';
       const open = 'M-33 4Q0 -125 33 4Q0 125 -33 4Z';
       return `<g transform="${transform}" opacity="0">
   <animate attributeName="opacity" calcMode="discrete" dur="7.2s" repeatCount="indefinite"
-    keyTimes="0;.18;.45;1" values="0;1;0;0"/>
+    keyTimes="0;.18;.55;1" values="0;1;0;0"/>
   <path d="${lid}" fill="none" stroke="${fur}" stroke-width="16" stroke-linecap="round"/>
-  <clipPath id="lid"><path d="${closed}">
-    <animate attributeName="d" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.214;.336;.355;.377;.41;.45;1"
+  <clipPath id="lid${i}"><path d="${closed}">
+    <animate attributeName="d" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.214;.395;.414;.437;.504;.55;1"
       values="${[closed,closed,open,open,closed,open,open,closed,closed].join(';')}"/>
   </path></clipPath>
-  <g clip-path="url(#lid)">
+  <g clip-path="url(#lid${i})">
     <circle r="31" fill="#fff0c8"/>
-    <circle cx="-7" cy="3" r="22.5" fill="#1d1419"/>
-    <circle cx="1" cy="-8" r="6" fill="#fff9e9"/>
+    <circle cx="${i ? -6 : 3}" cy="3" r="22.5" fill="#1d1419"/>
+    <circle cx="${i ? 2 : 11}" cy="-8" r="6" fill="#fff9e9"/>
   </g>
   <path d="${lid}" fill="none" stroke="#ffe3af" stroke-width="6" stroke-linecap="round">
-    <animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.187;.35;.355;.36;.444;.45;1" values="1;1;0;0;1;0;0;1;1"/>
+    <animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" keyTimes="0;.18;.187;.408;.414;.42;.544;.55;1" values="1;1;0;0;1;0;0;1;1"/>
   </path>
 </g>`;
     }
 
-    // İki kısa kırpıştan sonra yalnız sol gözü kapat.
-    const times = i ? '0;.19;.205;.222;.24;.274;.287;.301;.32;1' :
-      '0;.19;.205;.222;.24;.274;.287;.301;.32;.72;.741;.791;.815;1';
-    const poses = i ? '0011001100' : '00110011001100';
+    const times = '0;.19;.205;.222;.24;.274;.287;.301;.32;.72;.741;.791;.815;1';
+    const poses = '00110011001100';
     function motion(attr, a, b) {
       const values = [...poses].map(p => p === '1' ? b : a);
       return `<animate attributeName="${attr}" dur="6.4s" calcMode="${pixel ? 'discrete' : 'linear'}" repeatCount="indefinite" keyTimes="${times}" values="${values.join(';')}"/>`;
@@ -59,7 +57,7 @@ function eyes({ left, right, angle = 11, fur, sleeping = false, pixel = false })
   <path d="${pixel ? 'M-32 4h8v-6h12v-5h24v5h12v6h8' : lid}" fill="none" stroke="#ffe3af" stroke-width="${pixel ? 7 : 6}" stroke-linecap="${pixel ? 'square' : 'round'}">${motion('opacity',0,1)}</path>
 </g>`;
   }
-  return eye(left, 0) + (sleeping ? '' : '\n' + eye(right, 1));
+  return eye(left, 0) + '\n' + eye(right, 1);
 }
 
 // Kuyruğun kökü hep aynı yerde. Uç, kökte başlayan hareketi gecikmeyle izler.
@@ -104,7 +102,7 @@ layer('night', `<defs>
   'M965 725C892 747 904 837 989 830Q1013 828 1030 808',
   'M965 725C898 734 871 826 936 856Q962 868 993 853',
   'M965 725C894 732 843 814 905 848Q928 868 949 849',
-], 4.8) + eyes({left:[1161,358,36], sleeping:true, fur:'#322d31'}));
+], 4.8) + eyes({left:[1161,358,36],right:[1325,387,39], sleeping:true, fur:'#322d31'}));
 
 layer('day', `<path fill="#98dbda" d="M1417 543Q1469 399 1545 422L1595 483 1443 553Z"/>
 <path fill="#fff0c8" d="M1416 519Q1450 455 1494 455Q1539 417 1589 428Q1630 542 1530 544L1437 567Z"/>
@@ -147,8 +145,8 @@ function pixelTail() {
 }
 layer('pixel', pixelTail() + eyes({left:[1042,303,34],right:[1206,327,35],angle:9,fur:'#2c2242',pixel:true}));
 
-layer('winter', eyes({left:[1122,347,37], sleeping:true, fur:'#322e30'}));
-layer('neon', eyes({left:[1109,383,44], sleeping:true, fur:'#2b232e'}));
+layer('winter', eyes({left:[1122,347,37],right:[1290,378,40], sleeping:true, fur:'#322e30'}));
+layer('neon', eyes({left:[1109,383,44],right:[1314,420,48], sleeping:true, fur:'#2b232e'}));
 
 layer('cat-games', tail(68, [
   'M396 418C398 314 434 281 460 316',
@@ -162,7 +160,7 @@ layer('cat-radio', tail(53, [
   'M421 331C435 266 429 221 466 200',
   'M421 331C437 249 443 218 474 248',
   'M421 331C426 269 467 233 480 269',
-], 3.9) + eyes({left:[188,145,25], sleeping:true, fur:'#30272c'}), 512, 512);
+], 3.9) + eyes({left:[188,145,25],right:[298,166,26], sleeping:true, fur:'#30272c'}), 512, 512);
 
 // Hareketli ucun arkasında görünen pikap köşesi ve pati.
 layer('cat-music', `<path fill="#f27a4d" d="M232 753L281 728 350 732 376 759 391 803 230 800Z"/>
@@ -173,4 +171,4 @@ layer('cat-music', `<path fill="#f27a4d" d="M232 753L281 728 350 732 376 759 391
   'M522 856C441 910 284 904 258 845Q243 785 292 754',
   'M522 856C450 912 279 911 281 846Q281 793 335 797',
   'M522 856C471 903 330 907 315 863Q309 802 361 800',
-], 5.6) + eyes({left:[381,252,49], sleeping:true, fur:'#30262c'}), 960, 960);
+], 5.6) + eyes({left:[381,252,49],right:[590,284,50], sleeping:true, fur:'#30262c'}), 960, 960);

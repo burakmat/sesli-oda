@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#092b3c"/><stop offset="1" stop-color="#a6e2d9" stop-opacity=".65"/>
+    </linearGradient>
+    <pattern id="snow" width="110" height="100" patternUnits="userSpaceOnUse">
+      <path d="M46 30h1m48 48h1M14 57h1" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>
+      <path d="M17 8h1m42 78h1M70 45h1m33-29h1" stroke="#d7ffff" stroke-width="3" stroke-linecap="round"/>
+    </pattern>
+    <g id="pine">
+      <path d="M0 0-34 60h13l-28 40h18l-30 47H61l-30-47h18L21 60h13Z" fill="#113b3c"/>
+      <path d="M0 0-34 60l21-10 13 9 14-9 20 10ZM-49 100l18-26-5 16 26-7-6 10 20-6-24 14-8-4ZM61 147l-24-36 7 20-41-10 16 14-35-6 34 15 13-7Z" fill="#fff7df"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h480v240H0z"/>
+  <path d="M0 72 92 181 150 109 290 222 408 82 480 155V240H0Z" fill="#769eaa"/>
+  <path d="M0 201q84-49 224-3 143-43 256-14v56H0Z" fill="#c6e2dd"/>
+  <use href="#pine" transform="translate(104 111) scale(.67)"/><use href="#pine" transform="translate(392 107) scale(.68)"/>
+  <use href="#pine" transform="translate(36 41) scale(1.13)"/><use href="#pine" transform="translate(459 20) scale(1.32)"/>
+  <path fill="#fff7df" d="M0 194q63-15 145 22t184-5q102-31 151-11v40H0Z"/>
+  <path d="M0 0h480v226H0z" fill="url(#snow)"/>
+</svg>
