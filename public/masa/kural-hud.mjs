@@ -1,11 +1,14 @@
-// Masa kurallı oyun HTML üst katmanı: üst satır (oyun adı, sıra, kalan süre), sahnenin HUD öğeleri (skor, seçim,
-// bilgi), el istakası, "Oyunu bitir" ve sonuç. Kullanıcı adları ve metinler DOM'a yalnız textContent ile yazılır.
+// Masa kurallı oyun HTML üst katmanı: üst satır (oyun adı, sıra, kalan süre, dar ekranda Skor düğmesi), sahnenin HUD
+// öğeleri (skor, bilgi), seçim şeridi (ihale/koz; istakanın hemen üstünde), el istakası, "Oyunu bitir" ve sonuç.
+// Dar ekranda (≤600px) skor ve bilgiler Skor düğmesiyle açılır, başta kapalı. Kullanıcı adları ve metinler DOM'a yalnız
+// textContent ile yazılır.
 // Saat: sunucunun saati = yerel saat - yerelFark; yerelFark görünüm geldiğinde (istemci saati - game.now).
 import { atlas, uv } from './bilesen/yuzler.mjs';
 import { kartAdi } from './hud.mjs';
 
 const ONAY_MS = 3000; // "Oyunu bitir" ikinci basışı bekleme süresi
 const SAAT_MS = 500;  // üst satır (kalan süre, dağıtım bitişi) yenileme aralığı
+const PANEL_PAY = 40; // geniş ekranda panelin oyun içinde uzayabileceği pay (bir bilgi satırı: koz; kamera çerçevesi)
 
 const sunucuSaati = (simdi, yerelFark) => simdi - (Number(yerelFark) || 0);
 
@@ -69,18 +72,26 @@ function dugme(metin, onclick, sinif = 'sm', odak = '') {
 }
 
 // kap: .masa-hud öğesi (serbest hud kurulduktan sonra). Seçenekler: ag { hamle(key, id, hamle), oyun(tur, key) }, toast(metin).
-// Yapı: .masa-kural (kök; konumlanmaz) > .masa-kural-panel (üst satır, öğeler, sonuç, bitir) + .masa-el.masa-kural-el (istaka).
+// Yapı: .masa-kural (kök; konumlanmaz) > .masa-kural-panel (üst satır, öğeler, sonuç, bitir) + .masa-kural-serit (seçim
+// şeridi) + .masa-el.masa-kural-el (istaka).
 export function kur(kap, { ag, toast = () => {} }) {
   const kok = h('div', 'masa-kural');
   kok.hidden = true;
-  const panel = h('div', 'masa-kural-panel', undefined, { role: 'region', 'aria-label': 'Masa oyunu' });
+  const panel = h('div', 'masa-kural-panel ozet', undefined, { role: 'region', 'aria-label': 'Masa oyunu' });
   const ust = h('div', 'masa-kural-ust');
   const baslikEt = h('strong', 'masa-kural-baslik');
   const siraEt = h('span', 'masa-kural-sira', undefined, { role: 'status' });
   const sureEt = h('span', 'masa-kural-sure');
   sureEt.hidden = true;
-  ust.append(baslikEt, siraEt, sureEt);
-  const ogeler = h('div', 'masa-kural-ogeler');
+  // Dar ekranda skor ve bilgileri açıp kapatan düğme (geniş ekranda CSS gizler; öğeler hep açık).
+  const acEt = dugme('Skor', () => {
+    const acik = !panel.classList.toggle('ozet');
+    acEt.setAttribute('aria-expanded', String(acik));
+  }, 'sm ghost masa-kural-ac');
+  acEt.setAttribute('aria-expanded', 'false');
+  acEt.setAttribute('aria-controls', 'masa-kural-ogeler');
+  ust.append(baslikEt, siraEt, sureEt, acEt);
+  const ogeler = h('div', 'masa-kural-ogeler', undefined, { id: 'masa-kural-ogeler' });
   const sonucEt = h('div', 'masa-kural-sonuc', undefined, { role: 'status' });
   sonucEt.hidden = true;
   const altEt = h('div', 'masa-kural-alt');
@@ -97,10 +108,12 @@ export function kur(kap, { ag, toast = () => {} }) {
   }, 'sm ghost', 'bitir');
   altEt.append(bitirEt);
   panel.append(ust, ogeler, sonucEt, altEt);
+  const serit = h('div', 'masa-kural-serit');
+  serit.hidden = true;
   const istaka = h('div', 'masa-el masa-kural-el', undefined, { role: 'group', 'aria-label': 'Elim', tabindex: '-1' });
   istaka.dataset.odak = 'istaka';
   istaka.hidden = true;
-  kok.append(panel, istaka);
+  kok.append(panel, serit, istaka);
   kap.append(kok);
 
   const tuval = () => kap.parentElement?.querySelector('canvas');
@@ -241,7 +254,10 @@ export function kur(kap, { ag, toast = () => {} }) {
     const odak = aktif && kok.contains(aktif) ? aktif.dataset.odak || null : null;
     const odakSira = odak ? [...istaka.querySelectorAll('.masa-el-kart')].indexOf(aktif) : -1;
 
-    ogeler.replaceChildren(...hud.map((o) => ogeCiz(o, kapali)).filter(Boolean));
+    ogeler.replaceChildren(...hud.filter((o) => o?.tur !== 'secim').map((o) => ogeCiz(o, kapali)).filter(Boolean));
+    serit.replaceChildren(...hud.filter((o) => o?.tur === 'secim').map((o) => ogeCiz(o, kapali)).filter(Boolean));
+    serit.hidden = !serit.childElementCount;
+    panel.classList.toggle('bitti', Boolean(game.done));
     sonucEt.hidden = !game.done;
     sonucEt.replaceChildren(...(game.done ? sonucCiz(game, key) : []));
     const bitirMetni = bitirOnay ? 'Emin misin? Tekrar bas' : 'Oyunu bitir';
@@ -279,6 +295,10 @@ export function kur(kap, { ag, toast = () => {} }) {
     kilit = false;
     imza = null;
     ogeler.replaceChildren();
+    serit.replaceChildren();
+    serit.hidden = true;
+    panel.classList.add('ozet');
+    acEt.setAttribute('aria-expanded', 'false');
     sonucEt.replaceChildren();
     istaka.replaceChildren();
     if (odakta) tuval()?.focus({ preventScroll: true });
@@ -306,6 +326,26 @@ export function kur(kap, { ag, toast = () => {} }) {
       ciz();
     },
     gizle,
+    // Sahneyi örten katmanlar (kamera çerçevesi için; masa.mjs): panel ve istakanın ekran dikdörtgenleri { left, top,
+    // right, bottom }. Dar ekranda panel üst satırı kadar sayılır (skor kapalıyken; açan kullanıcı örtmeyi seçmiştir);
+    // geniş ekranda oyun sürdükçe uzar (koz, el bilgisi): PANEL_PAY kadar pay bırakılır.
+    engeller() {
+      if (kok.hidden) return [];
+      const liste = [];
+      const p = panel.getBoundingClientRect();
+      if (p.width > 0 && p.height > 0) {
+        let alt = p.bottom;
+        const dar = typeof getComputedStyle === 'function' && getComputedStyle(acEt).display !== 'none';
+        if (dar) alt = Math.min(p.bottom, ust.getBoundingClientRect().bottom + 8);
+        else if (!oyun?.game.done) alt = p.bottom + PANEL_PAY;
+        liste.push({ left: p.left, top: p.top, right: p.right, bottom: alt });
+      }
+      if (!istaka.hidden) {
+        const r = istaka.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) liste.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      }
+      return liste;
+    },
     coz() {
       gizle();
       yokEdildi = true;

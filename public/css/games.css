@@ -4100,6 +4100,7 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-kural-sira { flex: 1; min-width: 0; color: var(--muted); }
 .masa-kural-sure { padding: 0 8px; border: 1px solid var(--accent-2); border-radius: 10px; color: var(--accent-2); font-weight: 700; font-variant-numeric: tabular-nums; }
 .masa-kural-sure[hidden] { display: none; }
+.masa-kural-ac { display: none; }
 .masa-kural-ogeler { display: grid; gap: 8px; }
 .masa-kural-ogeler:empty { display: none; }
 .masa-kural-skor { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -4114,6 +4115,12 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-kural-secim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .masa-kural-secim > strong { flex: 0 0 100%; font-size: 12px; color: var(--muted); }
 .masa-kural-secim > button { min-width: var(--control-h-sm, 32px); }
+/* Seçim şeridi (ihale, koz): istakanın hemen üstünde, ortada tek sıra; sığmazsa yatay kayar. */
+.masa-kural-serit { position: absolute; left: 8px; right: 8px; bottom: 94px; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.masa-kural-serit[hidden] { display: none; }
+.masa-kural-serit > .masa-kural-secim { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: 13px; pointer-events: auto; scrollbar-width: thin; }
+.masa-kural-serit > .masa-kural-secim > strong { flex: none; white-space: nowrap; }
+.masa-kural-serit > .masa-kural-secim > button { flex: none; }
 .masa-kural-bilgi { margin: 0; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); }
 .masa-kural-sonuc { display: grid; gap: 6px; }
 .masa-kural-sonuc[hidden] { display: none; }
@@ -4140,7 +4147,18 @@ html.yz-open, html.yz-open body { overflow: hidden; }
      panel üstte tam genişlikte ve kısa. */
   .masa-lobiler { top: 8px; bottom: auto; left: 8px; max-width: calc(100% - 64px); max-height: 55%; }
   .masa-lobiler[open] { width: calc(100% - 64px); }
-  .masa-kural-panel { left: 4px; top: 4px; width: calc(100% - 8px); max-height: 42%; gap: 6px; padding: 8px 10px; font-size: 12px; }
+  /* Panel: üst satır hep görünür; skor ve bilgiler Skor düğmesiyle açılır (başta kapalı). En çok çeyrek yükseklik,
+     sonuçta daha uzun. Seçim şeridi istakanın üstünde. */
+  .masa-kural-panel { left: 4px; top: 4px; width: calc(100% - 8px); max-height: 25%; gap: 6px; padding: 6px 8px; font-size: 12px; }
+  .masa-kural-panel.bitti { max-height: calc(100% - 84px); }
+  .masa-kural-panel.ozet > .masa-kural-ogeler, .masa-kural-panel.ozet > .masa-kural-alt { display: none; }
+  .masa-kural-ust { flex-wrap: nowrap; align-items: center; }
+  .masa-kural-sira { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .masa-kural-ac { display: inline-flex; flex: none; min-height: 28px; padding: 0 10px; font-size: 12px; }
+  .masa-kural-ac::after { content: ''; width: 6px; height: 6px; margin-left: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+  .masa-kural-ac[aria-expanded="true"]::after { transform: translateY(1px) rotate(-135deg); }
+  .masa-kural-serit { left: 4px; right: 4px; bottom: 70px; }
+  .masa-kural-serit > .masa-kural-secim { padding: 4px 6px; font-size: 12px; }
   .masa-kural-baslik { font-size: 14px; }
   .masa-kural-sonuc-baslik { font-size: 16px; }
 }

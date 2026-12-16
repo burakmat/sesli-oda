@@ -998,4 +998,5 @@ I18N.add({
   "1 el": "1 trick",
   "söz {0} · 1 el": "bid {0} · 1 trick",
   "Batak": "Batak",
+  "Skor": "Score",
 });
