@@ -23,6 +23,8 @@ function gizliSizmaz(motor, oyuncular, adim = 2000) {
   const g = motor.create(oyuncular, oyuncular, motor.meta.opts, rnd);
   const bakanlar = [...oyuncular, 'izleyici'];
   let n = 0;
+  let sonLastPlay = null;
+  let lastPlayEl = null;
   while (!g.done && n < adim) {
     const bekleyen = motor.waiting(g);
     if (bekleyen.length) {
@@ -31,16 +33,21 @@ function gizliSizmaz(motor, oyuncular, adim = 2000) {
       motor.step(g);
     }
     n++;
-    const deste = (g.deck || []).map((c) => JSON.stringify({ r: c.r, s: c.s }));
+    // lastPlay'in hangi dağıtımda kurulduğu izlenir; yalnız önceki dağıtımdan kalan (bayat) lastPlay aramadan hariç tutulur
+    if (g.lastPlay !== sonLastPlay) { sonLastPlay = g.lastPlay; lastPlayEl = g.deal; }
+    const bayat = !!g.lastPlay && lastPlayEl !== g.deal;
+    const anahtar = (c) => JSON.stringify({ r: c.r, s: c.s });
+    const deste = (g.deck || []).map(anahtar);
     for (const p of bakanlar) {
       const v = motor.view(g, p);
       for (const q of oyuncular) {
         if (q !== p) assert.ok(v.hands[q].every((c) => c === null), `${p} görünümünde ${q} eli açık`);
       }
       assert.ok(!('deck' in v), 'görünümde deck var');
-      // lastPlay herkese açık atılmış karttır; yeni dağıtımda eski el kartı yeniden desteye girebilir (motor lastPlay'i sıfırlamaz)
-      const js = JSON.stringify({ ...v, lastPlay: null });
-      for (const k of deste) assert.ok(!js.includes(k), `${p} görünümünde destedeki kart ${k}`);
+      const js = JSON.stringify(bayat ? { ...v, lastPlay: null } : v);
+      const gizli = [...deste];
+      for (const q of oyuncular) if (q !== p) gizli.push(...g.hands[q].map(anahtar));
+      for (const k of gizli) assert.ok(!js.includes(k), `${p} görünümünde gizli kart ${k}`);
     }
   }
   assert.ok(g.done, `oyun ${adim} adımda bitmedi`);
