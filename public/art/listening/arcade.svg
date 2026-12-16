@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="brick" width="24" height="12" patternUnits="userSpaceOnUse">
+      <path fill="#241740" d="M0 0h24v12H0z"/><path fill="#9868d1" d="M0 0h21v3H0zM0 6h9v3H0zm12 0h12v3H12z"/>
+    </pattern>
+    <g id="coin">
+      <path d="M3 0h9v3h3v15h-3v3H3v-3H0V3h3Z" fill="#fc9429"/>
+      <path d="M3 0h6v3h3v12H9v3H3v-3H0V3h3Z" fill="#ffdb57"/>
+      <path fill="#fffece" d="M3 3h3v9H3z"/>
+    </g>
+  </defs>
+  <use href="#coin" x="262" y="46"/><use href="#coin" x="288" y="36"/><use href="#coin" x="314" y="46"/>
+  <path fill="#77ffef" d="M16 30h5v5h5v5h-5v5h-5v-5h-5v-5h5zM173 51h4v4h4v4h-4v4h-4v-4h-4v-4h4zM342 20h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/>
+  <path d="M5 87h350v12H5z" fill="url(#brick)"/>
+  <path d="M3 86h354v5H3z" fill="#55dfcb"/><path d="M3 84h354v3H3z" fill="#b0ffe1"/>
+</svg>

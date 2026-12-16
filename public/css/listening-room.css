@@ -529,63 +529,79 @@
   }
 }
 
-/* Kar topu, oynatıcıda bir video varken kendi satırında görünür. */
-.snow-play { display: none; }
-[data-theme=kis] .room[data-page=room] .room-layout:not(.cinema,.cinema-chat):has(.player-wrap:not(.audio-only) > #player-empty[hidden]) {
+/* Kedi ve oyuncağı, oynatıcıda bir video varken kendi satırında görünür. */
+.cat-play { display: none; }
+:is([data-theme=gece], [data-theme=aydinlik], [data-theme=piksel], [data-theme=kis], [data-theme=neon]) .room[data-page=room] .room-layout:not(.cinema,.cinema-chat):has(.player-wrap:not(.audio-only) > #player-empty[hidden]) {
   @media (min-width: 1000px) {
     --rink: clamp(72px, 12dvh, 118px);
     grid-template-rows: max(452px, 100dvh - var(--topbar-h) - var(--space-4) - var(--space-5) - var(--rink)) var(--rink);
     row-gap: 0;
     & > .stage { grid-row: 1 / 3; }
     & > .side { height: auto; min-height: 0; align-self: stretch; }
-    & > .snow-play { display: block; grid-area: 2 / 2; }
+    & > .cat-play { display: block; grid-area: 2 / 2; }
   }
 }
 
 /* Telefonda sohbet ayrı bir sekme. Klavye açıldığında alanı mesajlara bırak. */
 @media (max-width: 999px) and (min-height: 580px) {
-  [data-theme=kis] .room[data-page=room][data-pane=chat] .room-layout:not(.cinema,.cinema-chat):has(.player-wrap:not(.audio-only) > #player-empty[hidden]):not(:has(.chat-form:focus-within)) {
+  :is([data-theme=gece], [data-theme=aydinlik], [data-theme=piksel], [data-theme=kis], [data-theme=neon]) .room[data-page=room][data-pane=chat] .room-layout:not(.cinema,.cinema-chat):has(.player-wrap:not(.audio-only) > #player-empty[hidden]):not(:has(.chat-form:focus-within)) {
     --rink: 78px;
     & > .side { height: calc(var(--vv-h, 100dvh) - var(--topbar-h) - var(--share-h) - var(--dock-h) - var(--rink)); }
-    & > .snow-play {
+    & > .cat-play {
       display: block; position: fixed; z-index: 2;
       bottom: var(--dock-h); left: 0; right: 0; max-width: 450px; margin-inline: auto;
     }
   }
 }
-.snow-play {
+.cat-play {
   position: relative;
   height: var(--rink);
   container-type: size;
   overflow: clip;
   isolation: isolate;
-  --reach: min(20cqw, 63cqh);
+  --reach: min(21cqw, 64cqh);
   --start: 21%;
   --finish: 79%;
 }
-.snow-play::before {
+.cat-play::before {
   content: '';
   position: absolute;
-  inset: auto 0 0;
-  height: 15%;
-  background: linear-gradient(#fff9eb, #cee7ec 65%, #9abfd3);
-  clip-path: polygon(0 95%, 4% 49%, 8% 32%, 12% 40%, 18% 26%, 34% 39%, 48% 24%, 63% 36%, 78% 24%, 88% 40%, 95% 35%, 100% 95%);
+  inset: 0;
+  background: var(--playground) center / 100% 100% no-repeat;
 }
-.snow-kitten {
+[data-theme=kis] .cat-play {
+  --playground: url('/art/listening/snowbank.svg');
+  --toy-shadow: 0 3px 2px #16467355;
+  --spark: #f0fbff;
+}
+.play-cat {
   position: absolute;
+  z-index: 1;
   bottom: 1%;
-  height: min(94cqh, 30cqw);
+  height: min(86cqh, 30cqw);
   left: var(--start);
   translate: -50% 0;
   pointer-events: none;
   overflow: visible;
 }
-.snow-play.is-left .snow-kitten { left: var(--finish); scale: -1 1; }
-#snowball {
+.cat-play.is-left .play-cat { left: var(--finish); scale: -1 1; }
+.cat-play .toy-shadow, .cat-play .cat-toy {
   position: absolute;
-  bottom: calc(9% - 5px);
   left: calc(var(--start) + var(--reach));
   translate: -50% 0;
+}
+.cat-play.is-left :is(.toy-shadow, .cat-toy) { left: calc(var(--finish) - var(--reach)); }
+.toy-shadow {
+  pointer-events: none;
+  bottom: 5%;
+  width: 35px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #10243d80, transparent 72%);
+}
+.cat-play .cat-toy {
+  display: none;
+  bottom: calc(9% - 5px);
   padding: 5px;
   width: clamp(44px, 47cqh, 52px);
   aspect-ratio: 1;
@@ -595,27 +611,170 @@
   box-shadow: none;
   touch-action: manipulation;
 }
-.snow-play.is-left #snowball { left: calc(var(--finish) - var(--reach)); }
-#snowball svg { width: 100%; filter: drop-shadow(0 2px 2px #3c617b88); }
-#snowball:is(:hover,:focus-visible) svg { filter: drop-shadow(0 0 6px #acf5ff); }
-.snow-blink { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .snow-tail { transform-origin: 43px 80px; animation: snow-wag 1.65s ease-in-out infinite alternate; }
-  .snow-head { transform-origin: 84px 64px; animation: snow-watch 3.2s ease-in-out infinite; }
-  .snow-blink { animation: snow-blink 4.7s infinite; }
-  .snow-leg-front { transform-origin: 78px 72px; animation: snow-tap 3.2s infinite; }
-  .snow-play:not(.chasing) #snowball svg { animation: snow-nudge 3.2s infinite; }
-  .snow-play.is-left #snowball svg { --tap: -1; }
-  .chasing .snow-stride { animation: snow-bound .23s ease-in-out infinite; }
-  .chasing .snow-head { animation: none; transform: rotate(4deg); }
-  .chasing .snow-leg, .chasing .snow-leg-front { transform-origin: 72px 72px; animation: snow-run .23s ease-in-out infinite; }
-  .chasing .snow-leg { animation-delay: -.115s; }
-  .chasing .snow-scarf { transform-origin: 70px 60px; animation: snow-wag .14s ease-in-out infinite alternate; }
+.cat-play [data-toy=butterfly] { bottom: calc(9% + 5px); }
+.cat-play .cat-toy svg { width: 100%; overflow: visible; filter: drop-shadow(var(--toy-shadow, 0 2px 2px #3c617b88)); }
+[data-theme=kis] [data-toy=snowball],
+[data-theme=gece] [data-toy=star],
+[data-theme=aydinlik] [data-toy=butterfly],
+[data-theme=piksel] [data-toy=heart],
+[data-theme=neon] [data-toy=record] { display: inline-flex; }
+[data-theme=gece] .cat-play {
+  --playground: url('/art/listening/starlight.svg');
+  --toy-shadow: 0 0 7px #ffbd51c9;
+  --collar: #6951ca;
+  --trim-color: #baaeff;
+  --idle: star-glide;
+  --spark: #ffe085;
 }
-@keyframes snow-watch { 45%, 70% { transform: translateY(3px) rotate(8deg); } }
-@keyframes snow-blink { 0%, 62%, 67%, 100% { opacity: 0; } 63%, 66% { opacity: 1; } }
-@keyframes snow-wag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
-@keyframes snow-tap { 42%, 62% { transform: none; } 51% { transform: translate(10px,-5px); } }
-@keyframes snow-nudge { 49%, 92% { transform: none; } 67% { transform: translateX(calc(9px * var(--tap, 1))) rotate(calc(32deg * var(--tap, 1))); } }
-@keyframes snow-bound { 50% { transform: translateY(-6px); } }
-@keyframes snow-run { 25% { transform: translateX(9px) rotate(-8deg); } 75% { transform: translateX(-8px) rotate(8deg); } }
+[data-theme=aydinlik] .cat-play {
+  --playground: url('/art/listening/meadow.svg');
+  --collar: #159e8b;
+  --trim-color: #b6ffca;
+  --idle: butterfly-hover;
+  --spark: #ff916a;
+}
+[data-theme=piksel] .cat-play {
+  --playground: url('/art/listening/arcade.svg');
+  --toy-shadow: 3px 3px 0 #120d32;
+  --collar: #fc4b82;
+  --trim-color: #ffec89;
+  --idle: heart-hop;
+  --spark: #ff7698;
+  --gait: steps(3);
+}
+[data-theme=neon] .cat-play {
+  --playground: url('/art/listening/soundtrack.svg');
+  --toy-shadow: 0 0 6px #2ceaffad;
+  --collar: #bd258d;
+  --trim-color: #47faff;
+  --idle: record-scratch;
+  --spark: #5dfaef;
+  & .play-cat { filter: drop-shadow(-1px 0 1px #49ebff) drop-shadow(1px 0 1px #ff49c6); }
+}
+:root:not([data-theme=kis]) .cat-play {
+  & .kitten-scarf, & .kitten-stitches { display: none; }
+  & .kitten-collar { fill: var(--collar); stroke: var(--trim-color); }
+}
+.cat-play .cat-toy:is(:hover,:focus-visible) svg { filter: drop-shadow(0 0 6px #acf5ff); }
+.kitten-blink { opacity: 0; }
+.kitten-head { transform-origin: 84px 64px; }
+.kitten-stride { transform-origin: 67px 94px; }
+.kitten-paw { transform-origin: 91px 72px; }
+.kitten-hind { transform-origin: 50px 73px; }
+.kitten-far { transform-origin: 70px 72px; }
+.kitten-shadow { transform-origin: 70px 94px; }
+.toy-spark {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  bottom: 10%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--spark);
+  opacity: 0;
+}
+[data-theme=gece] .toy-spark {
+  width: 9px;
+  height: 9px;
+  clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 64%, 50% 100%, 38% 64%, 0 50%, 38% 36%);
+}
+[data-theme=piksel] .toy-spark { border-radius: 0; }
+[data-theme=neon] .toy-spark { box-shadow: 0 0 6px var(--spark); }
+@media (prefers-reduced-motion: no-preference) {
+  .kitten-tail { transform-origin: 43px 80px; animation: kitten-wag 1.65s ease-in-out infinite alternate; }
+  .kitten-head { animation: kitten-watch 3.2s ease-in-out infinite; }
+  .kitten-blink { animation: kitten-blink 4.7s infinite; }
+  .kitten-paw { animation: kitten-tap 3.2s ease-in-out infinite; }
+  .cat-play:not(.chasing) .cat-toy svg { animation: var(--idle, kitten-nudge) 3.2s infinite; }
+  .cat-play.is-left { --tap: -1; }
+  [data-theme=kis] .cat-play:not(.chasing) .toy-shadow { animation: snow-slide 3.2s infinite; }
+  .butterfly-wings { transform-origin: 22px 22px; animation: flutter .25s ease-in-out infinite alternate; }
+  .chasing .butterfly-wings { animation-duration: .12s; }
+  .chasing .kitten-tail { animation: kitten-wag .24s ease-in-out infinite alternate; }
+  .chasing .kitten-scarf { transform-origin: 70px 60px; animation: kitten-wag .14s ease-in-out infinite alternate; }
+  .chasing .kitten-head { animation: kitten-track var(--chase) ease-in-out; }
+  .chasing .kitten-stride { animation: kitten-pounce var(--chase) var(--gait, ease-in-out); }
+  .chasing .kitten-shadow { animation: kitten-shade var(--chase) ease-in-out; }
+  .chasing .kitten-paw { animation: kitten-swat var(--chase) var(--gait, ease-in-out); }
+  .chasing .kitten-hind { animation: kitten-kick var(--chase) var(--gait, ease-in-out); }
+  .chasing .kitten-far { animation: kitten-step var(--chase) var(--gait, ease-in-out); }
+}
+@keyframes kitten-watch {
+  34%, 80% { transform: none; }
+  46% { transform: translate(-2px,2px) rotate(9deg); }
+  57% { transform: translate(3px,1px) rotate(-4deg); }
+}
+@keyframes kitten-blink { 0%, 62%, 67%, 100% { opacity: 0; } 63%, 66% { opacity: 1; } }
+@keyframes kitten-wag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+@keyframes kitten-tap {
+  36%, 66% { transform: none; }
+  46% { transform: rotate(-33deg); }
+  51% { transform: translate(11px,-2px) rotate(-13deg); }
+}
+@keyframes kitten-nudge {
+  49%, 90% { transform: none; }
+  64% { transform: translateX(calc(13px * var(--tap, 1))) rotate(calc(38deg * var(--tap, 1))); }
+  80% { transform: translateX(calc(-2px * var(--tap, 1))) rotate(calc(-6deg * var(--tap, 1))); }
+}
+@keyframes snow-slide {
+  49%, 90% { transform: none; }
+  64% { transform: translateX(calc(13px * var(--tap, 1))); }
+  80% { transform: translateX(calc(-2px * var(--tap, 1))); }
+}
+/* Vuruş, iki adım, dönüş ve iniş oyuncağın zaman çizelgesiyle eşleşir. */
+@keyframes kitten-track {
+  9% { transform: rotate(10deg); }
+  26%, 48% { transform: translateX(4px) rotate(-7deg); }
+  65% { transform: rotate(12deg); }
+  83% { transform: translateY(3px) rotate(7deg); }
+}
+@keyframes kitten-pounce {
+  8%, 59% { transform: scale(1.05,.86); }
+  15%, 36%, 51% { transform: translateY(-5px) scale(1.04,.98); }
+  26%, 44% { transform: scale(1.05,.93); }
+  72% { transform: translateY(-26px) scale(.93,.8); }
+  83% { transform: scale(1.1,.83); }
+  92% { transform: scale(.99,1.02); }
+}
+@keyframes kitten-shade { 60%, 84% { transform: none; } 70% { transform: scale(.6); opacity: .14; } }
+@keyframes kitten-swat {
+  7% { transform: translateX(-6px) rotate(-40deg); }
+  12%, 83% { transform: translate(11px,-2px) rotate(-19deg); }
+  25%, 44%, 59% { transform: translateX(-6px) rotate(12deg); }
+  35%, 51% { transform: translateX(7px) rotate(-30deg); }
+  70% { transform: translate(-4px,-6px) rotate(-24deg); }
+  91% { transform: translateX(3px); }
+}
+@keyframes kitten-kick {
+  16%, 35%, 51% { transform: translateX(-8px) rotate(36deg); }
+  26%, 44%, 60% { transform: rotate(-18deg); }
+  70% { transform: translateY(-6px) rotate(13deg); }
+  84% { transform: rotate(-9deg); }
+}
+@keyframes kitten-step {
+  16%, 35%, 51% { transform: scaleX(.72); }
+  26%, 44%, 60% { transform: scaleX(1.3); }
+  70% { transform: translateY(-6px); }
+}
+@keyframes star-glide {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(0) rotate(4deg); }
+  65% { transform: translate(calc(9px * var(--tap, 1)), -12px) rotate(18deg); }
+}
+@keyframes flutter { to { transform: scaleX(.48); } }
+@keyframes butterfly-hover {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(8px) rotate(-5deg); }
+  70% { transform: translate(calc(12px * var(--tap, 1)), -10px) rotate(-18deg); }
+}
+@keyframes heart-hop {
+  48%, 86% { transform: none; animation-timing-function: steps(4); }
+  65% { transform: translateY(-16px); animation-timing-function: steps(4); }
+}
+@keyframes record-scratch {
+  0%, 100% { transform: none; }
+  47% { transform: rotate(70deg); }
+  63% { transform: translateX(calc(9px * var(--tap, 1))) rotate(-65deg); }
+  79% { transform: rotate(25deg); }
+}

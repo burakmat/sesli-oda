@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="drift" x2="0" y2="1">
+      <stop stop-color="#f6feff"/><stop offset=".5" stop-color="#d8eff7"/><stop offset="1" stop-color="#8ebccc"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffce6b" stop-opacity=".7"/><stop offset="1" stop-color="#ffa44a" stop-opacity="0"/>
+    </radialGradient>
+    <g id="fir">
+      <path d="M0 0-10 21-6 20-16 36-9 34-20 50Q1 56 20 50L10 34 15 36 6 20 10 21Z" fill="#255557"/>
+      <path d="M0 0-10 21Q-7 22-2 17L0 8Q3 18 10 21ZM-6 20-16 36Q-12 37-6 31L-3 23ZM6 20 15 36 9 32ZM-9 34-20 50Q-12 48-5 41Z" fill="#b9dae5"/>
+    </g>
+  </defs>
+  <g fill="#e1faff">
+    <circle cx="23" cy="27" r="1.5"/><circle cx="93" cy="36" r="1"/><circle cx="132" cy="21" r="1.5"/>
+    <circle cx="181" cy="55" r="1.5"/><circle cx="247" cy="32" r="1.4"/><circle cx="299" cy="17" r="1.7"/><circle cx="335" cy="42" r="1"/>
+    <path d="m210 16 1.6 6 5 1-5 1-1.6 6-1.5-6-5-1 5-1zM57 12l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+  </g>
+  <g opacity=".6">
+    <use href="#fir" transform="translate(46 47) scale(.8)"/>
+    <use href="#fir" transform="translate(272 48) scale(.68)"/>
+    <use href="#fir" transform="translate(326 33) scale(.97)"/>
+  </g>
+  <use href="#fir" transform="translate(20 31) scale(1.13)"/>
+  <use href="#fir" transform="translate(342 49) scale(.8)"/>
+  <path d="M0 80Q33 74 90 86Q152 74 219 84T308 78Q345 71 360 81V95H0Z" fill="#95bdcd"/>
+  <g transform="translate(287 55)">
+    <path d="M0 12 11 2 22 12V28H0Z" fill="#98503a"/><path d="M22 12H35V26H22Z" fill="#673735"/>
+    <path d="M11 1H29L38 13H21Z" fill="#becfde"/><path d="M-3 14 11 1 24 14M12 1H29L38 13" fill="none" stroke="#f3ffff" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="12" cy="18" r="20" fill="url(#glow)"/>
+    <path d="M6 14H10V21H6ZM13 14H17V21H13ZM26 16H31V21H26Z" fill="#ffea91"/>
+  </g>
+  <path d="M0 85Q25 78 54 85T126 87Q193 81 233 87C272 92 306 69 360 86V100H0Z" fill="url(#drift)"/>
+  <path d="M1 85Q25 78 54 85T126 87Q193 81 233 87C272 92 306 69 359 86" stroke="#fff" stroke-width="3" fill="none"/>
+  <path d="M11 95q28-6 65 0ZM162 95q38-4 63 0ZM255 91q55-7 90 1Z" fill="#8bb4ca"/>
+</svg>

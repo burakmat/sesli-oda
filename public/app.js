@@ -7101,51 +7101,142 @@ document.addEventListener('keydown', (e) => {
   nudge(e.key === 'ArrowLeft' ? -1 : 1);
 });
 
-// Kar topu yerel bir oyuncak. Video konumu ve odanın paylaşılan durumu değişmez.
-$('snowball').onclick = () => {
-  const ball = $('snowball');
-  const rink = ball.parentElement;
-  const cat = rink.querySelector('.snow-kitten');
-  // Yeni bir tıklama, koşuyu o anki konumdan tersine çevirir.
-  const from = ball.offsetLeft;
-  const start = getComputedStyle(cat).left;
-  for (const el of [ball, cat]) for (const a of el.getAnimations()) a.cancel();
-  const right = rink.classList.toggle('is-left');
-  rink.classList.remove('chasing');
+// Oyun yalnız bu sekmede gerçekleşir, odadaki ortak oynatıcıya komut göndermez.
+function stopChase(lane) {
+  lane.querySelectorAll('.toy-spark').forEach(el => el.remove());
+  for (const el of lane.children) for (const a of el.getAnimations()) a.cancel();
+  lane.classList.remove('chasing');
+}
+
+// Temas noktasından kısa bir kar veya ışık serpintisi.
+function scatterToy(lane, x, direction, delay) {
+  for (let i = 0; i < 7; i++) {
+    const spark = document.createElement('span');
+    spark.className = 'toy-spark';
+    spark.style.left = x + 'px';
+    lane.append(spark);
+    const dx = direction * (i * 8 - 19);
+    const dy = 9 + (i * 13) % 22;
+    const fx = spark.animate([
+      { opacity: 0, transform: 'scale(.5)' },
+      { opacity: 1, transform: `translate(${dx * .25}px, ${-dy * .7}px) scale(1)`, offset: .22 },
+      { opacity: .9, transform: `translate(${dx * .55}px, ${-dy}px) scale(.8)`, offset: .46 },
+      { opacity: 0, transform: `translate(${dx}px, 0) scale(.3)` },
+    ], { delay, duration: 300 + i * 18 });
+    fx.onfinish = () => spark.remove();
+  }
+}
+
+function chaseToy(event) {
+  const toy = event.currentTarget;
+  const lane = toy.parentElement;
+  const cat = lane.querySelector('.play-cat');
+  const kind = toy.dataset.toy;
+  const duration = { snowball: 1480, star: 1440, butterfly: 1750, heart: 1340, record: 1150 }[kind];
+
+  // Koşu sırasında tekrar basılırsa o anki konumdan geri dön.
+  const art = toy.querySelector('svg').getBoundingClientRect();
+  const bounds = lane.getBoundingClientRect();
+  const from = art.left + art.width / 2 - bounds.left;
+  const start = parseFloat(getComputedStyle(cat).left);
+  const initialLift = toy.offsetTop + toy.offsetHeight / 2 - (art.top + art.height / 2 - bounds.top);
+  stopChase(lane);
+  const right = lane.classList.toggle('is-left');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const end = ball.offsetLeft;
-  const finish = getComputedStyle(cat).left;
-  const edge = ball.offsetWidth / 2;
-  const wall = right ? rink.clientWidth - edge : edge;
-  const radius = edge - 5;
+  const end = toy.offsetLeft;
+  const finish = parseFloat(getComputedStyle(cat).left);
+  const edge = toy.offsetWidth / 2;
+  const wall = right ? lane.clientWidth - edge : edge;
   const direction = right ? 1 : -1;
-  // İlk sekmede kenara çarpıp patilere döner. Dönüş açısı yuvarlandığı mesafeye bağlı.
+  const height = lane.clientHeight;
   const frames = [];
-  const bounce = (x, y, height, begin, duration) => {
-    for (let i = frames.length ? 1 : 0; i <= 12; i++) {
-      const t = i / 12;
+  const shadows = [];
+  const frame = (offset, x, lift, angle = 0) => {
+    frames.push({ offset, left: x + 'px', transform: `translateY(${-lift}px) rotate(${angle}rad)` });
+    const size = 1 - Math.max(0, lift) / height;
+    shadows.push({ offset, left: x + 'px', opacity: size * size, transform: `scaleX(${size})` });
+  };
+  // Pati gerilirken oyuncak yerinde kalır. İlk temas %12'de, yakalama %83'te.
+  frame(0, from, initialLift);
+  frame(.12, from, 0);
+  // Kayma payını yola yayarak son karede şeklin birden dönmesini önle.
+  const radius = edge - 5;
+  const turn = 2 * Math.PI;
+  const roll = (end - from) / radius;
+  const slip = Math.round(roll / turn) * turn - roll;
+  const bounce = (x, y, lift, begin, until) => {
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16;
       const left = x + (y - x) * t;
-      const up = 4 * height * t * (1 - t);
-      frames.push({ offset: begin + duration * t, left: left + 'px',
-        transform: `translateY(${-up}px) rotate(${(left - from) / radius}rad)` });
+      const time = begin + (until - begin) * t;
+      const angle = kind === 'heart' ? 0 : (left - from) / radius + slip * Math.min(1, (time - .12) / .71);
+      frame(time, left, 4 * lift * t * (1 - t), angle);
     }
   };
-  const landing = wall + (end - wall) * .68;
-  bounce(from, wall, rink.clientHeight * .31, 0, .45);
-  bounce(wall, landing, rink.clientHeight * .065, .45, .32);
-  bounce(landing, end, 4, .77, .23);
-  rink.classList.add('chasing');
-  ball.animate(frames, 1050);
+  if (kind === 'star' || kind === 'butterfly') {
+    const rise = Math.max(0, toy.offsetTop - 2);
+    for (let i = 1; i <= 48; i++) {
+      const t = i / 48;
+      const arc = Math.sin(Math.PI * t);
+      const x = t < .55 ? from + (wall - from) * Math.sin(t / .55 * Math.PI / 2)
+        : wall + (end - wall) * (1 - Math.cos((t - .55) / .45 * Math.PI / 2));
+      if (kind === 'star') {
+        frame(.12 + .73 * t, x, rise * arc, direction * 2 * Math.PI * t);
+      } else {
+        const flutter = Math.sin(6 * Math.PI * t);
+        frame(.12 + .73 * t, x, rise * (.65 + .35 * flutter) * Math.min(1, arc * 4), direction * flutter * .42);
+      }
+    }
+  } else if (kind === 'heart') {
+    const middle = (from + wall) / 2;
+    bounce(from, middle, height * .21, .12, .32);
+    bounce(middle, wall, height * .36, .32, .56);
+    bounce(wall, end, height * .24, .56, .84);
+  } else if (kind === 'record') {
+    bounce(from, wall, 5, .12, .47);
+    bounce(wall, end - direction * 16, 2, .47, .83);
+    bounce(end - direction * 16, end, 0, .83, .96);
+  } else {
+    // Her sekmede enerji azalır. Son temasta top patiden bir parça geri yuvarlanır.
+    const impact = from + (wall - from) * .69;
+    const catchX = end + direction * 7;
+    bounce(from, impact, height * .32, .12, .39);
+    bounce(impact, wall, height * .09, .39, .54);
+    bounce(wall, catchX, height * .06, .54, .83);
+    bounce(catchX, end, 1, .83, .97);
+    scatterToy(lane, impact, direction, duration * .39);
+  }
+  scatterToy(lane, end, -direction, duration * .83);
+
+  lane.style.setProperty('--chase', duration + 'ms');
+  lane.classList.add('chasing');
+  const timing = { duration, easing: kind === 'heart' ? 'steps(28)' : 'linear' };
+  lane.querySelector('.toy-shadow').animate(shadows, timing);
+  toy.animate(frames, timing);
+  const pose = (offset, x, facing, easing = 'linear') => ({
+    offset, left: x + 'px', scale: facing + ' 1', easing,
+  });
+  const distance = finish - start;
   const run = cat.animate([
-    { left: start, scale: direction + ' 1', offset: 0 },
-    { left: start, scale: direction + ' 1', offset: .12, easing: 'cubic-bezier(.36,0,.62,1)' },
-    { left: finish, scale: direction + ' 1', offset: .75 },
-    { left: finish, scale: -direction + ' 1', offset: .82 },
-    { left: finish, scale: -direction + ' 1' },
-  ], 1050);
-  run.onfinish = () => rink.classList.remove('chasing');
-};
+    pose(0, start, direction, 'ease-out'),
+    pose(.08, start - 4 * direction, direction),
+    pose(.13, start + 5 * direction, direction, 'ease-in'),
+    pose(.34, start + distance * .25, direction),
+    pose(.59, start + distance * .61, direction, 'ease-out'),
+    pose(.7, start + distance * .83, direction),
+    pose(.7, start + distance * .83, -direction, 'ease-out'),
+    pose(.83, finish + 5 * direction, -direction, 'ease-out'),
+    pose(1, finish, -direction),
+  ], timing);
+  run.onfinish = () => lane.classList.remove('chasing');
+}
+for (const toy of document.querySelectorAll('.cat-toy')) toy.onclick = chaseToy;
+document.addEventListener('themechange', () => {
+  const lane = document.querySelector('.cat-play');
+  stopChase(lane);
+  lane.classList.remove('is-left');
+});
 
 $('seek').oninput = () => {
   seeking = true;
