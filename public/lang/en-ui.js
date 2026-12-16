@@ -163,6 +163,7 @@ I18N.add({
   "Davet linki kopyalandı": "Invite link copied",
   "İnternet kullanımı": "Data usage",
   "Anlık": "Current",
+  "Kar topunu yuvarla": "Roll the snowball",
   "Sesli sohbet": "Voice chat",
   "Senkron (sunucu)": "Sync (server)",
   "YouTube (tahmini)": "YouTube (estimated)",

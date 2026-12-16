@@ -528,3 +528,94 @@
     & .room-layout:not(.cinema,.cinema-chat) .player-wrap:not(.audio-only) { border: 1px solid #51b6db; }
   }
 }
+
+/* Kar topu, oynatıcıda bir video varken kendi satırında görünür. */
+.snow-play { display: none; }
+[data-theme=kis] .room[data-page=room] .room-layout:not(.cinema,.cinema-chat):has(.player-wrap:not(.audio-only) > #player-empty[hidden]) {
+  @media (min-width: 1000px) {
+    --rink: clamp(72px, 12dvh, 118px);
+    grid-template-rows: max(452px, 100dvh - var(--topbar-h) - var(--space-4) - var(--space-5) - var(--rink)) var(--rink);
+    row-gap: 0;
+    & > .stage { grid-row: 1 / 3; }
+    & > .side { height: auto; min-height: 0; align-self: stretch; }
+    & > .snow-play { display: block; grid-area: 2 / 2; }
+  }
+}
+
+/* Telefonda sohbet ayrı bir sekme. Klavye açıldığında alanı mesajlara bırak. */
+@media (max-width: 999px) and (min-height: 580px) {
+  [data-theme=kis] .room[data-page=room][data-pane=chat] .room-layout:not(.cinema,.cinema-chat):has(.player-wrap:not(.audio-only) > #player-empty[hidden]):not(:has(.chat-form:focus-within)) {
+    --rink: 78px;
+    & > .side { height: calc(var(--vv-h, 100dvh) - var(--topbar-h) - var(--share-h) - var(--dock-h) - var(--rink)); }
+    & > .snow-play {
+      display: block; position: fixed; z-index: 2;
+      bottom: var(--dock-h); left: 0; right: 0; max-width: 450px; margin-inline: auto;
+    }
+  }
+}
+.snow-play {
+  position: relative;
+  height: var(--rink);
+  container-type: size;
+  overflow: clip;
+  isolation: isolate;
+  --reach: min(20cqw, 63cqh);
+  --start: 21%;
+  --finish: 79%;
+}
+.snow-play::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 15%;
+  background: linear-gradient(#fff9eb, #cee7ec 65%, #9abfd3);
+  clip-path: polygon(0 95%, 4% 49%, 8% 32%, 12% 40%, 18% 26%, 34% 39%, 48% 24%, 63% 36%, 78% 24%, 88% 40%, 95% 35%, 100% 95%);
+}
+.snow-kitten {
+  position: absolute;
+  bottom: 1%;
+  height: min(94cqh, 30cqw);
+  left: var(--start);
+  translate: -50% 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.snow-play.is-left .snow-kitten { left: var(--finish); scale: -1 1; }
+#snowball {
+  position: absolute;
+  bottom: calc(9% - 5px);
+  left: calc(var(--start) + var(--reach));
+  translate: -50% 0;
+  padding: 5px;
+  width: clamp(44px, 47cqh, 52px);
+  aspect-ratio: 1;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+.snow-play.is-left #snowball { left: calc(var(--finish) - var(--reach)); }
+#snowball svg { width: 100%; filter: drop-shadow(0 2px 2px #3c617b88); }
+#snowball:is(:hover,:focus-visible) svg { filter: drop-shadow(0 0 6px #acf5ff); }
+.snow-blink { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .snow-tail { transform-origin: 43px 80px; animation: snow-wag 1.65s ease-in-out infinite alternate; }
+  .snow-head { transform-origin: 84px 64px; animation: snow-watch 3.2s ease-in-out infinite; }
+  .snow-blink { animation: snow-blink 4.7s infinite; }
+  .snow-leg-front { transform-origin: 78px 72px; animation: snow-tap 3.2s infinite; }
+  .snow-play:not(.chasing) #snowball svg { animation: snow-nudge 3.2s infinite; }
+  .snow-play.is-left #snowball svg { --tap: -1; }
+  .chasing .snow-stride { animation: snow-bound .23s ease-in-out infinite; }
+  .chasing .snow-head { animation: none; transform: rotate(4deg); }
+  .chasing .snow-leg, .chasing .snow-leg-front { transform-origin: 72px 72px; animation: snow-run .23s ease-in-out infinite; }
+  .chasing .snow-leg { animation-delay: -.115s; }
+  .chasing .snow-scarf { transform-origin: 70px 60px; animation: snow-wag .14s ease-in-out infinite alternate; }
+}
+@keyframes snow-watch { 45%, 70% { transform: translateY(3px) rotate(8deg); } }
+@keyframes snow-blink { 0%, 62%, 67%, 100% { opacity: 0; } 63%, 66% { opacity: 1; } }
+@keyframes snow-wag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+@keyframes snow-tap { 42%, 62% { transform: none; } 51% { transform: translate(10px,-5px); } }
+@keyframes snow-nudge { 49%, 92% { transform: none; } 67% { transform: translateX(calc(9px * var(--tap, 1))) rotate(calc(32deg * var(--tap, 1))); } }
+@keyframes snow-bound { 50% { transform: translateY(-6px); } }
+@keyframes snow-run { 25% { transform: translateX(9px) rotate(-8deg); } 75% { transform: translateX(-8px) rotate(8deg); } }

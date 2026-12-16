@@ -7056,6 +7056,52 @@ document.addEventListener('keydown', (e) => {
   nudge(e.key === 'ArrowLeft' ? -1 : 1);
 });
 
+// Kar topu yerel bir oyuncak. Video konumu ve odanın paylaşılan durumu değişmez.
+$('snowball').onclick = () => {
+  const ball = $('snowball');
+  const rink = ball.parentElement;
+  const cat = rink.querySelector('.snow-kitten');
+  // Yeni bir tıklama, koşuyu o anki konumdan tersine çevirir.
+  const from = ball.offsetLeft;
+  const start = getComputedStyle(cat).left;
+  for (const el of [ball, cat]) for (const a of el.getAnimations()) a.cancel();
+  const right = rink.classList.toggle('is-left');
+  rink.classList.remove('chasing');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const end = ball.offsetLeft;
+  const finish = getComputedStyle(cat).left;
+  const edge = ball.offsetWidth / 2;
+  const wall = right ? rink.clientWidth - edge : edge;
+  const radius = edge - 5;
+  const direction = right ? 1 : -1;
+  // İlk sekmede kenara çarpıp patilere döner. Dönüş açısı yuvarlandığı mesafeye bağlı.
+  const frames = [];
+  const bounce = (x, y, height, begin, duration) => {
+    for (let i = frames.length ? 1 : 0; i <= 12; i++) {
+      const t = i / 12;
+      const left = x + (y - x) * t;
+      const up = 4 * height * t * (1 - t);
+      frames.push({ offset: begin + duration * t, left: left + 'px',
+        transform: `translateY(${-up}px) rotate(${(left - from) / radius}rad)` });
+    }
+  };
+  const landing = wall + (end - wall) * .68;
+  bounce(from, wall, rink.clientHeight * .31, 0, .45);
+  bounce(wall, landing, rink.clientHeight * .065, .45, .32);
+  bounce(landing, end, 4, .77, .23);
+  rink.classList.add('chasing');
+  ball.animate(frames, 1050);
+  const run = cat.animate([
+    { left: start, scale: direction + ' 1', offset: 0 },
+    { left: start, scale: direction + ' 1', offset: .12, easing: 'cubic-bezier(.36,0,.62,1)' },
+    { left: finish, scale: direction + ' 1', offset: .75 },
+    { left: finish, scale: -direction + ' 1', offset: .82 },
+    { left: finish, scale: -direction + ' 1' },
+  ], 1050);
+  run.onfinish = () => rink.classList.remove('chasing');
+};
+
 $('seek').oninput = () => {
   seeking = true;
   $('time-cur').textContent = fmtTime($('seek').value);
