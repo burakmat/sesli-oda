@@ -841,6 +841,82 @@ test('kontrol: yalnizKamera parça tutmaz, parçanın üstünden sürükleme kam
   kontrol.coz();
 });
 
+test('kontrol: kurallı oyunda C tuşu oturtulmuş kameraya döner (hazir)', async () => {
+  const cerceve = { hedef: [0, -15], uzaklik: 198, egim: 65, yon: 0, ust: 247 };
+  const { d, kontrol, tus } = await kisayolDuzeni({ yalnizKamera: true, hazir: () => cerceve });
+  tus('c');
+  tus('c');
+  assert.deepEqual(d.kameralar, [cerceve, cerceve]);
+  assert.notEqual(d.kameralar[0].hedef, cerceve.hedef, 'kopya verilir');
+  kontrol.coz();
+  // hazir null: hazır açılar arasında geçilir
+  const b = await kisayolDuzeni({ hazir: () => null });
+  b.tus('c');
+  assert.equal(b.d.kameralar[0].uzaklik, 70); // koltugum -> elim
+  b.kontrol.coz();
+});
+
+test('kamera: sinirla ust ile uzaklık sınırını açar (en çok UZAK.enUst), kaydır/yaklaş korur', async () => {
+  const k = await yukle('kamera');
+  assert.equal(k.sinirla({ uzaklik: 300 }).uzaklik, 220);
+  assert.equal(k.sinirla({ uzaklik: 9999 }).ust, undefined);
+  const c = k.sinirla({ hedef: [0, 0], uzaklik: 300, egim: 65, yon: 0, ust: 320 });
+  assert.deepEqual(c, { hedef: [0, 0], uzaklik: 300, egim: 65, yon: 0, ust: 320 });
+  assert.equal(k.yaklas(c, 0.5).uzaklik, 320);
+  assert.equal(k.kaydir(c, 10, 0).ust, 320);
+  assert.equal(k.dondur(c, 10).ust, 320);
+  assert.equal(k.sinirla({ uzaklik: 9999, ust: 9999 }).uzaklik, k.UZAK.enUst);
+  assert.equal(k.sinirla({ uzaklik: 200, ust: 10 }).ust, 220); // ust 220'den aşağı inmez
+});
+
+test('kamera: izdus cizim geometrisiyle; hedef tuvalin ortası, yakın kenar aşağıda, yon döndürür', async () => {
+  const k = await yukle('kamera');
+  const kam = { hedef: [0, 0], uzaklik: 200, egim: 65, yon: 0 };
+  assert.deepEqual(k.izdus(kam, [0, 0], 1000, 600), [500, 300]);
+  const yakin = k.izdus(kam, [0, 50], 1000, 600);
+  const uzak = k.izdus(kam, [0, -50], 1000, 600);
+  assert.ok(yakin[1] > 300 && uzak[1] < 300);
+  assert.ok(300 - uzak[1] < yakin[1] - 300, 'perspektif: uzak taraf küçük görünür');
+  const sag = k.izdus(kam, [50, 0], 1000, 600);
+  assert.ok(sag[0] > 500 && Math.abs(sag[1] - 300) < 1e-9);
+  // yon 90: masanın +z'si ekranın sağı
+  const d = k.izdus({ ...kam, yon: 90 }, [0, 50], 1000, 600);
+  assert.ok(d[0] > 500 && Math.abs(d[1] - 300) < 1e-6);
+  // Tam üstten (egim 80), dikey FOV 45: hedefteki yarı yükseklik uzaklik * tan(22.5)
+  const ust = { hedef: [0, 0], uzaklik: 100, egim: 90, yon: 0 };
+  const kenar = k.izdus(ust, [0, -100 * Math.tan(Math.PI / 8)], 800, 600);
+  assert.ok(Math.abs(kenar[1]) < 1e-6);
+});
+
+test('kamera: cerceve bütün noktaları tuvale ve engellerin dışına sığdıran en küçük uzaklığı verir', async () => {
+  const k = await yukle('kamera');
+  const noktalar = [[-110, 0], [110, 0], [0, -75], [0, 75]];
+  const sec = { en: 1000, boy: 650, egim: 65 };
+  const d = k.cerceve(noktalar, sec);
+  const icinde = (uz, en, boy, engeller = []) => noktalar.every((n) => {
+    const [x, y] = k.izdus({ hedef: [0, 0], uzaklik: uz, egim: 65, yon: 0 }, n, en, boy);
+    return x >= 6 && x <= en - 6 && y >= 6 && y <= boy - 6 && !engeller.some((r) => x > r.x0 - 6 && x < r.x1 + 6 && y > r.y0 - 6 && y < r.y1 + 6);
+  });
+  assert.ok(icinde(d, 1000, 650));
+  assert.ok(!icinde(d - 2, 1000, 650), 'bir adım yakını sığmaz');
+  // Dar (dikey) tuval daha uzak kamera ister
+  assert.ok(k.cerceve(noktalar, { ...sec, en: 390, boy: 600 }) > d);
+  // Alttaki istaka bandı yakın koltuğu yukarı iter: uzaklık artar, nokta bandın üstünde kalır
+  const engeller = [{ x0: 0, y0: 560, x1: 1000, y1: 650 }];
+  const de = k.cerceve(noktalar, { ...sec, engeller });
+  assert.ok(de > d && icinde(de, 1000, 650, engeller));
+  // Sığmazsa üst sınır
+  assert.equal(k.cerceve(noktalar, { ...sec, engeller: [{ x0: 0, y0: 0, x1: 1000, y1: 650 }] }), k.UZAK.enUst);
+  // cerceveAra: hedef ancak uzaklığı en az 6 kısaltıyorsa kayar; sol üst panel varsa kaydırma daha yakın kamera verir
+  const a0 = k.cerceveAra(noktalar, sec);
+  assert.ok(a0.hedef[0] === 0 && a0.hedef[1] === 0 ? a0.uzaklik === d : a0.uzaklik <= d - 6);
+  assert.deepEqual(k.cerceveAra([[-5, -5], [5, 5]], sec), { hedef: [0, 0], uzaklik: 60 });
+  const panel = [{ x0: 8, y0: 8, x1: 308, y1: 330 }];
+  const ara = k.cerceveAra(noktalar, { ...sec, engeller: panel });
+  assert.ok(ara.uzaklik < k.cerceve(noktalar, { ...sec, engeller: panel }));
+  assert.equal(k.cerceve(noktalar, { ...sec, engeller: panel, hedef: ara.hedef }), ara.uzaklik);
+});
+
 test('kural-hud: sureKaldi kendi süremi yerel saat farkıyla verir, süre yoksa null', async () => {
   const { sureKaldi } = await yukle('kural-hud');
   const game = { me: 'Ali', now: 1000, deadlines: { Ali: 31000 } };
@@ -893,4 +969,109 @@ test('zarOzeti: atlanan zar varsa bildirir', async () => {
   const r = { degerler: [{ id: 'a', deger: 2 }, { id: 'b', deger: 4 }], toplam: 6, atlanan: 0 };
   assert.equal(zarOzeti(r), 'Zarlar: 2, 4 — toplam 6');
   assert.equal(zarOzeti({ ...r, atlanan: 2 }), 'Zarlar: 2, 4 — toplam 6 (2 zar atılmadı)');
+});
+
+// ---- kural-hud: küçük sahte DOM (yalnız kur/goster/ciz'in kullandıkları) ----
+function sahteDom() {
+  const yeni = (tag) => {
+    const e = {
+      tagName: tag.toUpperCase(), children: [], parentElement: null, attrs: {}, dataset: {}, style: { setProperty() {} },
+      hidden: false, disabled: false, onclick: null, _metin: '', className: '',
+      get classList() {
+        const ad = () => this.className.split(/\s+/).filter(Boolean);
+        return {
+          add: (...c) => { this.className = [...new Set([...ad(), ...c])].join(' '); },
+          remove: (...c) => { this.className = ad().filter((x) => !c.includes(x)).join(' '); },
+          contains: (c) => ad().includes(c),
+          toggle: (c, zorla) => {
+            const var_ = ad().includes(c);
+            const olsun = zorla === undefined ? !var_ : Boolean(zorla);
+            if (olsun) this.classList.add(c); else this.classList.remove(c);
+            return olsun;
+          },
+        };
+      },
+      get textContent() { return this._metin + this.children.map((c) => c.textContent).join(''); },
+      set textContent(v) { this.children = []; this._metin = String(v); },
+      get childElementCount() { return this.children.length; },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] ?? null; },
+      append(...c) { for (const x of c) { x.parentElement = this; this.children.push(x); } },
+      replaceChildren(...c) { this.children = []; this._metin = ''; this.append(...c); },
+      remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((x) => x !== this); },
+      contains(x) { for (let p = x; p; p = p.parentElement) if (p === this) return true; return false; },
+      querySelectorAll(sec) {
+        const out = [];
+        const gez = (e) => { for (const c of e.children) { if (eslesir(c, sec)) out.push(c); gez(c); } };
+        gez(this);
+        return out;
+      },
+      querySelector(sec) { return this.querySelectorAll(sec)[0] || null; },
+      focus() { globalThis.document.activeElement = this; },
+      getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 40, width: 100, height: 40 }),
+      getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }),
+      toBlob() {},
+    };
+    return e;
+  };
+  const eslesir = (e, sec) => {
+    if (sec === '[data-odak]') return e.dataset.odak !== undefined;
+    if (sec.startsWith('.')) return sec.slice(1).split(':')[0].split('.').every((c) => e.className.split(' ').includes(c));
+    return e.tagName === sec.toUpperCase();
+  };
+  return { createElement: yeni, activeElement: null, documentElement: yeni('html') };
+}
+
+test('kural-hud: Oyunu bitir düğmesi görünümler arasında aynı öğe; seçim şeridi ayrı; dar ekran Skor düğmesi aria-expanded', async () => {
+  const eski = { document: globalThis.document };
+  globalThis.document = sahteDom();
+  try {
+    const { kur } = await yukle('kural-hud');
+    const kap = document.createElement('div');
+    const giden = [];
+    const hud = kur(kap, { ag: { oyun: (tur, key) => giden.push([tur, key]), hamle: async () => ({}) } });
+    const panel = kap.querySelector('.masa-kural-panel');
+    const serit = kap.querySelector('.masa-kural-serit');
+    const bul = (metin) => kap.querySelectorAll('button').find((b) => b.textContent === metin);
+    const game = (o = {}) => ({ id: 1, me: 'Ali', players: ['Ali', 'Veli'], humans: ['Ali', 'Veli'], turn: 'Ali', done: false, now: 0, ...o });
+    const sahne = (hud) => ({ el: [], hud, baslik: 'Batak' });
+    const secim = { tur: 'secim', baslik: 'İhale', secenekler: [{ etiket: 'Pas', hamle: { type: 'pass' } }, { etiket: '7', hamle: { type: 'bid', n: 7 } }] };
+    const skor = { tur: 'skor', satirlar: [{ ad: 'Ali', puan: 0 }, { ad: 'Veli', puan: 0 }] };
+    hud.goster({ key: 'batak', game: game() }, sahne([skor, secim]));
+    const bitir = bul('Oyunu bitir');
+    assert.ok(bitir);
+    // Seçim panelde değil şeritte
+    assert.equal(serit.hidden, false);
+    assert.ok(serit.contains(bul('Pas')) && !panel.contains(bul('Pas')));
+    assert.ok(panel.contains(kap.querySelector('.masa-kural-skor')));
+    // Yeni görünüm: düğme aynı öğe kalır (arada gelen tıklama kaybolmaz)
+    bitir.onclick();
+    assert.equal(bitir.textContent, 'Emin misin? Tekrar bas');
+    assert.ok(bitir.className.includes('danger'));
+    hud.goster({ key: 'batak', game: game({ turn: 'Veli' }) }, sahne([skor]));
+    assert.equal(bul('Emin misin? Tekrar bas'), bitir);
+    assert.equal(serit.hidden, true, 'seçim yoksa şerit gizli');
+    bitir.onclick();
+    assert.deepEqual(giden, [['bitir', 'batak']]);
+    assert.equal(bitir.textContent, 'Oyunu bitir');
+    // Skor düğmesi: başta kapalı (dar ekranda CSS öğeleri gizler), basınca açılır
+    const ac = kap.querySelector('.masa-kural-ac');
+    assert.equal(ac.getAttribute('aria-expanded'), 'false');
+    assert.equal(ac.getAttribute('aria-controls'), 'masa-kural-ogeler');
+    assert.ok(panel.className.includes('ozet'));
+    ac.onclick();
+    assert.equal(ac.getAttribute('aria-expanded'), 'true');
+    assert.ok(!panel.className.includes('ozet'));
+    // Bitince panel 'bitti' sınıfı alır (dar ekranda uzun olabilir); bitir gizlenir
+    hud.goster({ key: 'batak', game: game({ done: true, standings: [{ name: 'Ali', score: 3 }, { name: 'Veli', score: 3 }] }) }, sahne([skor]));
+    assert.ok(panel.className.includes('bitti'));
+    assert.equal(kap.querySelector('.masa-kural-alt').hidden, true);
+    const satirlar = kap.querySelector('.masa-kural-siralama').children;
+    assert.deepEqual(satirlar.map((li) => li.className), ['ben', ''], 'beraberlikte birinci vurgulanmaz');
+    hud.gizle();
+    assert.equal(ac.getAttribute('aria-expanded'), 'false');
+    hud.coz();
+  } finally {
+    globalThis.document = eski.document;
+  }
 });

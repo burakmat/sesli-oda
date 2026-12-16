@@ -7,8 +7,9 @@ import { baglan } from './ag.mjs';
 import { bagla } from './kontrol.mjs';
 import { kur as hudKur } from './hud.mjs';
 import { kur as kuralHudKur } from './kural-hud.mjs';
-import { HAZIR, sinirla } from './kamera.mjs';
+import { HAZIR, UZAK, cerceveAra, sinirla } from './kamera.mjs';
 import { layout } from './sahne/serbest.mjs';
+import { HALKA, cerceveNoktalari } from './sahne/ortak.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
 let kuruluyor = null; // ilk kurulum sözü
@@ -26,6 +27,12 @@ let kuralKip = false;         // kontrol ve hud şu an kurallı kipte mi
 const sahneler = new Map();   // anahtar -> yüklenen sahne modülü (yüklenirken null)
 const SAHNE_ADI = /^[a-z]+$/;
 const alinma = new WeakMap(); // görünüm nesnesi -> ilk geldiği yerel an (aynı görünüm yeniden verilince saat kaymasın)
+// Kurallı oyunun kamera çerçevesi: girişte serbest kamera saklanır, bütün koltuklar ve orta görünecek biçimde oturtulur;
+// oyun kapanınca serbest kamera geri gelir. Oyun, oyuncu sayısı ya da tuval boyu değişince yeniden oturtulur.
+const KURAL_EGIM = 65;         // geniş ekranda çerçeve eğimi (dar ekranda üstten görünüm kilidi: 80)
+let serbestKam = null;         // kurallı kipe girerken saklanan serbest kamera
+let cerceveKam = null;         // oturtulmuş kamera (C tuşu buna döner)
+let cerceveImza = null;        // oturtmanın dayandığı oyun/boy imzası
 
 // Koltuk halkası: oda adları herkeste aynı sıralı listedir; ben'den sonrakiler halka sırasıyla dizilir,
 // böylece her istemcide komşuluk aynı kalır (layout ben'i alt kenara koyar, ötekileri bu sırayla dizer).
@@ -37,6 +44,9 @@ export function halka(adlar, ben) {
 }
 
 const dar = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+
+// Dikey (en < boy) tuvalde koltuk halkası daralır: yan koltuklar ekrana kartlar okunur boyda sığar (ortak.mjs HALKA).
+export const halkaSec = (en, boy) => (en > 0 && boy > 0 && en / boy < 1 ? { x: 50, z: HALKA.z } : HALKA);
 
 // Dar ekranda eğim ve yön üstten görünüme kilitli (yalnız kaydır/yaklaştır).
 function kameraKoy(k) {
@@ -102,7 +112,40 @@ function kontrolBagla() {
       planla();
     },
     yalnizKamera: kuralKip,
+    hazir: () => (kuralKip ? cerceveKam : null),
   });
+}
+
+// Kurallı oyunun kamerasını oturtur (imza değişmediyse dokunmaz: kullanıcının kaydırıp yaklaştırdığı kalır).
+// Engeller kural HUD'unun o anki paneli ve istakası (tuvale göre).
+function cercevele(o, m, halka) {
+  const { canvas, kuralHud } = kurulum;
+  const r = canvas.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return;
+  const oyuncular = Array.isArray(o.game.players) ? o.game.players : [];
+  const n = oyuncular.length || 1;
+  const benOyuncu = oyuncular.includes(o.game.me);
+  const ince = dar();
+  const imza = [o.key, o.game.id, n, benOyuncu, Math.round(r.width), Math.round(r.height), ince].join('|');
+  if (imza === cerceveImza) return;
+  cerceveImza = imza;
+  const egim = ince ? HAZIR.ustten.egim : KURAL_EGIM;
+  const noktalar = cerceveNoktalari(n, { halka, elBoyu: Number.isFinite(m.elBoyu) ? m.elBoyu : 13, benOyuncu });
+  const engeller = kuralHud.engeller().map((e) => ({ x0: e.left - r.left, y0: e.top - r.top, x1: e.right - r.left, y1: e.bottom - r.top }));
+  const { hedef, uzaklik } = cerceveAra(noktalar, { en: r.width, boy: r.height, egim, engeller });
+  if (!serbestKam) serbestKam = kam;
+  cerceveKam = { hedef, uzaklik, egim, yon: 0, ust: Math.max(UZAK.ust, Math.min(UZAK.enUst, uzaklik * 1.25)) };
+  kameraKoy(cerceveKam);
+}
+
+// Kurallı kipten çıkış: oturtma unutulur, saklanan serbest kamera geri gelir.
+function serbestKameraGeri() {
+  cerceveImza = null;
+  cerceveKam = null;
+  if (!serbestKam) return;
+  const k = serbestKam;
+  serbestKam = null;
+  kameraKoy(k);
 }
 
 // Kip değişimi: tutulan serbest parça yerelde bırakılır (kontrol.coz), yerel sürükleme konumları silinir, kontrol
@@ -115,7 +158,7 @@ function kipAyarla(kurali) {
   yerelKonum.clear();
   cizim.vurgula(null);
   hud.kip(kurali);
-  if (!kurali) kuralHud.gizle();
+  if (!kurali) { kuralHud.gizle(); serbestKameraGeri(); }
   if (kontrol) kontrol = kontrolBagla();
 }
 
@@ -129,9 +172,12 @@ function kuralCiz() {
     kuralHud.goster(o, { masa: [], el: [], hud: [] }, () => null);
     return;
   }
-  const s = m.layout(o.game);
+  const r = kurulum.canvas.getBoundingClientRect();
+  const halka = halkaSec(r.width, r.height);
+  const s = m.layout(o.game, { halka });
   cizim.guncelle({ masa: s.masa });
   kuralHud.goster(o, { ...s, baslik: typeof m.baslik === 'string' ? m.baslik : '' }, (id) => m.click(o.game, id));
+  cercevele(o, m, halka);
 }
 
 function ciz() {
@@ -301,9 +347,12 @@ export async function ac(kap, secenek) {
   if (tamam && bu === oturum && acik) { ciz(); kurulum.canvas.focus({ preventScroll: true }); }
 }
 
-// Dar ekranda yön değişince/yeniden boyutlanınca kamera üstten görünüme geri kilitlenir.
+// Dar ekranda yön değişince/yeniden boyutlanınca kamera üstten görünüme geri kilitlenir; kurallı oyunda tuval boyu
+// değiştiyse çerçeve yeniden oturtulur (çizimde imza karşılaştırılır).
 function boyutDegisti() {
-  if (acik && dar()) kameraKoy(kam);
+  if (!acik) return;
+  if (dar()) kameraKoy(kam);
+  if (oyun) planla();
 }
 
 // Sekmeden çıkınca: dinleme ve çizim durur, Cizim ve HUD yerinde kalır.
@@ -321,6 +370,10 @@ export function kapat() {
   window.removeEventListener('resize', boyutDegisti);
   window.removeEventListener('orientationchange', boyutDegisti);
   oyun = null; // açılışta secenek.oyun() yeniden okunur
+  if (serbestKam) kam = serbestKam; // açılışta serbest kamerayla başlanır; oyun sürüyorsa yeniden oturtulur
+  serbestKam = null;
+  cerceveKam = null;
+  cerceveImza = null;
   if (k) {
     k.kuralHud.gizle();
     k.hud.sifirla();

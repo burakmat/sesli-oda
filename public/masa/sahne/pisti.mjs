@@ -1,7 +1,8 @@
 // Pişti sahnesi (saf): kural motoru görünümü -> çizilecek SahneBilesen listeleri, HUD ögeleri, tıklama.
-import { koltukYeri, oturmaSirasi, kapaliEl, KART_Y } from './ortak.mjs';
+import { koltukYeri, oturmaSirasi, kapaliEl, KART_Y, desteX } from './ortak.mjs';
 
 export const baslik = 'Pişti'; // kural HUD'unun üst satırında görünen oyun adı
+export const elBoyu = 4; // en dolu el (kamera çerçevesi yelpazeyi buna göre ayırır)
 
 const kartId = (c) => `k:${c.r}${c.s}`;
 const SIRA_RENK = { S: 0, H: 1, D: 2, C: 3 };
@@ -14,7 +15,8 @@ function flashMetni(f) {
   return null;
 }
 
-export function layout(view) {
+// secenek.halka: koltuk halkasının yarıçapları { x, z } (ortak.mjs HALKA; dar ekranda masa.mjs daha dar verir).
+export function layout(view, { halka } = {}) {
   const oyuncular = view.players || [];
   const ben = oyuncular.includes(view.me) ? view.me : null;
   const sira = oturmaSirasi(oyuncular, view.me);
@@ -22,7 +24,7 @@ export function layout(view) {
   const legalI = new Set((view.legal || []).filter((h) => h.type === 'play').map((h) => h.i));
   const masa = [];
 
-  if (view.deckCount > 0) masa.push({ id: 'deste', tur: 'deste', kod: null, acik: false, konum: [-30, view.deckCount * 0.03, 0], aci: 0, adet: view.deckCount });
+  if (view.deckCount > 0) masa.push({ id: 'deste', tur: 'deste', kod: null, acik: false, konum: [-desteX(halka), view.deckCount * 0.03, 0], aci: 0, adet: view.deckCount });
   const alt = Math.max(0, (view.pileCount || 0) - 1);
   if (alt > 0) masa.push({ id: 'yigin', tur: 'deste', kod: null, acik: false, konum: [0, alt * 0.03, 0], aci: 0, adet: alt });
   const ust = (view.pile || [])[0];
@@ -30,7 +32,7 @@ export function layout(view) {
 
   const el = [];
   sira.forEach((ad, i) => {
-    const yer = koltukYeri(i, n);
+    const yer = koltukYeri(i, n, halka);
     const adet = (view.taken || {})[ad] | 0;
     if (adet > 0) masa.push({ id: `alinan:${ad}`, tur: 'deste', kod: null, acik: false, konum: [yer.x / 2, adet * 0.03, yer.z / 2], aci: yer.aci, adet });
     const e = (view.hands || {})[ad] || [];

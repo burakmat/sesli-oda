@@ -19,7 +19,8 @@ const KAMERA_EYLEMLERI = ['kaydir', 'yaklas', 'dondur', 'kameraGec', 'iptal']; /
 // yerel(id, x, z) yerel yer değiştirme (x === null: kaldır).
 // yalnizKamera (kurallı oyun): parçalar tutulmaz/taşınmaz, parçanın üstünden sürükleme de kamerayı kaydırır; hedef
 // kısayolları, menü, Shift+R ve '?' listesi kapalı. Kamera tuşları ve hareketleri aynen çalışır.
-export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {}, yalnizKamera = false }) {
+// hazir(): kurallı oyunun oturtulmuş kamerası ya da null; verilirse C tuşu hazır açılar yerine ona döner.
+export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () => null, yerel = () => {}, yalnizKamera = false, hazir = () => null }) {
   const kapat = [];
   const dinle = (hedef, olay, f, secenek) => {
     hedef.addEventListener(olay, f, secenek);
@@ -361,6 +362,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, bul = () =>
       && Math.abs(z.uzaklik - k.uzaklik) < 0.01 && Math.abs(z.egim - k.egim) < 0.01 && Math.abs(z.yon - k.yon) < 0.01;
   };
   function kameraGec() {
+    const h = hazir();
+    if (h) return kameraKoy({ ...h, hedef: [...h.hedef] });
     const k = kameraAl();
     const i = KAMERA_ADLARI.findIndex((ad) => hazirMi(k, HAZIR[ad]));
     kameraKoy({ ...HAZIR[KAMERA_ADLARI[(i + 1) % KAMERA_ADLARI.length]] });

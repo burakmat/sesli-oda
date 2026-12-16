@@ -2,7 +2,7 @@
 // Boşta kare çizilmez: yalnız guncelle/kamera/animasyon/kalite değişince requestAnimationFrame istenir.
 import * as THREE from '/vendor/three.module.min.js';
 import { fark } from './fark.mjs';
-import { HAZIR, MASA, sinirla } from './kamera.mjs';
+import { FOV, HAZIR, MASA, sinirla } from './kamera.mjs';
 import { atlas, uv } from './bilesen/yuzler.mjs';
 import { resimGecerli, sayac } from './bilesen/resimler.mjs';
 
@@ -13,7 +13,6 @@ const TAHTA_B = 50;
 const KAPASITE = 600; // örnek (instance) üst sınırı; masa sınırı 300
 const KALDIRMA = 1.5;
 const KAYMA_MS = 180, YUVARLANMA_MS = 600;
-const FOV = 45;
 const KALITELER = {
   dusuk: { oran: 1, aa: false, golge: false, duz: false },
   orta: { oran: 1.5, aa: true, golge: false, duz: false },

@@ -255,3 +255,88 @@ test('batak sahnesi: kimlikler tekil, izleyicide el boş', async () => {
   assert.ok(ilk.every((k) => k.aci === yer.aci));
   assert.equal(click({ ...iz }, s.el[0].id), null);
 });
+
+// ---- Koltuk halkası ve kamera çerçevesi ----
+test('ortak: koltukYeri varsayılan halkada masa kenarının dışında; halka verilince onun yarıçaplarında', async () => {
+  const { koltukYeri, HALKA } = await yukle('sahne/ortak');
+  const { MASA } = await yukle('kamera');
+  assert.deepEqual(HALKA, { x: MASA.x + 8, z: MASA.z + 8 });
+  const yak = (a, b) => Math.abs(a - b) < 1e-9;
+  const alt = koltukYeri(0, 4);
+  assert.ok(yak(alt.x, 0) && yak(alt.z, HALKA.z) && alt.aci === 0);
+  const sag = koltukYeri(1, 4);
+  assert.ok(yak(sag.x, HALKA.x) && yak(sag.z, 0) && yak(sag.aci, 90));
+  const dar = { x: 50, z: 68 };
+  assert.ok(yak(koltukYeri(1, 4, dar).x, 50) && yak(koltukYeri(2, 4, dar).z, -68));
+  assert.deepEqual(koltukYeri(1, 4, {}), sag, 'eksik halka varsayılana döner');
+  assert.deepEqual(koltukYeri(1, 4, { x: NaN, z: -3 }), sag);
+});
+
+test('ortak: cerceveNoktalari koltuk yelpazelerini ve ortayı kapsar; el küçülse de aynı; oyuncunun alt yelpazesi yok', async () => {
+  const { cerceveNoktalari, koltukYeri } = await yukle('sahne/ortak');
+  for (const n of [2, 3, 4]) {
+    const noktalar = cerceveNoktalari(n, { elBoyu: 13 });
+    const maxX = Math.max(...noktalar.map((p) => Math.abs(p[0])));
+    const maxZ = Math.max(...noktalar.map((p) => Math.abs(p[1])));
+    for (let i = 0; i < n; i++) {
+      const y = koltukYeri(i, n);
+      assert.ok(Math.abs(y.x) < maxX && Math.abs(y.z) < maxZ, `koltuk ${i}/${n}`);
+    }
+  }
+  // 13 kartlık yelpaze alt koltukta x yönünde ±(6·3 + 3.15 + 2) kadar
+  const alt = cerceveNoktalari(2, { elBoyu: 13 }).filter((p) => p[1] > 60);
+  assert.ok(Math.abs(Math.max(...alt.map((p) => p[0])) - 23.15) < 1e-9);
+  // benOyuncu: alt koltukta yalnız yığın (yer/2) kalır
+  const oyuncu = cerceveNoktalari(2, { elBoyu: 13, benOyuncu: true });
+  assert.ok(Math.max(...oyuncu.map((p) => p[1])) < 50);
+  assert.ok(Math.min(...oyuncu.map((p) => p[1])) < -70, 'üst koltuk yine içeride');
+  // Dar halka
+  const dar = cerceveNoktalari(4, { halka: { x: 50, z: 68 } });
+  assert.ok(Math.max(...dar.map((p) => Math.abs(p[0]))) < 60);
+});
+
+test('pisti sahnesi: dar halkada yan koltuklar halkada, deste ortaya yaklaşır ve yan yığınla çakışmaz', async () => {
+  const { layout } = await yukle('sahne/pisti');
+  const { koltukYeri, desteX } = await yukle('sahne/ortak');
+  const halka = { x: 50, z: 68 };
+  assert.equal(desteX(), 30);
+  assert.equal(desteX(halka), 14);
+  const oy = ['A', 'B', 'C', 'D'];
+  const v = pistiGoruntu(oy, 'A', (g) => { for (const p of oy) g.taken[p] = new Array(7).fill(g.pile[0]); });
+  assert.equal(layout(v).masa.find((b) => b.id === 'deste').konum[0], -30, 'varsayılan yer değişmedi');
+  const s = layout(v, { halka });
+  const deste = s.masa.find((b) => b.id === 'deste');
+  assert.equal(deste.konum[0], -14);
+  const yanEl = s.masa.filter((b) => b.sahip === 'B');
+  const yer = koltukYeri(1, 4, halka);
+  assert.ok(yanEl.every((k) => Math.abs(k.konum[0] - yer.x) < 1e-9), 'yan koltuğun eli dar halkada');
+  // Kart ayak izleri (aci 0: 6.3 x 8.8, aci 90: 8.8 x 6.3) masa üstünde (sahipsiz) birbirine girmez
+  const iz = (b) => {
+    const yatay = Math.round(b.aci) % 180 === 90;
+    const [w, h] = yatay ? [8.8, 6.3] : [6.3, 8.8];
+    return { x0: b.konum[0] - w / 2, x1: b.konum[0] + w / 2, z0: b.konum[2] - h / 2, z1: b.konum[2] + h / 2, id: b.id };
+  };
+  const masa = s.masa.filter((b) => !b.sahip && b.id !== 'yigin').map(iz);
+  for (let i = 0; i < masa.length; i++) {
+    for (let j = i + 1; j < masa.length; j++) {
+      const a = masa[i], b = masa[j];
+      if (a.id.startsWith('k:') || b.id.startsWith('k:')) continue; // ortadaki açık kart yığının üstünde
+      const carpisir = a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
+      assert.ok(!carpisir, `${a.id} ile ${b.id} çakışıyor`);
+    }
+  }
+});
+
+test('batak sahnesi: halka seçeneği yelpazeleri ve yerdeki kartları dar halkaya taşır', async () => {
+  const { layout } = await yukle('sahne/batak');
+  const { koltukYeri } = await yukle('sahne/ortak');
+  const { B, g } = batakKur(() => {});
+  const ad = g.players[0];
+  const halka = { x: 50, z: 68 };
+  const s = layout(batakGor(B, g, ad), { halka });
+  const ikinci = g.players[1];
+  const yer = koltukYeri(1, 4, halka);
+  const yan = s.masa.filter((b) => b.sahip === ikinci);
+  assert.equal(yan.length, 13);
+  assert.ok(yan.every((k) => Math.abs(k.konum[0] - yer.x) < 1e-9));
+});

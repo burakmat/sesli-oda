@@ -2,6 +2,7 @@
 import { koltukYeri, oturmaSirasi, kapaliEl, KART_Y } from './ortak.mjs';
 
 export const baslik = 'Batak'; // kural HUD'unun üst satırında görünen oyun adı
+export const elBoyu = 13; // en dolu el (kamera çerçevesi yelpazeyi buna göre ayırır)
 
 const kartId = (c) => `k:${c.r}${c.s}`;
 const KOZ = { S: '♠ Maça', H: '♥ Kupa', D: '♦ Karo', C: '♣ Sinek' };
@@ -31,7 +32,8 @@ function skorEk(view, ad) {
   return ad === view.bidder ? `söz ${view.high} · ${el}` : el;
 }
 
-export function layout(view) {
+// secenek.halka: koltuk halkasının yarıçapları { x, z } (ortak.mjs HALKA; dar ekranda masa.mjs daha dar verir).
+export function layout(view, { halka } = {}) {
   const oyuncular = view.players || [];
   const ben = oyuncular.includes(view.me) ? view.me : null;
   const sira = oturmaSirasi(oyuncular, view.me);
@@ -41,7 +43,7 @@ export function layout(view) {
   const el = [];
 
   sira.forEach((ad, i) => {
-    const yer = koltukYeri(i, n);
+    const yer = koltukYeri(i, n, halka);
     const e = (view.hands || {})[ad] || [];
     if (ad === ben) {
       e.forEach((c, k) => {
@@ -53,7 +55,7 @@ export function layout(view) {
   (view.trick || []).forEach((t, k) => {
     const i = sira.indexOf(t.by);
     if (i < 0) return;
-    const yer = koltukYeri(i, n);
+    const yer = koltukYeri(i, n, halka);
     masa.push({ id: kartId(t.card), tur: 'kart', kod: { r: t.card.r, s: t.card.s }, acik: true, konum: [yer.x * 0.2, KART_Y + k * 0.01, yer.z * 0.2], aci: yer.aci });
   });
 
