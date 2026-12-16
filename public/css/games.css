@@ -3981,7 +3981,8 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 }
 
 /* ---------- Masa (public/masa/): 3D serbest masa ---------- */
-.masa { position: relative; width: 100%; height: clamp(360px, calc(100dvh - 150px), 900px); border-radius: var(--radius, 12px); overflow: hidden; background: var(--surface); }
+/* Geniş ekranda masa sayfaya sığar: üst çubuk + oyun başlığı (~94px) ve alt boşluklar (~42px) düşülür; istaka kaydırmadan görünür. */
+.masa { position: relative; width: 100%; height: clamp(360px, calc(100dvh - var(--topbar-h, 68px) - var(--share-h, 0px) - 136px), 900px); border-radius: var(--radius, 12px); overflow: hidden; background: var(--surface); }
 .masa[hidden] { display: none; }
 .masa:fullscreen { height: 100dvh; border-radius: 0; }
 @media (max-width: 999px) {
