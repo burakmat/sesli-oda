@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>agalar.app · Sesli Oda</title>
   <!-- Dil: İngilizce seçiliyse sözlüğü sayfa çizilmeden yükler (public/i18n.js) -->
-  <script src="/i18n.js?v=quality1"></script>
+  <script src="/i18n.js?v=toys1"></script>
   <link rel="icon" href="/favicon.svg?v=cat2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=cat2">
   <!-- PWA: masaüstüne/telefona uygulama olarak yüklenebilir (public/pwa.js, public/sw.js) -->
@@ -16,8 +16,8 @@
   <link id="theme-css" rel="stylesheet" href="/themes/gece.css" data-theme="gece">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/shell.css?v=186">
-  <link rel="stylesheet" href="/css/poster.css?v=8">
-  <link rel="stylesheet" href="/css/listening-room.css?v=8">
+  <link rel="stylesheet" href="/css/poster.css?v=9">
+  <link rel="stylesheet" href="/css/listening-room.css?v=10">
   <link rel="stylesheet" href="/css/games.css?v=worlds2">
   <link rel="stylesheet" href="/css/games-radio.css?v=6">
   <link rel="preload" href="/vendor/fonts/nunito/Nunito-wght.woff2" as="font" type="font/woff2" crossorigin>
@@ -1828,42 +1828,99 @@
           </div>
         </div>
       </aside>
-      <!-- Kış odasında oynatıcı doluyken, sohbetin altındaki küçük kar pisti. -->
-      <div class="snow-play">
-        <svg class="snow-kitten" viewBox="0 0 130 102" aria-hidden="true">
+      <!-- Video açılınca sohbet altında odanın temasına ait oyuncak görünür. -->
+      <div class="cat-play">
+        <span class="toy-shadow" aria-hidden="true"></span>
+        <svg class="play-cat" viewBox="0 0 130 102" aria-hidden="true">
           <defs>
-            <linearGradient id="snow-fur" x2=".3" y2="1">
+            <linearGradient id="kitten-fur" x2=".3" y2="1">
               <stop stop-color="#684744"/><stop offset=".35" stop-color="#3c3236"/><stop offset="1" stop-color="#201e29"/>
             </linearGradient>
           </defs>
-          <ellipse cx="70" cy="94" rx="50" ry="5" fill="#7092b3" opacity=".6"/>
-          <g class="snow-stride" stroke-linecap="round">
-            <g class="snow-tail" fill="none">
-              <path d="M43 79C4 83 5 35 23 37Q37 39 28 51" stroke="#ad6950" stroke-width="16"/>
-              <path d="M43 80C4 84 5 36 23 38Q37 40 28 52" stroke="url(#snow-fur)" stroke-width="15"/>
+          <ellipse class="kitten-shadow" cx="70" cy="94" rx="50" ry="5" fill="#182538" opacity=".36"/>
+          <g class="kitten-stride" stroke-linecap="round" stroke-linejoin="round">
+            <g class="kitten-tail" fill="none">
+              <path d="M45 77C8 94 0 49 15 42Q28 36 28 51" stroke="#b17455" stroke-width="15"/>
+              <path d="M45 77C8 94 0 49 15 42Q28 36 28 51" stroke="url(#kitten-fur)" stroke-width="13"/>
+              <path d="M11 49Q17 40 23 45" stroke="#ba8270" stroke-width="2.5" opacity=".5"/>
             </g>
-            <path class="snow-leg" d="M50 76 41 88h-6M86 78l6 10h6" stroke="#1b1924" stroke-width="14" fill="none"/>
-            <path d="M28 80Q28 52 63 55L97 59Q109 89 78 90H42Q28 90 28 80Z" fill="url(#snow-fur)" stroke="#ae7050" stroke-width="1.5"/>
-            <path class="snow-scarf" d="M76 61C53 61 47 36 28 30L23 43Q38 44 44 55T76 69Z" fill="#cb312c" stroke="#f36340" stroke-width="2"/>
-            <path class="snow-leg-front" d="M48 74Q42 91 56 90M94 76Q96 91 108 88" fill="none" stroke="url(#snow-fur)" stroke-width="16"/>
-            <g class="snow-head">
-              <path d="M57 55Q75 72 109 62L111 73Q76 86 55 65Z" fill="#c92c28" stroke="#ff7541" stroke-width="3"/>
-              <path d="M66 70l3-6m6 10 3-7m7 8 2-7m8 6 1-7m8 5-1-7" stroke="#ff9b59" stroke-width="2"/>
+            <path class="kitten-far" d="M55 73 43 86h-5M80 74l4 14h6" stroke="#201b25" stroke-width="14" fill="none"/>
+            <path d="M28 78Q28 48 65 55L95 61Q107 87 78 89H45Q28 89 28 78Z" fill="url(#kitten-fur)" stroke="#98614c" stroke-width="1.6"/>
+            <g class="kitten-hind">
+              <path d="M47 64Q34 68 39 85T62 94Q67 86 55 84Q66 67 47 64" fill="url(#kitten-fur)"/>
+              <path d="M52 93v-3m5 3v-3" stroke="#805849" stroke-width="1.7"/>
+            </g>
+            <g class="kitten-scarf">
+              <path d="M76 61C53 61 47 37 25 36L24 48Q40 46 44 55T76 69Z" fill="#cb312c" stroke="#ff7346" stroke-width="2"/>
+              <path d="M31 38 30 47M26 38l-5-1m5 5h-6m6 4-5 2" stroke="#ffb553" stroke-width="2.5"/>
+            </g>
+            <g class="kitten-paw">
+              <path d="M85 70Q83 99 108 95C120 92 117 81 105 81L101 68Z" fill="url(#kitten-fur)" stroke="#966052" stroke-width="1.2"/>
+              <path d="M105 94v-4m5 2v-3" stroke="#805849" stroke-width="1.7"/>
+            </g>
+            <g class="kitten-head">
+              <path d="M57 55Q75 72 109 62L111 73Q76 86 55 65Z" class="kitten-collar" fill="#c92c28" stroke="#ff7541" stroke-width="3"/>
+              <path d="M66 70l3-6m6 10 3-7m7 8 2-7m8 6 1-7m8 5-1-7" class="kitten-stitches" stroke="#ff9b59" stroke-width="2"/>
               <image href="/agalar.svg?v=cat2" x="41" y="-4" width="84" height="84"/>
-              <g class="snow-blink" fill="#332b31">
+              <g class="kitten-blink" fill="#332b31">
                 <circle cx="65" cy="44" r="7.5"/><circle cx="89" cy="46.5" r="7.5"/>
                 <path d="M60 44q5-6 10 1m14 2q5-6 10 1" stroke="#ffe8be" stroke-width="1.9" fill="none"/>
               </g>
             </g>
           </g>
         </svg>
-        <button id="snowball" type="button" aria-label="Kar topunu yuvarla" title="Kar topunu yuvarla">
+        <button id="snowball" class="cat-toy" data-toy="snowball" type="button" aria-label="Kar topunu yuvarla" title="Kar topunu yuvarla">
           <svg viewBox="0 0 44 44" aria-hidden="true">
-            <circle cx="22" cy="22" r="20" fill="#a2cde5" stroke="#ecfbff" stroke-width="1.5"/>
-            <path d="M3 19C6-4 38-4 40 21Q34 34 22 33T3 19Z" fill="#e1f4fb"/>
-            <path d="M7 16Q12 2 28 6" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
-            <path d="m22 13 2 5 6 3-6 2-2 6-2-6-6-2 6-3Z" fill="white"/>
-            <circle cx="33" cy="26" r="2" fill="#9ac8e2"/><circle cx="12" cy="23" r="1.6" fill="#b5d4ec"/>
+            <defs>
+              <radialGradient id="snow-light" cx=".35" cy=".22" r=".8">
+                <stop stop-color="#fff"/><stop offset=".55" stop-color="#e9faff"/>
+                <stop offset=".82" stop-color="#b2deef"/><stop offset="1" stop-color="#72a4ca"/>
+              </radialGradient>
+            </defs>
+            <path d="M22 1Q30 0 35 6Q43 10 42 21Q44 30 36 36Q31 43 21 42Q12 43 6 35Q0 30 2 20Q1 12 9 6Q14 1 22 1Z" fill="url(#snow-light)" stroke="#e2f7ff" stroke-width="1.5"/>
+            <path d="M7 17Q9 8 19 6" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path d="M13 21l3 1m10-15 2 1m6 13-1 2M8 28l2 2m10 5 3 1" stroke="#99c9e6" stroke-linecap="round" stroke-width="2.4"/>
+            <path d="m23 12 2.4 8L33 23l-7.6 2-2.4 8-2.5-8-7-2 7-3Z" fill="white"/>
+            <circle cx="31" cy="31" r="2" fill="#edfaff"/>
+          </svg>
+        </button>
+        <button class="cat-toy" data-toy="star" type="button" aria-label="Yıldızı kaydır" title="Yıldızı kaydır">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <path d="M22 2Q24 2 29 13L41 16Q44 17 42 20L33 29 34 40Q34 43 31 42L22 36 11 41Q8 42 9 38L11 28 2 19Q0 16 4 15L15 13Q20 2 22 2Z" fill="#ffac32" stroke="#fff1a7" stroke-width="2"/>
+            <path d="M22 4 28 15 40 17 31 25 32 36 22 31 12 36 14 25 5 17 16 15Z" fill="#ffe575"/>
+            <path d="M18 17 22 9M9 19l5-1" stroke="#fffbd0" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M16 21v3m12-3v3m-9 2q3 4 6 0" fill="none" stroke="#623a36" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="cat-toy" data-toy="butterfly" type="button" aria-label="Kelebeği uçur" title="Kelebeği uçur">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <g class="butterfly-wings" stroke="#4b2432" stroke-width="2.2">
+              <path d="M22 25C10-7-8 7 8 25 0 39 15 46 22 28 29 46 44 39 36 25 52 7 34-7 22 25Z" fill="#ff6a53"/>
+              <path d="M8 25Q15 23 22 27 29 23 36 25C40 39 29 43 22 28 15 43 4 39 8 25Z" fill="#ffb632"/>
+              <path d="M6 12q7-4 12 10Q8 20 6 12Zm32 0q-7-4-12 10 10-2 12-10" fill="#fff1a0" stroke="none"/>
+              <circle cx="13" cy="31" r="3" fill="#7ef6ee"/><circle cx="31" cy="31" r="3" fill="#7ef6ee"/>
+            </g>
+            <path d="M17 7q5 3 5 11 0-8 5-11" stroke="#4b2432" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M22 17v15" stroke="#4b2432" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="cat-toy" data-toy="heart" type="button" aria-label="Piksel kalbi zıplat" title="Piksel kalbi zıplat">
+          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#160e32" d="M2 1h5v1h2V1h5v2h2v5h-2v2h-2v2h-2v2H9v1H7v-1H6v-2H4v-2H2V8H0V3h2Z"/>
+            <path fill="#ff416f" d="M2 2h5v1h2V2h5v2h1v3h-2v2h-2v2H9v2H7v-2H5V9H3V7H1V4h1Z"/>
+            <path fill="#ff87ae" d="M2 2h5v1h2V2h5v2h1v1H9V4H7V3H4v1H2v3H1V4h1Z"/>
+            <path fill="#b02066" d="M13 6h2v1h-2v2h-2v2H9v2H7v-2h1v-1h2V8h2V7h1Z"/>
+            <path fill="#fff5ec" d="M3 3h3v1H4v2H3Zm8 0h2v1h-2Z"/>
+          </svg>
+        </button>
+        <button class="cat-toy" data-toy="record" type="button" aria-label="Plağı döndür" title="Plağı döndür">
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="20" fill="#110d32" stroke="#5dfbff" stroke-width="2"/>
+            <circle cx="22" cy="22" r="16" fill="none" stroke="#604fd3" stroke-width="3" stroke-dasharray="27 5 7 11"/>
+            <circle cx="22" cy="22" r="12" fill="none" stroke="#ff5ac6" stroke-width="1.5"/>
+            <path d="M5 18Q7 9 16 6l3 7q-5 2-6 7Zm34 8q-2 9-11 12l-3-7q5-2 6-7Z" fill="#82f7ff" opacity=".8"/>
+            <circle cx="22" cy="22" r="8" fill="#ff61c7"/>
+            <path d="m23 15-6 8h4l-1 6 7-9h-5Z" fill="#fffad6"/>
           </svg>
         </button>
       </div>
@@ -2001,7 +2058,7 @@
   <script src="/dev.js"></script>
   <script src="/sfx.js"></script>
   <script src="/dino-art.js?v=1"></script>
-  <script src="/app.js?v=quality1"></script>
+  <script src="/app.js?v=toys2"></script>
   <script src="/hedef.js?v=zeka1"></script>
   <script src="/takimada-kurallar.js?v=3d"></script>
   <script src="/yedikapi-kurallar.js?v=3d"></script>

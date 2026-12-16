@@ -204,6 +204,24 @@ test('her odanın oyun kartı ve oyun lobisi için kendi kapak manzarası var', 
   assert.equal(scenes.size, themes.length);
 });
 
+test('video açıldığında her temanın kedi için farklı ve etiketli bir oyuncağı var', () => {
+  const themes = JSON.parse(read('theme.js').match(/const LIST = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  const css = read('css/listening-room.css');
+  const html = read('index.html');
+  const english = read('lang/en-ui.js');
+  const toys = new Set();
+  for (const id of themes) {
+    const toy = css.split(`[data-theme=${id}] [data-toy=`)[1]?.split(']')[0];
+    assert.ok(toy, id);
+    const button = html.split(`data-toy="${toy}"`)[1]?.split('</button>')[0];
+    const label = button?.match(/aria-label="([^"]+)"/)?.[1];
+    assert.ok(label && button.includes('<svg'), id);
+    assert.ok(english.includes(`"${label}"`), label);
+    toys.add(toy);
+  }
+  assert.equal(toys.size, themes.length);
+});
+
 test('maskotun iki göz kapağı aynı hareket dizisini kullanır', () => {
   for (const name of ['night', 'day', 'pixel', 'winter', 'neon', 'cat-games', 'cat-radio', 'cat-music']) {
     const svg = read(`art/listening/${name}.svg`);
