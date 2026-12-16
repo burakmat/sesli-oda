@@ -334,6 +334,24 @@ test('masa: halka ben\'den sonrakileri ortak halka sırasıyla dizer', async () 
   assert.deepEqual(halka(ortak, 'Yok'), ortak);
 });
 
+test('masa: oyunKaydi görünümün geldiği anı (alindi) korur; yoksa şimdiyi damgalar; aynı görünümde ilk damga kalır', async () => {
+  const { oyunKaydi } = await yukle('masa');
+  const game = { id: 'g1', now: 1000 };
+  // Modül sonradan yüklendi: app.js 5000'de damgaladı, oyunGeldi 9000'de çağrıldı -> 5000 kalır
+  const d = new WeakMap();
+  assert.deepEqual(oyunKaydi({ key: 'pisti', game, alindi: 5000 }, d, 9000), { key: 'pisti', game, alindi: 5000 });
+  // Aynı görünüm yeniden verilince (ac() secenek.oyun()) ilk damga kalır
+  assert.equal(oyunKaydi({ key: 'pisti', game, alindi: 7000 }, d, 12000).alindi, 5000);
+  // alindi yoksa ya da sayı değilse şimdi
+  const g2 = { id: 'g2' };
+  assert.equal(oyunKaydi({ key: 'batak', game: g2 }, new WeakMap(), 3000).alindi, 3000);
+  assert.equal(oyunKaydi({ key: 'batak', game: { id: 'g3' }, alindi: NaN }, new WeakMap(), 4000).alindi, 4000);
+  // Geçersiz: null, anahtarı bozuk, game yok
+  assert.equal(oyunKaydi(null, d, 1), null);
+  assert.equal(oyunKaydi({ key: '../x', game }, d, 1), null);
+  assert.equal(oyunKaydi({ key: 'pisti', game: null }, d, 1), null);
+});
+
 test('kontrol: tutma reddedilince hızlı sürükleme yerel konumu temizlenir, ağa bırakma gitmez', async () => {
   const { bagla } = await yukle('kontrol');
   const olaylar = {};

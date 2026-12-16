@@ -2152,11 +2152,11 @@ const loadMasa = () => (masaModule ||= import('/masa/masa.mjs'));
 // Odadaki adlar, her istemcide aynı sırada (Türkçe alfabetik): Masa koltukları bu ortak sıraya göre dizilir.
 const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
 // Masa'nın kurallı oyunu (games/masa/kural.js): { key, game } ya da null. Giriş yükünden ve masa:gorunum'dan gelir;
-// görünüm hemen masa.mjs'e verilir (kalan süre saati görünümün geldiği anla hesaplanır).
+// geldiği an (alindi) burada damgalanır: Masa modülü sonradan yüklense de kalan süre ve dağıtım beklemesi doğru kalır.
 let masaOyun = null;
 socket.on('masa:gorunum', ({ key, game } = {}) => {
   if (typeof key !== 'string') return;
-  if (game) masaOyun = { key, game };
+  if (game) masaOyun = { key, game, alindi: Date.now() };
   else if (masaOyun?.key === key) masaOyun = null;
   renderLobbies();
   masaModule?.then((m) => m.oyunGeldi(masaOyun));
@@ -2188,15 +2188,19 @@ function masaLobileriKur(liste) {
   }
 }
 // "Oyun başlat" paneli: kurallı oyun varken gizli; bir Masa lobisi açılınca kendiliğinden açılır (kapatırsan
-// lobi değişse de kapalı kalır), oyun başlayınca kapanır.
+// lobi değişse de kapalı kalır), oyun başlayınca kapanır; oyun kapatılınca hâlâ açık bir lobi varsa yeniden açılır.
 let masaLobiVardi = false;
 function masaLobiPaneli() {
   const kap = $('masa-lobiler-kap');
   const kayitli = Object.keys(LOBBY).some((k) => k.startsWith('masa:'));
   const lobiVar = Object.keys(lobbies).some((k) => k.startsWith('masa:'));
   kap.hidden = !kayitli || Boolean(masaOyun);
-  if (masaOyun) kap.open = false;
-  else if (lobiVar && !masaLobiVardi) kap.open = true;
+  if (masaOyun) {
+    kap.open = false;
+    masaLobiVardi = false; // oyun kapatılınca hâlâ açık bir lobi varsa panel yeniden açılır
+    return;
+  }
+  if (lobiVar && !masaLobiVardi) kap.open = true;
   masaLobiVardi = lobiVar;
 }
 
@@ -8201,7 +8205,7 @@ function applyJoin(res) {
   window.setBesharf?.(res.besharf); // public/besharf.js
   window.setKart?.(res.kart); // public/kart.js
   masaLobileriKur(res.masaOyunlar);
-  masaOyun = res.masaOyun || null;
+  masaOyun = res.masaOyun ? { ...res.masaOyun, alindi: Date.now() } : null;
   masaModule?.then((m) => m.oyunGeldi(masaOyun));
   setRadio(res.radio);
   lobbies = res.lobbies || {};

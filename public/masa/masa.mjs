@@ -127,10 +127,18 @@ function ciz() {
 // Kurallı oyunun görünümü (masa:gorunum ya da giriş yükü; app.js). null: oyun kapatıldı, serbest masa geri gelir.
 // Anahtarı /^[a-z]+$/ olmayan görünüm yok sayılır.
 export function oyunGeldi(o) {
-  const gecerli = o && typeof o === 'object' && typeof o.key === 'string' && SAHNE_ADI.test(o.key) && o.game && typeof o.game === 'object';
-  if (gecerli && !alinma.has(o.game)) alinma.set(o.game, Date.now());
-  oyun = gecerli ? { key: o.key, game: o.game, alindi: alinma.get(o.game) } : null;
+  oyun = oyunKaydi(o, alinma, Date.now());
   planla();
+}
+
+// Saf: gelen { key, game, alindi? } -> { key, game, alindi } ya da null. alindi görünümün geldiği yerel an: app.js
+// görünümü aldığı anda damgalar (Masa modülü sonradan yüklenirse de saat doğru kalır); yoksa simdi. Aynı görünüm
+// nesnesi ikinci kez gelirse ilk damga korunur (damgalar: görünüm -> an).
+export function oyunKaydi(o, damgalar, simdi) {
+  const gecerli = o && typeof o === 'object' && typeof o.key === 'string' && SAHNE_ADI.test(o.key) && o.game && typeof o.game === 'object';
+  if (!gecerli) return null;
+  if (!damgalar.has(o.game)) damgalar.set(o.game, typeof o.alindi === 'number' && Number.isFinite(o.alindi) ? o.alindi : simdi);
+  return { key: o.key, game: o.game, alindi: damgalar.get(o.game) };
 }
 
 // Sık gelen taşıma olayları tek kareye toplanır.
