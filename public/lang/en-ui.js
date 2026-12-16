@@ -2,6 +2,9 @@
 // Anahtar ekrandaki Türkçe metin; {0}, {1}… değişken parçalar. Bkz. public/i18n.js.
 I18N.add({
   // ---- Giriş ----
+  "Alooo!": "Hellooo!",
+  "Renkleri değiştir": "Change colors",
+  "{0} kişi çevrimiçi": "{0} online",
   "Arkadaşlarınla konuş, birlikte izle ve oyna.": "Talk with friends, watch and play together.",
   "Giriş ya da kayıt": "Sign in or sign up",
   "Giriş yap": "Sign in",
@@ -14,8 +17,6 @@ I18N.add({
   "En az 4 karakter": "At least 4 characters",
   "Sunucuya bağlanılamadı. İnternetini kontrol edip tekrar dene.": "Could not reach the server. Check your internet and try again.",
   "Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.": "Could not reach the server. Check your internet and try again.",
-  "Şu an sitede {0} kişi var.": "{0} people are on the site right now.",
-  "Şu an sitede kimse yok.": "Nobody is on the site right now.",
   "Dil": "Language",
 
   // ---- Oda listesi, hesap, istekler ----
@@ -248,6 +249,8 @@ I18N.add({
   "Tam ekran": "Full screen",
   "Durdur": "Stop",
   "X videosu": "X video",
+  "Ne dinleyelim?": "What should we play?",
+  "Şarkı seç": "Pick a song",
   "Henüz bir şey çalmıyor": "Nothing is playing yet",
   "Sıra sekmesinden şarkı ara ya da YouTube veya X linki yapıştır.": "Search for a song in the Queue tab or paste a YouTube or X link.",
   "Şu an bir şey çalmıyor": "Nothing is playing right now",

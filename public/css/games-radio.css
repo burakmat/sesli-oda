@@ -1,0 +1,389 @@
+/* Oyun kataloğu ve radyo, yerleşik oda temaları. */
+.radio-masthead { display: none; }
+[data-theme=gece] .room {
+  --marquee: #514483;
+  --selection: #c8bdff;
+  --dial: #91e2ce;
+}
+[data-theme=aydinlik] .room {
+  --marquee: #8fdbca;
+  --selection: #64409d;
+  --dial: #24695c;
+}
+:is([data-theme=gece], [data-theme=aydinlik], [data-theme=kis], [data-theme=piksel], [data-theme=neon]) .room {
+  /* Sarı, oyun içinde sıra ve skor için ayrılmıştır. */
+  & .games-panel {
+    --accent: var(--selection);
+    --accent-soft: color-mix(in srgb, var(--selection) 14%, var(--sheet));
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--selection) 45%, transparent);
+  }
+  & :is(.games-panel, .game-card, .radio-card, .radio, .radio-globe-note) {
+    background: var(--sheet);
+    border: 2px solid var(--edge);
+    border-radius: 18px;
+    box-shadow: var(--cutout);
+  }
+  & :is(.game-switch .bot-toggle, .lobby-actions .primary, .radio-shuffle, .radio-globe-note .btn) {
+    border-radius: 99px;
+    border: 2px solid var(--ink);
+    background: var(--highlight);
+    color: var(--ink);
+    font-weight: 750;
+    box-shadow: 1px 2px var(--ink);
+    &:hover:enabled { background: var(--punch); }
+  }
+
+  /* Afişler */
+  & :is(.games.at-home .game-switch, .radio-masthead) {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    background: var(--banner-art, url('/art/airwaves.svg') center / 360px auto), var(--marquee);
+    color: #fff1ce;
+    letter-spacing: -.035em;
+    -webkit-text-stroke: 4px #21192f;
+    paint-order: stroke fill;
+    text-shadow: 1px 3px #21192f;
+    & .cat-art {
+      display: block;
+      position: absolute;
+      bottom: 4%;
+      height: 90%;
+      z-index: -1;
+    }
+  }
+
+  & .games.at-home {
+    container-type: inline-size;
+    & .games-panel { background: none; border: none; box-shadow: none; padding: 0; }
+    & .game-switch {
+      margin: 0 0 24px;
+      height: clamp(116px, 16cqi, 158px);
+      padding: 0 5%;
+      border: 2px solid var(--edge);
+      border-radius: 18px;
+      box-shadow: var(--cutout);
+      &::before {
+        content: '';
+        position: absolute;
+        inset: auto 0 -4px;
+        height: 56px;
+        background: var(--ink);
+        opacity: .16;
+        mask: url('/art/checks.svg') repeat-x center top / 360px auto;
+        z-index: -1;
+      }
+      & .cat-art { left: 54%; transform: translateX(-50%); }
+    }
+    & .game-home-btn {
+      rotate: -4deg;
+      color: inherit;
+      padding: 0;
+      text-shadow: inherit;
+      border: none;
+      box-shadow: none;
+      & strong { font: var(--caption-weight, 400) clamp(34px, 6.6cqi, 70px)/1.25 var(--label-face); letter-spacing: -.04em; overflow: visible; }
+    }
+    & .bot-toggle { -webkit-text-stroke: 0; text-shadow: none; min-height: 40px; padding-inline: 15px; }
+    & .game-recent { display: none; }
+  }
+  & .game-switch .bot-toggle.on { background: var(--punch); }
+  & .game-home { gap: 26px; }
+  & .game-home h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--print);
+    font: var(--caption-weight, 400) 21px/1.25 var(--label-face);
+    text-transform: none;
+    letter-spacing: -.02em;
+    &::before {
+      content: '';
+      width: 20px;
+      height: 20px;
+      background: var(--note);
+      clip-path: polygon(50% 0,62% 36%,100% 50%,62% 62%,50% 100%,37% 62%,0 50%,37% 36%);
+    }
+    &::after { content: ''; flex: 1; border-top: 2px dashed var(--crease); margin-left: 6px; }
+  }
+  & .game-home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  & .game-card {
+    border-radius: 15px;
+    &:is(.lobby-open, .running) { border-color: var(--live); }
+    &:hover:enabled { border-color: var(--note); }
+    &:focus-visible { outline: 3px solid var(--selection); }
+  }
+  & .game-card-art { border-bottom: 2px solid var(--edge); }
+  & .game-card:only-child .game-card-art { border-bottom: 0; border-right: 2px solid var(--edge); }
+  & .game-card-body { flex: 1; gap: 4px; padding: 13px 16px; grid-template-rows: auto 1fr auto; }
+  & .game-card-name { font-size: 17px; font-weight: 780; white-space: normal; line-height: 1.2; }
+  & .game-card-desc { white-space: normal; }
+  & .game-card-foot { flex-wrap: wrap; margin-top: 6px; }
+  & .game-card-meta {
+    color: var(--print);
+    background: color-mix(in srgb, hsl(var(--hue) 75% 60%) 19%, var(--sheet));
+    padding: 4px 9px;
+    border-radius: 99px;
+  }
+  & .game-card-foot:not(:has(.game-card-badge))::after {
+    content: '';
+    margin-left: auto;
+    width: 18px;
+    height: 14px;
+    background: var(--print);
+    clip-path: polygon(0 43%,74% 43%,46% 10%,58% 0,100% 50%,58% 100%,46% 90%,74% 57%,0 57%);
+  }
+
+  @container (min-width: 790px) {
+    & .game-home-grid:has(> :last-child:is(:nth-child(4), :nth-child(8))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @container (max-width: 640px) {
+    & .games.at-home .game-switch {
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 20px;
+      & .cat-art { right: 5%; left: auto; transform: none; max-width: 49%; }
+      & .game-home-btn strong { font-size: clamp(28px, 9cqi, 38px); }
+      & .bot-toggle { min-height: 32px; padding: 0 10px; font-size: 12px; margin: 0; }
+    }
+    & .game-home { gap: 20px; }
+    & .game-home h3 { font-size: 18px; gap: 6px; margin-bottom: 9px; }
+    & .game-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    & .game-card-body { padding: 10px; }
+    & .game-card-name { font-size: 15px; }
+    & .game-card-desc { font-size: 12px; display: block; }
+    & .game-card-meta { padding: 3px 7px; font-size: 11px; }
+    & .game-card-badge { margin-left: 0; }
+  }
+
+  /* Oyuna giriş ve son oynananlar */
+  & .games:not(.at-home) .game-home-btn {
+    background: var(--wash);
+    border: 1px solid var(--crease);
+    & strong { font-weight: 750; }
+    &:hover { border-color: var(--selection); }
+  }
+  & .lobby.hero .lobby-title { font: var(--caption-weight, 400) 26px/1.2 var(--label-face); }
+  & .lobby.hero .lobby-hero-icon { border: 2px solid var(--edge); box-shadow: var(--cutout); rotate: -2deg; }
+  & .lobby.hero .lobby-desc { font-size: 14px; }
+  & .lobby.open { border-radius: 16px; }
+  & .lobby.open .lobby-name { font-size: 16px; font-weight: 780; }
+
+  /* Radyo */
+  & .radio-globe {
+    background: var(--globe-art, url('/art/airwaves.svg')), radial-gradient(circle at calc(50% + var(--radio-off, 0px) / 2) 50%, var(--marquee), transparent 65%), var(--sky);
+  }
+  & .radio-side { gap: 14px; }
+  & .radio-masthead {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding-left: 6%;
+    height: clamp(74px, 12dvh, 116px);
+    border-bottom: 2px solid var(--edge);
+    font: var(--caption-weight, 400) 36px/1.2 var(--label-face);
+    text-transform: none;
+    & .cat-art { right: 8%; max-width: 49%; }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 10px;
+      background: repeating-linear-gradient(to right, var(--ink) 0 2px, transparent 2px 10px);
+      opacity: .42;
+      z-index: -1;
+    }
+  }
+  & .radio-place { height: auto; min-height: 0; }
+  & .radio-badge {
+    background: var(--punch);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    font: 400 16px var(--label-face);
+  }
+  & .radio-place-name strong { font-size: 18px; font-weight: 780; }
+  & .radio-tabs { padding: 0; gap: 0; border-block: 1px solid var(--crease); box-shadow: none; }
+  & .radio-tabs .tab {
+    padding: 0 4px;
+    min-height: 40px;
+    font-weight: 720;
+    border: none;
+    & + .tab { border-left: 1px solid var(--crease); }
+    &:hover { background: var(--wash); }
+    &.active { background: var(--highlight); color: var(--ink); }
+    &.active .ic { color: inherit; }
+  }
+  & .radio-list { scrollbar-color: var(--crease) transparent; }
+  & .radio-row + .radio-row { margin-top: 3px; }
+  & .radio-row-main strong, & .radio-player-name strong { font-weight: 750; }
+  & .radio-row-fav { opacity: 1; }
+  & .radio-icon.on { color: color-mix(in srgb, var(--punch), var(--print) 32%); }
+  & .radio-player-art {
+    color: var(--dial);
+    border: 1px solid var(--crease);
+    background: var(--wash);
+    border-radius: 50%;
+  }
+  & .radio-player { container-type: inline-size; }
+  & .radio-player-bottom { border-top: 1px dashed var(--crease); padding-top: 10px; flex-wrap: wrap; }
+  & .radio-player-name span { white-space: normal; overflow-wrap: anywhere; }
+  @container (max-width: 295px) {
+    & .radio-vol-ic { display: none; }
+    & .radio-controls { gap: 2px; }
+    & .radio-player-bottom { gap: 4px; }
+    & :is(.radio-shuffle, .radio-now-status) { font-size: 11px; padding-inline: 7px; }
+  }
+  & .radio-player .radio-shuffle { background: var(--punch); }
+  & .radio-player .radio-shuffle:hover:enabled { background: var(--highlight); }
+  & .radio-attrib {
+    background: var(--sheet);
+    color: var(--subprint);
+    white-space: normal;
+    border-radius: 8px;
+    line-height: 1.3;
+  }
+  & .radio-globe-note {
+    width: max-content;
+    max-width: calc(100% - var(--radio-off, 0px) - 32px);
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    color: var(--print);
+  }
+  & #radio-globe-text { white-space: normal; }
+  & .radio-globe:has(.radio-globe-note:not([hidden])) .radio-ring { visibility: hidden; }
+  & :is(.radio-tools > button, .radio-zoom) {
+    border-radius: 14px;
+    box-shadow: 2px 3px var(--edge);
+    border: 2px solid var(--edge);
+  }
+  & button.radio-tool {
+    background: var(--sheet);
+    backdrop-filter: none;
+    &:hover:enabled { color: var(--ink); background: var(--highlight); }
+  }
+  @media (min-width: 701px) {
+    & .radio { min-height: 540px; }
+    & .radio-side {
+      top: 16px;
+      width: clamp(294px, 42%, 356px);
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .radio-attrib { left: auto; right: 12px; max-width: calc(100% - var(--radio-off, 0px) - 24px); }
+  }
+  @media (max-height: 765px), (max-width: 1150px) {
+    & .radio-player { padding: 12px; gap: 8px; }
+    & .radio-player-bottom { padding-top: 6px; }
+    & .radio-place-head { padding: 10px 12px; gap: 8px; }
+    & .radio-empty { padding: 10px; }
+    & .radio-masthead { height: 76px; font-size: 30px; }
+  }
+  @media (max-width: 700px) {
+    & .radio { min-height: 615px; border: none; box-shadow: none; background: none; }
+    & .radio-globe { border: 2px solid var(--edge); box-shadow: var(--cutout); height: clamp(192px, 28dvh, 285px); }
+    & .radio-side { gap: 12px; }
+    & .radio-masthead { display: none; }
+    & .radio-place-head {
+      position: relative;
+      padding-right: 88px;
+      min-height: 64px;
+      & .cat-art {
+        display: block;
+        position: absolute;
+        right: 16px;
+        bottom: 4px;
+        height: min(74px, 90%);
+      }
+    }
+    & .radio-place-name span { font-size: 12px; white-space: normal; }
+    & .radio-globe-note { max-width: calc(100% - 120px); }
+    & .radio-attrib { font-size: 9px; }
+  }
+}
+
+/* Temaya özgü baskı, çerçeve ve düğmeler. */
+[data-theme=piksel] .room {
+  --banner-art: linear-gradient(90deg,#140839ad,transparent 47%), url('/art/skies/islands.webp') center 40% / cover no-repeat;
+  --globe-art: url('/art/skies/arcade-band.svg') left bottom / auto 95px repeat-x,
+    radial-gradient(#a599e380 1px, transparent 1px) 0 0 / 16px 16px;
+  & .game-card, & .radio-card { border: 3px solid var(--edge); }
+  & .game-card-body { background: linear-gradient(135deg, #473775, #35275d); box-shadow: inset 0 -3px #1a123580; }
+  & .game-card-name { color: #ffdc72; }
+  & .game-card-meta { border: 1px solid #9887cf; }
+  & .radio-player-art, & .radio-badge { background: #ffda72; color: var(--edge); box-shadow: var(--key); }
+  & :is(.game-switch .bot-toggle, .radio-player .radio-shuffle, .lobby-actions .primary) { box-shadow: var(--key); }
+  & .radio-controls .ctl-play { border: 2px solid var(--edge); background: var(--punch); box-shadow: var(--key); color: var(--ink); }
+  & :is(.games-panel, .game-card, .games.at-home .game-switch, .game-card-meta, .lobby.open,
+          .radio-card, .radio, .radio-badge, .radio-player-art, .radio-zoom, .radio-tools > button,
+          .radio-globe, .radio-globe-note, .radio-shuffle, .game-switch .bot-toggle, .lobby-actions .primary) {
+    border-radius: 0;
+  }
+  & .games.at-home .game-home-btn, & .lobby.hero .lobby-hero-icon { rotate: none; }
+  & .game-home h3::before { clip-path: polygon(0 10%, 40% 10%, 40% 30%, 60% 30%, 60% 10%, 100% 10%, 100% 60%, 80% 60%, 80% 80%, 60% 80%, 60% 100%, 40% 100%, 40% 80%, 20% 80%, 20% 60%, 0 60%); background: var(--punch); }
+  & .game-card-desc, & .radio-row-main .small { font-size: 15px; }
+  & .game-card-meta { font-size: 14px; }
+  & .games.at-home .game-switch::before { display: none; }
+  & .radio-masthead, & .games.at-home .game-switch { text-shadow: 3px 3px var(--ink); color: #fff5bc; }
+}
+[data-theme=kis] .room {
+  --globe-art: url('/themes/kis/kar-uzak.webp') 0 0 / 430px auto;
+  --banner-art: linear-gradient(90deg,#280e13a8,transparent 55%), url('/art/skies/cabin.webp') center 34% / cover no-repeat;
+  & .games.at-home .game-switch::before, & .radio-masthead::before { background: var(--trim); height: 22px; bottom: 0; mask: none; opacity: 1; }
+  & .game-card-body, & .radio-player, & .radio-place { background: var(--cloth), var(--sheet); }
+  & .game-card-name { color: #ffe2b4; }
+  & .game-card-meta { background: #71303a; color: #ffead3; }
+  & .radio-tabs .tab.active { color: #fff1da; background: #90313b; }
+  & .game-home h3::after { border-color: var(--edge); }
+  & .radio-player .radio-shuffle { color: #fff0d3; background: #8d3540; border-color: #c5816c; }
+  & .radio-player .radio-shuffle:hover:enabled { color: var(--ink); }
+  & .radio-globe { background: var(--globe-art), linear-gradient(#132a40a6,#18344ac7), url('/art/skies/winter.svg') center bottom / 100% 100%; }
+  & :is(.games.at-home .game-switch, .radio-masthead) { color: #e6f6ff; text-shadow: 0 2px 5px var(--ink); -webkit-text-stroke: 0; }
+  & .radio-tabs .tab { font-size: 12px; gap: 4px; }
+  & .games.at-home .game-switch .cat-art { height: 78%; }
+  & .radio-attrib { top: 26px; }
+  @media (max-width: 700px) {
+    & .radio-attrib { top: auto; }
+    & .radio-tools { top: 20px; }
+  }
+  & .game-home h3::before { clip-path: none; background: none; content: '❄' / ''; line-height: 1; color: var(--highlight); }
+}
+[data-theme=neon] .room {
+  --globe-art: radial-gradient(circle, #cde7ff80 1px, transparent 1.5px) 0 0 / 54px 54px, radial-gradient(circle, #ff77ef7d 1px, transparent 2px) 28px 24px / 92px 92px;
+  --banner-art: linear-gradient(90deg,#091126ae,transparent 55%), url('/art/skies/studio.webp') center 45% / cover no-repeat;
+  & .radio-globe { background: var(--globe-art), url('/art/skies/spectrum.svg') center bottom / 100% 18% no-repeat, radial-gradient(ellipse at 80% 75%,#301248,#090f28 70%); }
+  & .game-home h3, & .game-card-name { font-style: italic; font-weight: 850; }
+  & .game-home h3::before { clip-path: polygon(40% 0,60% 0,20% 100%,0 100%,40% 0,80% 0,100% 0,60% 100%,40% 100%,80% 0); background: var(--punch); }
+  & .game-home h3::after { border: 0; height: 1px; background: linear-gradient(90deg,#f056ac99,transparent); }
+  & .game-card, & .radio-card, & .games.at-home .game-switch { border-width: 1px; border-radius: 10px; }
+  & .game-card-body { background: linear-gradient(125deg,#101d38,#191732); }
+  & .game-card-meta { font-family: var(--font-mono); border-radius: 4px; color: #99f7ff; }
+  & .radio-player, & .radio-place { background: linear-gradient(130deg,#0d2037,#19132e); }
+  & .radio-tabs .tab.active { color: var(--punch); background: #13324a; box-shadow: inset 0 -2px var(--punch); }
+  & .radio-tabs .tab { font-size: 11px; letter-spacing: .01em; }
+  & .radio-badge { background: #123348; border-color: var(--punch); color: var(--punch); font-weight: 800; }
+  & .radio-place-name strong { font-style: italic; }
+  & :is(.games.at-home .game-switch, .radio-masthead) { color: #fff; font-style: italic; text-shadow: 0 2px 4px #0c1234, 0 0 15px #ff78ee; -webkit-text-stroke: 0; }
+  & .games.at-home .game-home-btn { rotate: none; }
+  & .games.at-home .game-switch::before {
+    mask: none;
+    background: repeating-linear-gradient(transparent 0 9px, #ae72ff 10px 11px), repeating-linear-gradient(90deg,transparent 0 40px,#ae72ff 41px 42px);
+    transform: perspective(45px) rotateX(32deg);
+    transform-origin: bottom;
+    opacity: .45;
+  }
+  & .radio-masthead::before { background: linear-gradient(90deg,#fa73da,#48ebff); opacity: 1; height: 2px; }
+  & :is(.game-switch .bot-toggle, .radio-player .radio-shuffle, .lobby-actions .primary) {
+    background: #71eeff;
+    border-radius: 7px;
+    box-shadow: 0 0 14px #db71ff55;
+    &:hover:enabled { background: var(--punch); }
+  }
+  /* Konsolun büyük oynat tuşu yalnız sahneye ait. */
+  & .radio-controls button.ctl { width: 40px; height: 40px; }
+  & .radio-controls button.ctl-play { width: 44px; height: 44px; margin: 0 4px; align-self: center; }
+  & .radio-controls .ctl-play .ic { width: 20px; height: 20px; }
+  & .game-card:hover:enabled { border-color: var(--punch); box-shadow: 0 0 20px #39d7ff55; }
+}

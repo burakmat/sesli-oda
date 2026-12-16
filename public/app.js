@@ -1418,6 +1418,11 @@ $('panel-chat').onclick = () => {
   go(() => { leaveList('chat'); renderFrame(); });
 };
 $('tab-queue').onclick = () => go(() => { pane = 'list'; showTab('queue'); });
+$('pick-song').onclick = () => {
+  if (cinema) setCinema(null);
+  $('tab-queue').click();
+  $('yt-url').focus();
+};
 $('tab-history').onclick = () => go(() => showTab('history'));
 $('tab-videos').onclick = () => go(() => showTab('videos'));
 
@@ -3808,6 +3813,7 @@ const RADIO_FOCUS = 5;      // radyo açılınca kürenin yakınlaştığı sevi
 let radio = null;           // odada çalan istasyon: { id, name, cc, country, state, tags, url, codec, bitrate, lat, lon, by }
 let radioMap = null;
 let radioMapLoading = null;
+let radioOverview = null; // Elle yakınlaştırılmamış kürenin son ölçeği
 let radioState = '';        // '', 'loading', 'playing', 'error'
 let radioPaused = false;    // sadece bende duraklatıldı
 let radioPlaces = [];       // [{ i, lat, lon, cc, title, country, stations }]
@@ -3884,10 +3890,11 @@ function radioMapReady() {
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Radyo listesi alınamadı.');
     radioGroup(await res.json());
     const start = radio && radioById.get(radio.id)?.place;
+    radioOverview = start ? null : radioOverviewZoom();
     radioMap = new maplibregl.Map({
       container: 'radio-map',
       center: start ? [start.lon, start.lat] : [32, 39],
-      zoom: start ? 1.6 : 0.9, // başta küre uzaktan görünsün
+      zoom: radioOverview ?? 1.6,
       maxZoom: 12,
       attributionControl: false,
       style: {
@@ -4090,15 +4097,37 @@ async function openRadioPage() {
   radioLayout();
 }
 
-// Masaüstünde paneller kürenin solunu örter: harita merkezi (ve halka) panelin sağında kalan alanın ortasına kayar.
-// Telefonda paneller kürenin altında, kayma yok.
-function radioLayout() {
+// Telefonda paneller kürenin altında, masaüstünde haritanın solunu kaplar.
+function radioInset() {
   const side = $('radio').querySelector('.radio-side');
-  const off = matchMedia('(max-width: 700px)').matches ? 0 : side.offsetLeft + side.offsetWidth;
-  $('radio').style.setProperty('--radio-off', `${off}px`);
-  radioMap?.setPadding({ left: off, top: 0, right: 0, bottom: 0 });
+  return matchMedia('(max-width: 700px)').matches ? 0 : side.offsetLeft + side.offsetWidth;
 }
-addEventListener('resize', () => radioPage() && radioLayout());
+
+// Küreyi ilk açılışta ve alan değişince sığdır. Elle veya istasyona yakınlaştırılınca ölçeği koru.
+function radioOverviewZoom() {
+  const map = $('radio-map');
+  const span = Math.min(map.clientWidth - radioInset(), map.clientHeight);
+  return Math.max(0, Math.min(1.2, Math.log2(Math.max(1, span) / 232)));
+}
+
+function radioLayout() {
+  const off = radioInset();
+  $('radio').style.setProperty('--radio-off', `${off}px`);
+  if (!radioMap) return;
+  radioMap.setPadding({ left: off, top: 0, right: 0, bottom: 0 });
+  if (radioOverview !== null && radioMap.getZoom() === radioOverview) {
+    const zoom = radioOverviewZoom();
+    if (zoom !== radioOverview) radioMap.setZoom(zoom);
+    radioOverview = zoom;
+  } else {
+    radioOverview = null;
+  }
+}
+const radioResize = new ResizeObserver(() => {
+  if (radioPage() && $('radio-map').clientWidth) radioLayout();
+});
+radioResize.observe($('radio-map'));
+radioResize.observe($('radio').querySelector('.radio-side'));
 
 // Yayın sadece Radyo sayfasındayken (ve kişi duraklatmadıysa) indirilir ve çalar.
 function syncRadioAudio() {
@@ -7607,13 +7636,21 @@ function renderAccount() {
   for (const id of ['avatar-remove', 'profile-remove']) $(id).hidden = !account.avatar;
 }
 
+// Afişin renklerini çıkartmayla değiştir. Oda temalarından bağımsızdır.
+const posterColors = ['yellow', 'mint', 'pink', 'lilac'];
+$('poster-color').onclick = () => {
+  const root = document.documentElement;
+  const current = posterColors.indexOf(root.dataset.poster || 'yellow');
+  root.dataset.poster = posterColors[(current + 1) % posterColors.length];
+};
+
 function setAuthMode(mode) {
   authMode = mode;
   $('auth-login').classList.toggle('active', mode === 'login');
   $('auth-register').classList.toggle('active', mode === 'register');
   $('auth-login').setAttribute('aria-selected', String(mode === 'login'));
   $('auth-register').setAttribute('aria-selected', String(mode === 'register'));
-  $('join-btn').textContent = mode === 'login' ? 'Giriş yap' : 'Kayıt ol';
+  $('join-label').textContent = mode === 'login' ? 'Giriş yap' : 'Kayıt ol';
   $('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   $('password').placeholder = mode === 'login' ? '' : 'En az 4 karakter';
   $('password2-field').hidden = mode === 'login';
@@ -7714,7 +7751,7 @@ $('avatar-remove').onclick = $('profile-remove').onclick = async () => {
 fetch('/status')
   .then((r) => r.json())
   .then(({ online }) => {
-    $('room-status').textContent = online ? `Şu an sitede ${online} kişi var.` : 'Şu an sitede kimse yok.';
+    $('room-status').textContent = `${online} kişi çevrimiçi`;
     $('room-status').parentElement.classList.toggle('is-live', online > 0);
   })
   .catch(() => {});
@@ -8754,5 +8791,6 @@ document.querySelector('.game-switch').append($('bot-toggle'));
 const gameSwitchObserver = new MutationObserver(renderGameSwitch);
 gameSwitchObserver.observe(document.querySelector('.games-panel > .tabs'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 gameSwitchObserver.observe($('game-home'), { attributes: true, attributeFilter: ['hidden'] });
+addEventListener('langchange', renderGameSwitch);
 renderGameSwitch();
 

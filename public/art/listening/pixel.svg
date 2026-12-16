@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">
+<!-- node test/tools/mascot.js -->
+<path fill="#390f76" d="M1431 138H1590V361L1498 409 1443 356 1490 276 1431 225Z"/>
+  <path fill="#271e3c" d="M1441 358h33v-9h42v-4h8v41h-11v14h-14v12h-7v-11h-13v-14h-12v-12h-13v-9h-13Z"/>
+  <g transform="translate(1431 171) scale(6)" shape-rendering="crispEdges">
+    <defs><path id="step0" d="M-11 -3h11v1h-11ZM-12 -2h15v1h-15ZM-12 -1h18v1h-18ZM-12 0h19v1h-19ZM-12 1h21v1h-21ZM-12 2h23v1h-23ZM-12 3h24v1h-24ZM-12 4h25v1h-25ZM-11 5h26v1h-26ZM-11 6h27v1h-27ZM-10 7h27v1h-27ZM-9 8h27v1h-27ZM-7 9h25v1h-25ZM-3 10h22v1h-22ZM2 11h18v1h-18ZM4 12h17v1h-17ZM5 13h16v1h-16ZM6 14h16v1h-16ZM7 15h15v1h-15ZM8 16h15v1h-15ZM9 17h14v1h-14ZM10 18h14v1h-14ZM10 19h14v1h-14ZM11 20h14v1h-14ZM11 21h14v1h-14ZM11 22h14v1h-14ZM11 23h14v1h-14ZM11 24h15v1h-15ZM11 25h15v1h-15ZM11 26h15v1h-15ZM11 27h15v1h-15ZM10 28h16v1h-16ZM10 29h16v1h-16ZM9 30h17v1h-17ZM7 31h19v1h-19ZM3 32h23v1h-23ZM3 33h22v1h-22ZM4 34h21v1h-21ZM5 35h20v1h-20ZM6 36h18v1h-18ZM7 37h17v1h-17ZM8 38h15v1h-15ZM9 39h13v1h-13ZM10 40h12v1h-12ZM11 41h10v1h-10ZM12 42h7v1h-7ZM13 43h5v1h-5ZM14 44h2v1h-2Z"/></defs>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="2.8s" calcMode="discrete" repeatCount="indefinite" values="0;0;0;0;0;0;1;0"/>
+      <use href="#step0" y="-1" fill="#81449d"/><use href="#step0" fill="#271e3c"/>
+    </g>
+<defs><path id="step1" d="M-4 -3h11v1h-11ZM-5 -2h15v1h-15ZM-6 -1h18v1h-18ZM-6 0h20v1h-20ZM-6 1h21v1h-21ZM-6 2h23v1h-23ZM-6 3h24v1h-24ZM-6 4h25v1h-25ZM-6 5h26v1h-26ZM-5 6h26v1h-26ZM-5 7h27v1h-27ZM-4 8h27v1h-27ZM-2 9h25v1h-25ZM2 10h22v1h-22ZM6 11h19v1h-19ZM8 12h17v1h-17ZM10 13h16v1h-16ZM11 14h15v1h-15ZM12 15h15v1h-15ZM12 16h15v1h-15ZM13 17h14v1h-14ZM13 18h15v1h-15ZM14 19h14v1h-14ZM14 20h14v1h-14ZM14 21h14v1h-14ZM14 22h14v1h-14ZM14 23h14v1h-14ZM14 24h14v1h-14ZM14 25h14v1h-14ZM14 26h14v1h-14ZM13 27h15v1h-15ZM13 28h15v1h-15ZM12 29h16v1h-16ZM11 30h17v1h-17ZM9 31h19v1h-19ZM5 32h22v1h-22ZM5 33h22v1h-22ZM5 34h21v1h-21ZM5 35h21v1h-21ZM6 36h19v1h-19ZM7 37h18v1h-18ZM8 38h16v1h-16ZM9 39h14v1h-14ZM10 40h12v1h-12ZM11 41h10v1h-10ZM12 42h8v1h-8ZM13 43h5v1h-5ZM14 44h2v1h-2Z"/></defs>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="2.8s" calcMode="discrete" repeatCount="indefinite" values="0;0;0;0;0;1;0;1"/>
+      <use href="#step1" y="-1" fill="#81449d"/><use href="#step1" fill="#271e3c"/>
+    </g>
+<defs><path id="step2" d="M6 -4h1v1h-1ZM3 -3h11v1h-11ZM2 -2h14v1h-14ZM1 -1h17v1h-17ZM0 0h20v1h-20ZM0 1h22v1h-22ZM0 2h23v1h-23ZM-1 3h25v1h-25ZM0 4h25v1h-25ZM0 5h26v1h-26ZM0 6h27v1h-27ZM1 7h26v1h-26ZM2 8h26v1h-26ZM3 9h25v1h-25ZM6 10h23v1h-23ZM11 11h18v1h-18ZM13 12h17v1h-17ZM14 13h16v1h-16ZM15 14h16v1h-16ZM16 15h15v1h-15ZM16 16h15v1h-15ZM17 17h14v1h-14ZM17 18h14v1h-14ZM17 19h14v1h-14ZM17 20h14v1h-14ZM17 21h15v1h-15ZM17 22h14v1h-14ZM17 23h14v1h-14ZM17 24h14v1h-14ZM17 25h14v1h-14ZM16 26h15v1h-15ZM16 27h15v1h-15ZM15 28h16v1h-16ZM14 29h16v1h-16ZM13 30h17v1h-17ZM11 31h18v1h-18ZM6 32h23v1h-23ZM6 33h22v1h-22ZM6 34h22v1h-22ZM6 35h21v1h-21ZM6 36h21v1h-21ZM7 37h19v1h-19ZM8 38h17v1h-17ZM9 39h15v1h-15ZM10 40h13v1h-13ZM11 41h11v1h-11ZM12 42h8v1h-8ZM13 43h5v1h-5ZM14 44h2v1h-2Z"/></defs>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="2.8s" calcMode="discrete" repeatCount="indefinite" values="1;0;0;0;1;0;0;0"/>
+      <use href="#step2" y="-1" fill="#81449d"/><use href="#step2" fill="#271e3c"/>
+    </g>
+<defs><path id="step3" d="M10 -3h10v1h-10ZM8 -2h15v1h-15ZM7 -1h18v1h-18ZM6 0h20v1h-20ZM6 1h22v1h-22ZM6 2h23v1h-23ZM5 3h25v1h-25ZM5 4h26v1h-26ZM5 5h26v1h-26ZM6 6h26v1h-26ZM6 7h26v1h-26ZM7 8h26v1h-26ZM8 9h25v1h-25ZM11 10h23v1h-23ZM16 11h18v1h-18ZM17 12h17v1h-17ZM18 13h17v1h-17ZM19 14h16v1h-16ZM20 15h15v1h-15ZM20 16h15v1h-15ZM21 17h14v1h-14ZM21 18h14v1h-14ZM21 19h14v1h-14ZM21 20h14v1h-14ZM21 21h14v1h-14ZM21 22h14v1h-14ZM20 23h14v1h-14ZM20 24h14v1h-14ZM19 25h15v1h-15ZM19 26h15v1h-15ZM18 27h15v1h-15ZM17 28h16v1h-16ZM16 29h16v1h-16ZM15 30h17v1h-17ZM13 31h18v1h-18ZM8 32h23v1h-23ZM8 33h22v1h-22ZM8 34h21v1h-21ZM8 35h20v1h-20ZM8 36h20v1h-20ZM7 37h20v1h-20ZM8 38h18v1h-18ZM9 39h16v1h-16ZM10 40h13v1h-13ZM11 41h11v1h-11ZM12 42h8v1h-8ZM13 43h6v1h-6ZM14 44h2v1h-2Z"/></defs>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="2.8s" calcMode="discrete" repeatCount="indefinite" values="0;1;0;1;0;0;0;0"/>
+      <use href="#step3" y="-1" fill="#81449d"/><use href="#step3" fill="#271e3c"/>
+    </g>
+<defs><path id="step4" d="M16 -3h11v1h-11ZM15 -2h14v1h-14ZM14 -1h17v1h-17ZM13 0h20v1h-20ZM12 1h22v1h-22ZM12 2h23v1h-23ZM11 3h25v1h-25ZM11 4h25v1h-25ZM11 5h26v1h-26ZM11 6h26v1h-26ZM11 7h27v1h-27ZM12 8h26v1h-26ZM13 9h25v1h-25ZM16 10h23v1h-23ZM21 11h18v1h-18ZM22 12h17v1h-17ZM23 13h16v1h-16ZM24 14h15v1h-15ZM24 15h15v1h-15ZM24 16h15v1h-15ZM24 17h15v1h-15ZM25 18h14v1h-14ZM24 19h15v1h-15ZM24 20h14v1h-14ZM24 21h14v1h-14ZM24 22h14v1h-14ZM23 23h14v1h-14ZM23 24h14v1h-14ZM22 25h15v1h-15ZM21 26h15v1h-15ZM21 27h15v1h-15ZM20 28h15v1h-15ZM18 29h16v1h-16ZM17 30h17v1h-17ZM15 31h18v1h-18ZM10 32h22v1h-22ZM10 33h22v1h-22ZM9 34h22v1h-22ZM9 35h21v1h-21ZM9 36h20v1h-20ZM8 37h20v1h-20ZM8 38h19v1h-19ZM9 39h16v1h-16ZM10 40h14v1h-14ZM11 41h11v1h-11ZM12 42h9v1h-9ZM13 43h6v1h-6ZM14 44h2v1h-2Z"/></defs>
+    <g opacity="0">
+      <animate attributeName="opacity" dur="2.8s" calcMode="discrete" repeatCount="indefinite" values="0;0;1;0;0;0;0;0"/>
+      <use href="#step4" y="-1" fill="#81449d"/><use href="#step4" fill="#271e3c"/>
+    </g>
+  </g><g transform="translate(1042 303) rotate(9) scale(1.0625)">
+  <clipPath id="lid0"><ellipse rx="36" ry="35"/></clipPath>
+  <g clip-path="url(#lid0)" fill="#2c2242">
+    <path d="M-37 -38H37V4Q0 -18 -37 4Z"><animate attributeName="d" dur="6.4s" calcMode="discrete" repeatCount="indefinite" keyTimes="0;.19;.205;.222;.24;.274;.287;.301;.32;.72;.741;.791;.815;1" values="M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z"/></path>
+    <path d="M-37 38H37V3Q0 -19 -37 3Z"><animate attributeName="d" dur="6.4s" calcMode="discrete" repeatCount="indefinite" keyTimes="0;.19;.205;.222;.24;.274;.287;.301;.32;.72;.741;.791;.815;1" values="M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z"/></path>
+  </g>
+  <path d="M-32 4h8v-6h12v-5h24v5h12v6h8" fill="none" stroke="#ffe3af" stroke-width="7" stroke-linecap="square"><animate attributeName="opacity" dur="6.4s" calcMode="discrete" repeatCount="indefinite" keyTimes="0;.19;.205;.222;.24;.274;.287;.301;.32;.72;.741;.791;.815;1" values="0;0;1;1;0;0;1;1;0;0;1;1;0;0"/></path>
+</g>
+<g transform="translate(1206 327) rotate(9) scale(1.09375)">
+  <clipPath id="lid1"><ellipse rx="36" ry="35"/></clipPath>
+  <g clip-path="url(#lid1)" fill="#2c2242">
+    <path d="M-37 -38H37V4Q0 -18 -37 4Z"><animate attributeName="d" dur="6.4s" calcMode="discrete" repeatCount="indefinite" keyTimes="0;.19;.205;.222;.24;.274;.287;.301;.32;1" values="M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V4Q0 -18 -37 4Z;M-37 -38H37V-38Q0 -38 -37 -38Z;M-37 -38H37V-38Q0 -38 -37 -38Z"/></path>
+    <path d="M-37 38H37V3Q0 -19 -37 3Z"><animate attributeName="d" dur="6.4s" calcMode="discrete" repeatCount="indefinite" keyTimes="0;.19;.205;.222;.24;.274;.287;.301;.32;1" values="M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V3Q0 -19 -37 3Z;M-37 38H37V38Q0 38 -37 38Z;M-37 38H37V38Q0 38 -37 38Z"/></path>
+  </g>
+  <path d="M-32 4h8v-6h12v-5h24v5h12v6h8" fill="none" stroke="#ffe3af" stroke-width="7" stroke-linecap="square"><animate attributeName="opacity" dur="6.4s" calcMode="discrete" repeatCount="indefinite" keyTimes="0;.19;.205;.222;.24;.274;.287;.301;.32;1" values="0;0;1;1;0;0;1;1;0;0"/></path>
+</g>
+</svg>

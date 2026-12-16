@@ -17,11 +17,11 @@ window.Theme = (() => {
   // seçici başka temaları da gösterdiği için bu renkler o anki temanın değişkenlerinden değil, bu tablodan gelir
   // (tema CSS'i yüklenmeden); sabit renkler yalnız burada durur, kurallar onları yerel değişkenlerle kullanır.
   const PREVIEW = {
-    gece: { bg: '#0E0F13', surface: '#1E2129', text: '#E8E9ED', accent: '#8B9CFF' },
-    aydinlik: { bg: '#F6F4EF', surface: '#FFFFFF', text: '#171A22', accent: '#4553C4' },
-    piksel: { bg: '#13152F', surface: '#232753', text: '#EEEAF8', accent: '#5AD8F0' },
-    kis: { bg: '#0B1622', surface: '#19293B', text: '#EAF3FA', accent: '#8FD6F5' },
-    neon: { bg: '#0A0A0F', surface: '#14141C', text: '#ECEBF5', accent: '#8E7CFF' },
+    gece: { bg: '#21213B', surface: '#30304D', text: '#FFF3DA', accent: '#FFDA7C' },
+    aydinlik: { bg: '#FFE7AB', surface: '#FFF9E9', text: '#292132', accent: '#8A3742' },
+    piksel: { bg: '#20173D', surface: '#463471', text: '#FFF8E9', accent: '#7CF4EA' },
+    kis: { bg: '#101F21', surface: '#213D3E', text: '#FFF3D9', accent: '#FFD494' },
+    neon: { bg: '#070C1A', surface: '#10172C', text: '#F3F4F6', accent: '#FA8ED8' },
   };
   const root = document.documentElement;
   let current = root.dataset.theme || DEFAULT;
@@ -30,7 +30,7 @@ window.Theme = (() => {
 
   // Tema dosyaları tarayıcıda ve CDN'de saatlerce önbellekte kalır: bir tema dosyası değişince bu sürüm (ve index.html'deki
   // theme.js?v=…) değiştirilir, yoksa eski görünüm kalır. Varsayılan temanın index.html'deki bağlantısı sürümsüzdür.
-  const CSS_VERSION = 'cinechat1';
+  const CSS_VERSION = 'scenes1';
   const href = (id) => `/themes/${id}.css?v=${CSS_VERSION}`;
 
   // İkon seti: temanın seti gömülü olandan farklıysa dosyayı alır ve bir "uygula" işlevi döndürür.

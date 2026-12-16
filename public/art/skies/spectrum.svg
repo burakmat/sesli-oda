@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="150" viewBox="0 0 960 150" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="beam"><stop stop-color="#06eaff"/><stop offset=".45" stop-color="#847bff"/><stop offset="1" stop-color="#ff33ba"/></linearGradient>
+    <pattern id="meter" width="10" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="4" rx="1" fill="white"/></pattern>
+    <mask id="mask"><rect width="960" height="150" fill="url(#meter)"/></mask>
+  </defs>
+  <path fill="url(#beam)" mask="url(#mask)" d="M0 144h10v-6h10v-12h10v6h10v-12h10v-12h10v18h10v-12h10v-36h10v18h10v-36h10v24h10v-48h10v18h10v42h10v-12h10v24h10v-6h10v12h10v12h10v-24h10v18h10v-48h10v24h10v-36h10v48h10v-12h10v36h10v-6h10v-12h10v12h10v6h10v-6h10v12h10v-6h10v12h10v-6h10v-12h10v-18h10v6h10v-36h10v18h10v-42h10v12h10v-42h10v72h10v-18h10v18h10v18h10v12h10v-18h10v24h10v6h10v-12h10v6h10v-18h10v6h10v-24h10v12h10v-36h10v-12h10v-24h10v48h10v-12h10v36h10v6h10v-12h10v24h10v-12h10v18h10v-18h10v-6h10v-36h10v24h10v-42h10v12h10v-42h10v24h10v-36h10v12h10v48h10v-30h10v48h10v24h10v-18h10v24h10v12h10v-18h10v24h10v-12h10v-12h10v12h10v-24h10v-18h10v36h10v-12h10v24h10v-12h10v18h10v-6h10v6h10v6h10V150H0Z"/>
+</svg>

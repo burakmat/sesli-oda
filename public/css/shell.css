@@ -1,54 +1,7 @@
 /* Çerçeve: giriş, oda listesi, oda çerçevesi, üst çubuk, oynatıcı, sohbet, sıra/geçmiş, ayarlar, üyeler,
    bunlara özgü pencereler. Değişkenler ve genel bileşenler: css/base.css. */
 
-/* ---------- Giriş ----------
-   Ortada tek kart. Arka plan yalnız değişkenlerden: üstte vurgu renginde yumuşak bir ışık, ortadan dışa doğru
-   sönen ince nokta ızgarası ve yavaşça süzülen ikinci bir ışık (resim dosyası yok). */
-.join {
-  position: relative;
-  overflow: hidden;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: var(--space-6) var(--space-4);
-  background:
-    radial-gradient(70% 55% at 50% -5%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    var(--bg);
-}
-.join::before, .join::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-}
-.join::before {
-  inset: 0;
-  background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.5px);
-  background-size: 22px 22px;
-  background-position: center;
-  opacity: .55;
-  -webkit-mask-image: radial-gradient(ellipse 55% 50% at 50% 45%, var(--bg) 10%, transparent 75%);
-  mask-image: radial-gradient(ellipse 55% 50% at 50% 45%, var(--bg) 10%, transparent 75%);
-}
-.join::after {
-  left: 50%;
-  top: 70%;
-  width: 720px;
-  height: 480px;
-  translate: -50% -50%;
-  border-radius: var(--radius-round);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
-  animation: drift 22s ease-in-out infinite alternate;
-}
-@keyframes drift {
-  0% { transform: translate(-80px, 0) scale(1); }
-  50% { transform: translate(40px, -30px) scale(1.12); }
-  100% { transform: translate(90px, 20px) scale(.95); }
-}
-.join .card { position: relative; z-index: 1; max-width: 400px; }
-.join-card { padding: var(--space-6) var(--space-6) var(--space-5); gap: var(--space-4); }
-.brand { display: grid; justify-items: center; gap: var(--space-2); text-align: center; margin-bottom: var(--space-2); }
-.brand h1 { margin: 0; font-size: 26px; }
+/* Marka */
 .agalar-word { font-weight: 800; letter-spacing: -.03em; }
 @supports (mask-image: url("/agalar-word.svg")) or (-webkit-mask-image: url("/agalar-word.svg")) {
   .agalar-word {
@@ -62,42 +15,11 @@
     -webkit-mask: url("/agalar-word.svg") center / contain no-repeat;
     mask: url("/agalar-word.svg") center / contain no-repeat;
   }
-  .brand .agalar-word { width: 186px; }
 }
 @media (forced-colors: active) {
   .agalar-word { mask: none; text-indent: 0; width: auto; aspect-ratio: auto; }
 }
-.brand p { margin: 0; font-size: 14px; }
 .brand-mark { width: 32px; height: 32px; display: block; flex-shrink: 0; }
-.brand-mark-lg { width: 84px; height: 84px; }
-.auth-fields { display: grid; gap: var(--space-4); }
-.auth-tabs { margin: 0; }
-.auth-tabs .tab { flex: 1; }
-.join-card .btn-primary { min-height: 44px; font-size: 15px; }
-.join-error {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-s);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: 13px;
-  font-weight: 600;
-}
-/* "Şu an sitede N kişi var": içeride biri varsa --live nokta */
-.join-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding-top: var(--space-4);
-  border-top: var(--border-w) solid var(--border);
-  color: var(--muted);
-  font-size: 13px;
-}
-.join-status:has(#room-status:empty) { visibility: hidden; }
-.status-dot { width: 7px; height: 7px; border-radius: var(--radius-round); background: var(--border-strong); flex-shrink: 0; }
-.join-status.is-live .status-dot { background: var(--live); box-shadow: 0 0 0 3px var(--live-soft); }
 
 /* Profil satırı (odadaki ayarlar penceresi) ve hesap penceresi ortak parçaları */
 .account-avatar { padding: 0; border: none; background: none; border-radius: var(--radius-round); }
@@ -1361,15 +1283,6 @@ dialog.merge-dialog[open] { display: grid; gap: var(--space-3); }
   .quick-emojis button { width: 40px; height: 40px; }
 }
 
-/* Giriş: kart yükselir, içindekiler sırayla gelir */
-.join .card { animation: rise .6s cubic-bezier(.2, .8, .2, 1) backwards; }
-.join .card > * { animation: rise-sm .5s ease-out backwards; }
-.join .card > :nth-child(1) { animation-delay: .1s; }
-.join .card > :nth-child(2) { animation-delay: .18s; }
-.join .card > :nth-child(n+3) { animation-delay: .26s; }
-.brand-mark-lg { animation: pop .7s .2s cubic-bezier(.3, 1.4, .5, 1) backwards; }
-.join-error, .join .card > .join-error { animation: shake .4s ease-in-out; } /* kartın çocuklarının giriş animasyonunu ezer */
-
 /* Odaya girince üst çubuk iner, bölümler sırayla yükselir */
 .room .topbar { animation: drop .45s cubic-bezier(.2, .8, .2, 1) backwards; }
 .room .layout > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -1902,7 +1815,6 @@ button.room-card.is-busy .room-go {
   .roomlist-topbar:has(#lobby-nav:not([hidden])) .brand-name, .account-chip-name, .requests-btn-text, .install-app-text { display: none; }
   .roomlist-topbar .top-tabs { gap: 0; }
   .room-empty { padding: var(--space-6) var(--space-4); }
-  .join-card { padding: var(--space-5) var(--space-4) var(--space-4); }
   .request-actions { width: 100%; padding-left: 44px; }
   .request-actions .btn { flex: 1; }
 }
@@ -1916,7 +1828,7 @@ button.room-card.is-busy .room-go {
   .roomlist-topbar .top-tab .ic { display: none; }
 }
 
-/* Dil seçimi (giriş kartı, hesap penceresi, oda ayarları) */
+/* Dil seçimi (hesap penceresi ve oda ayarları) */
 .lang-field { margin-top: var(--space-3); }
 .account-lang { padding: 0 var(--space-4) var(--space-3); color: var(--text); }
 

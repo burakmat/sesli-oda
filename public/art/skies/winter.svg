@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="polar" x2="0" y2="1"><stop stop-color="#11293e"/><stop offset=".58" stop-color="#345b78"/><stop offset="1" stop-color="#122b43"/></linearGradient>
+    <g id="pine" stroke-linejoin="round" stroke-width="10">
+      <path fill="#204058" stroke="#204058" d="M0-245L-55-153L-31-157L-73-90L-47-96L-91-18Q0 13 91-18L47-96L73-90L31-157L55-153Z"/>
+      <path fill="#d2eafb" stroke="#d2eafb" d="M0-245L-57-151Q-36-138-19-165Q0-147 27-167Q51-145 57-151ZM-38-142L-76-84Q-52-77-26-99Q-1-84 14-114Q48-83 76-84L40-140Q-6-112-38-142ZM-53-74L-96-14Q-64-9-48-36Q-19-9 6-39Q34-22 46-36Q66-7 96-14L56-72Q-14-43-53-74Z"/>
+      <g fill="#ffd999"><circle cx="-35" cy="-122" r="6"/><circle cx="18" cy="-78" r="6"/><circle cx="22" cy="-150" r="5"/><circle cx="-22" cy="-53" r="5"/></g>
+    </g>
+    <g id="wood"><use href="#pine" transform="translate(162 472) scale(.74)"/><use href="#pine" transform="translate(46 458) scale(1.25)"/></g>
+    <pattern id="snow" width="263" height="163" patternUnits="userSpaceOnUse" fill="#eefaff"><circle cx="10" cy="76" r="2"/><circle cx="98" cy="129" r="3"/><circle cx="165" cy="59" r="4"/><circle cx="221" cy="147" r="2"/><circle cx="73" cy="31" r="1.6"/></pattern>
+  </defs>
+  <path fill="url(#polar)" d="M0 0H1000V520H0z"/>
+  <circle cx="825" cy="162" r="63" fill="#fff1c3"/>
+  <path d="M0 310L205 196L358 330L449 265L584 321L745 181L898 259L1000 157V520H0Z" fill="#486e8c"/>
+  <path d="M0 227L201 331L306 269L513 363L674 283L880 339L1000 276V520H0Z" fill="#234762"/>
+  <path d="M0 389Q182 324 402 436T1000 379V520H0Z" fill="#173853"/>
+  <use href="#wood"/><use href="#wood" transform="translate(1000 6) scale(-1 1)"/>
+  <path d="M0 423C154 407 247 491 404 522H0ZM1000 431C805 411 784 489 606 522H1000Z" fill="#a9cce2"/>
+  <path d="M0 447Q181 439 305 520H0ZM1000 448Q850 429 701 520H1000Z" fill="#f0faff"/>
+  <path fill="url(#snow)" d="M0 0H1000V520H0z"/>
+</svg>
