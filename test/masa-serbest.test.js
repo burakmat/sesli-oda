@@ -776,14 +776,16 @@ test('setler: her destedeki parçalar aynı biçim ve boyda (karışık deste yo
     }
   }
 });
-test('setler: Gizli Meclis 7 kişi — roller, üyelik, yasa, oy desteleri ve açık makam kartları; kişi aralığa kırpılır', () => {
+test('setler: Gizli Meclis 7 kişi — roller, yasa, oy desteleri, açık üyelik ve makam kartları, ret küpü; kişi aralığa kırpılır', () => {
   const st = S.create();
   const r = S.ekle(st, 'Ali', { tur: 'set', set: 'meclis', kisi: 7 }, seeded(3));
   assert.equal(r.kisi, 7);
-  assert.equal(r.idler.length, 7);
-  const [rol, uye, yasa, evet, hayir, baskan, sansolye] = r.idler.map((id) => st.items.find((b) => b.id === id));
+  assert.equal(r.idler.length, 9);
+  const [rol, uyeSadik, uyeHain, yasa, evet, hayir, baskan, sansolye, kup] = r.idler.map((id) => st.items.find((b) => b.id === id));
   assert.deepEqual(say(rol.kartlar), { 'mc-lider': 1, 'mc-hain': 2, 'mc-sadik': 4 });
-  assert.deepEqual(say(uye.kartlar), { 'mc-uye-hain': 3, 'mc-uye-sadik': 4 });
+  // Üyelik kartları gösterme içindir (birer tane, açık): ayrı karışık deste olsaydı rolle çelişen üyelik düşerdi.
+  assert.deepEqual([uyeSadik, uyeHain].map((b) => [b.tur, b.kod.k, b.acik]), [['kart', 'mc-uye-sadik', true], ['kart', 'mc-uye-hain', true]]);
+  assert.equal(kup.sekil, 'kup');
   assert.deepEqual(say(yasa.kartlar), { 'mc-reform': 6, 'mc-baski': 11 });
   assert.ok(!rol.acik && !yasa.acik && evet.acik && hayir.acik);
   assert.deepEqual(say(evet.kartlar), { 'mc-evet': 7 });
@@ -869,7 +871,7 @@ test('setler: sınır aşılırsa set hiç eklenmez', () => {
 test('setler: görünüm — kapalı set kartı ve destesi yalnız arka yüzle, açığı kodla; başkasının eli arka sayılarıyla', () => {
   const st = S.create();
   const { idler } = S.ekle(st, 'Ali', { tur: 'set', set: 'meclis', kisi: 5 }, seeded(4));
-  const [rol, , yasa, evet] = idler;
+  const [rol, , uyeHain, yasa, evet] = idler;
   const v = (ad) => S.view(st, ad).bilesenler;
   const g = (ad, id) => v(ad).find((b) => b.id === id);
   assert.deepEqual([g('Veli', rol).arka, g('Veli', rol).ust, g('Veli', yasa).arka], ['mc-rol', null, 'mc-yasa']);
@@ -883,7 +885,7 @@ test('setler: görünüm — kapalı set kartı ve destesi yalnız arka yüzle, 
   assert.ok(g('Veli', kart).kod.k === 'mc-reform' || g('Veli', kart).kod.k === 'mc-baski');
   // Ali'nin eli: rol + üyelik + 1 iskambil; Veli yalnız sayıları görür (sıra yok).
   S.cek(st, 'Ali', rol, 'el');
-  S.cek(st, 'Ali', idler[1], 'el');
+  S.elineAl(st, 'Ali', uyeHain);
   const d = S.ekle(st, 'Ali', { tur: 'deste' }).id;
   S.cek(st, 'Ali', d, 'el');
   assert.deepEqual(v('Veli').find((b) => b.tur === 'el'), { id: 'el:Ali', tur: 'el', sahip: 'Ali', adet: 3, arkalar: { 'mc-rol': 1, 'mc-uye': 1 } });
@@ -893,15 +895,40 @@ test('setler: görünüm — kapalı set kartı ve destesi yalnız arka yüzle, 
 
 test('setler: kayıt set kartlarını korur, bilinmeyen set kartını atar', () => {
   const st = S.create();
+  S.ekle(st, 'Ali', { tur: 'deste', x: 80, z: 50 }); // set kartı olmayan da korunur
   S.ekle(st, 'Ali', { tur: 'set', set: 'vampir', kisi: 8 });
   const geri = S.decode(S.encode(st));
   assert.deepEqual(geri.items, st.items);
   const bozuk = S.encode(st);
-  bozuk.items[0].kartlar.push({ k: 'yok-boyle' });
-  bozuk.items.push({ id: 'b99', tur: 'kart', kod: { k: 'mc-sadik', r: 'x' }, x: 0, z: 0, aci: 0, acik: false, sahip: null });
+  bozuk.items[1].kartlar.push({ k: 'yok-boyle' });
+  bozuk.items.push({ id: 'b999', tur: 'kart', kod: { k: 'mc-sadik', r: 'x' }, x: 0, z: 0, aci: 0, acik: false, sahip: null });
   const g = S.decode(bozuk);
-  assert.equal(g.items.length, 1); // bozuk deste atılır; kart temiz koda iner
-  assert.deepEqual(S.decode(bozuk).items[0].kod, { k: 'mc-sadik' });
+  assert.deepEqual(g.items.slice(0, -1), st.items); // tanınmayan kart düşer, deste kalır
+  assert.deepEqual(g.items.at(-1).kod, { k: 'mc-sadik' }); // kart temiz koda iner
+});
+
+test('kart sınırı: deste ekleyip birleştirerek aşılamaz; sınırdaki masa kayıttan eksiksiz döner', () => {
+  const st = S.create();
+  let r;
+  for (let i = 0; i < 60; i++) {
+    r = S.ekle(st, 'Ali', { tur: 'deste', x: 0, z: 0 });
+    if (r.error) break;
+    if (i) assert.ok(S.birak(st, 'Ali', r.id, 0, 0).birlesti);
+  }
+  assert.deepEqual(r, { error: 'Masada en fazla 2000 kart olabilir.' });
+  assert.equal(st.items.length, 1);
+  assert.equal(st.items[0].kartlar.length, 38 * 52);
+  assert.deepEqual(S.ekle(st, 'Ali', { tur: 'set', set: 'renkli' }), { error: 'Masada en fazla 2000 kart olabilir.' });
+  assert.deepEqual(S.decode(S.encode(st)).items, st.items);
+});
+
+test('yeni tur: parça sınırındaki masada da eski turun kartlarını toplayıp yenisini koyar', () => {
+  const st = S.create();
+  S.ekle(st, 'Ali', { tur: 'set', set: 'yabanci', kisi: 5 });
+  while (st.items.length < S.LIMIT.BILESEN) assert.ok(!S.ekle(st, 'Ali', { tur: 'pul', renk: 1 }).error);
+  const r = S.ekle(st, 'Ali', { tur: 'set', set: 'yabanci', kisi: 5, yeniTur: true });
+  assert.equal(r.error, undefined);
+  assert.equal(st.items.length, S.LIMIT.BILESEN);
 });
 
 // ---------- Karolar, jetonlar, figürler ----------
@@ -1060,6 +1087,18 @@ test('karo yapışması: altıgen altı komşu yuvaya, kare dört yana oturur; d
   assert.deepEqual([konan.x, konan.z], [-ara, 0]);
 });
 
+test('setler: Vampirler anlatıcılı — rol kartı oyuncu kadar, piyon anlatıcı dahil herkese, masada ve üst üste binmeden', () => {
+  for (let n = 5; n <= 16; n++) {
+    const { parcalar } = SET.setParcalari('vampir', n, { rnd: seeded(1), renkler: [4, 2] });
+    const p = parcalar.filter((x) => x.tur === 'figur');
+    assert.equal(parcalar.find((x) => x.tur === 'deste').kodlar.length, n);
+    assert.equal(p.length, n + 1);
+    assert.ok(p.every((x) => Number.isInteger(x.renk) && x.renk < SET.FIGUR_RENK));
+    if (n < 10) assert.equal(new Set(p.map((x) => x.renk)).size, n + 1);
+    for (const a of p) for (const b of p) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 7, `${n}: piyonlar yakın`);
+  }
+});
+
 test('setler: oyuncu taşları masadakilerin renginde; eksik renk kullanılmayan en küçükle tamamlanır', () => {
   const sp = (renkler, n = 3) => SET.setParcalari('kervan', n, { rnd: seeded(1), renkler }).parcalar.filter((p) => p.tur === 'figur' && p.sekil === 'piyon');
   // Piyonlar oyuncu yerlerinde, sırayla: 1. yer 3 (Ali'nin rengi), 2. yer 1, 3. yer kullanılmayan en küçük (0).
@@ -1077,7 +1116,7 @@ test('setler: oyuncu taşları masadakilerin renginde; eksik renk kullanılmayan
 test('setler: Batık Mağara, Yayla Köyü, Kervan Yolu kişi aralığında kurulur; oyuncu figürleri oyuncu renginde', () => {
   const beklenen = {
     magara: { desteler: { 'Karolar': 28, 'Tehlike': 25 }, figur: (n) => ({ piyon: n, canavar: 3 }), zar: 2 },
-    yayla: { desteler: { 'Köy': 48 }, figur: (n) => ({ isci: 4 * n, kup: 1 }), zar: 0 },
+    yayla: { desteler: { 'Köy': 48 }, figur: (n) => ({ isci: 4 * n, kup: 1, piyon: 1 }), zar: 0 },
     kervan: { desteler: { 'Arazi': 30, 'Sayılar': 30, 'Siparişler': 20 }, figur: (n) => ({ piyon: n, ev: 5 * n, kale: 2 * n, canavar: 1 }), zar: 2 },
   };
   for (const [id, b] of Object.entries(beklenen)) {

@@ -481,12 +481,13 @@ async function kisayolDuzeni() {
   const { bagla } = await yukle('kontrol');
   const olaylar = {};
   const tuval = { addEventListener: (o, f) => { olaylar[o] = f; }, removeEventListener() {}, focus() {}, setPointerCapture() {}, releasePointerCapture() {} };
-  const d = { yer: { id: 'd1', masa: [5, 5] }, islemler: [], birakmalar: [], kameralar: [], bildirimler: [], menuler: [], liste: 0, secili: null, temizlendi: 0, yerel: [], kaldirilan: [], haricler: [], elOlaylar: [], ipuclari: [], tutlar: [], vurgular: [] };
+  const d = { yer: { id: 'd1', masa: [5, 5] }, islemler: [], birakmalar: [], geriAlinan: [], kameralar: [], bildirimler: [], menuler: [], liste: 0, secili: null, temizlendi: 0, yerel: [], kaldirilan: [], haricler: [], elOlaylar: [], ipuclari: [], tutlar: [], vurgular: [] };
   const sonuclar = { cek: { idler: ['b9'] }, zarlar: { degerler: [{ id: 'z1', deger: 3 }, { id: 'z2', deger: 5 }, { id: 'z3', deger: 1 }], toplam: 9 } };
   const ag = {
     tut: (id) => { d.tutlar.push(id); return Promise.resolve({}); },
     tasi() {},
     birak: (...a) => { d.birakmalar.push(a); return Promise.resolve({}); },
+    geriAl: (id) => { d.geriAlinan.push(id); return Promise.resolve({}); },
     islem: (o) => { d.islemler.push(o); return Promise.resolve(sonuclar[o.tur] || {}); },
   };
   let kam = { hedef: [0, 12], uzaklik: 72, egim: 45, yon: 0 }; // HAZIR.koltugum
@@ -522,6 +523,23 @@ async function kisayolDuzeni() {
   const imlec = () => olaylar.pointermove(fare('pointermove', 50, 50));
   return { olaylar, d, kontrol, fare, tus, imlec, kam: () => kam };
 }
+
+test('kontrol: dokunmatikte uzun basıp menü açmak ve Esc parçayı yerinden oynatmaz (bırakma değil geri alma gider)', async () => {
+  const { olaylar, d, kontrol, fare, tus } = await kisayolDuzeni();
+  d.yer = { id: 'k1', masa: [3, 0] };
+  const parmak = (tur) => ({ ...fare(tur), pointerType: 'touch' });
+  olaylar.pointerdown(parmak('pointerdown'));
+  await new Promise((r) => setTimeout(r, 560));
+  olaylar.pointerup(parmak('pointerup'));
+  assert.equal(d.menuler.length, 1);
+  assert.deepEqual(d.geriAlinan, ['k1']);
+  olaylar.pointerdown(fare('pointerdown'));
+  await new Promise((r) => setTimeout(r, 5));
+  tus('Escape');
+  assert.deepEqual(d.geriAlinan, ['k1', 'k1']);
+  assert.deepEqual(d.birakmalar, []);
+  kontrol.coz();
+});
 
 test('kontrol: perde inince tutuş ağa bir şey göndermeden düşer, uyurken tuşlar işlemez, kalkınca geri gelir', async () => {
   const { olaylar, d, kontrol, fare, tus } = await kisayolDuzeni();
@@ -873,7 +891,12 @@ test('setler: kayıt, paketli yüz atlası ve uv; bilinmeyen set kartı iskambil
   st.setleriYukle(veri);
   assert.deepEqual(st.setListesi().map((s) => s.id), ['kervan', 'yayla', 'magara', 'meclis', 'vampir', 'yabanci', 'renkli']);
   assert.deepEqual(st.setListesi().map((s) => s.yeniTur), [false, false, false, false, false, true, false]);
-  assert.ok(st.setListesi().slice(0, 3).every((s) => s.kurallar.length >= 5));
+  assert.ok(st.setListesi().every((s) => s.kurallar.length >= 5), 'her setin kuralları olmalı');
+  assert.deepEqual(st.setListesi().filter((s) => s.anlatici).map((s) => s.id), ['vampir']);
+  // Set adı, açıklaması ve kurallarının hepsinin İngilizcesi var.
+  const sozluk = {};
+  new Function('I18N', require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/lang/en-games.js'), 'utf8'))({ add: (o) => Object.assign(sozluk, o) });
+  for (const s of st.setListesi()) for (const m of [s.ad, s.aciklama, ...s.kurallar]) assert.ok(sozluk[m], `İngilizcesi yok: ${m}`);
   assert.equal(st.setKarti('mc-sadik').ad, 'Sadık');
   assert.equal(st.setKarti('toString'), null);
   // Başta atlas boş; ilk sorulan kartın seti (paketi) etkinleşir: önce arkaları, sonra kartları.
@@ -993,4 +1016,37 @@ test('ag: işaret ve perde ack\'li olaylar olarak gider; gelen işaret ve tutula
   assert.equal(s.gidenler.at(-1).olay, 'masa:perde');
   assert.deepEqual(s.gidenler.at(-1).a[0], { acik: true, uyanik: ['Ali'], mesaj: 'Gece' });
   ag.kapat();
+});
+
+test('set kartları: yazıları sitenin diliyle çizilir, her yazının İngilizcesi var', async () => {
+  const st = await yukle('bilesen/setler');
+  const { kartAdi } = await yukle('hud');
+  const veri = require('../public/masa/setler.json');
+  st.setleriYukle(veri);
+  try {
+    const harfli = (s) => typeof s === 'string' && /\p{L}{2}/u.test(s);
+    const eksik = new Set();
+    for (const c of Object.values(veri.kartlar)) {
+      for (const a of ['alt', 'ust', 'metin']) if (harfli(c[a]) && !veri.en[c[a]]) eksik.add(c[a]);
+      if (harfli(c.ad) && !veri.en[c.ad.replace(/ \d+$/, '')]) eksik.add(c.ad);
+    }
+    for (const a of Object.values(veri.arkalar)) if (harfli(a.yazi) && !veri.en[a.yazi]) eksik.add(a.yazi);
+    assert.deepEqual([...eksik], []);
+
+    st.setHucresi({ kod: { k: 'mc-hain' } });
+    const once = st.setSurum();
+    assert.equal(kartAdi({ k: 'mc-hain' }), 'Hain');
+    st.kartDiliSec('en');
+    assert.ok(st.setSurum() > once, 'dil değişince atlas yeniden çizilir');
+    assert.equal(kartAdi({ k: 'mc-hain' }), 'Traitor');
+    assert.equal(st.setKarti('rs-k7').ad, 'Red 7');
+    assert.equal(st.setKarti('mc-hain').renk, veri.kartlar['mc-hain'].renk);
+    assert.equal(st.setArkasi('mc-rol').yazi, 'ROLE');
+    assert.ok(st.setHucreleri().some((h) => h.kart && h.kart.ad === 'Traitor'));
+    assert.equal(veri.kartlar['mc-hain'].ad, 'Hain', 'veri değişmez');
+    const ayni = st.setSurum();
+    st.kartDiliSec('en');
+    assert.equal(st.setSurum(), ayni);
+  } finally { st.kartDiliSec('tr'); }
+  assert.equal(kartAdi({ k: 'mc-hain' }), 'Hain');
 });

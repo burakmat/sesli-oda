@@ -709,17 +709,21 @@ function dropImage(room, image) {
   if (!image) return;
   const used = room.tierLists.some((l) => l.cover === image || [...l.cards.values()].some((c) => c.image === image));
   if (used) return;
-  const imageId = image.slice('card-img/'.length);
-  cardImages.delete(imageId);
-  store.deleteFile(`cards/${imageId}`);
+  forgetCardImage(image);
 }
 
+// Soketten gelen resim: tür metin ve tanınan bir tür, içerik o türe uyuyor, boyut sınırda.
+const imageOk = (data, type, max) => Buffer.isBuffer(data) && data.length <= max
+  && typeof type === 'string' && Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data);
+
 // Gelen resmi saklar; adresini, uygun değilse null döner.
+const imageWrites = new Map(); // resim no -> süren yazma: silme onu bekler, yoksa dosya sonradan yazılıp sahipsiz kalır
 function keepImage(data, type, max = CARD_IMAGE_MAX_BYTES) {
-  if (!Buffer.isBuffer(data) || data.length > max || !(Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data))) return null;
+  if (!imageOk(data, type, max)) return null;
   const imageId = crypto.randomUUID();
   cardImages.set(imageId, { buf: data, type });
-  store.putFile(`cards/${imageId}`, data, type);
+  const write = Promise.resolve(store.putFile(`cards/${imageId}`, data, type)).catch(() => {}).finally(() => imageWrites.delete(imageId));
+  imageWrites.set(imageId, write);
   return `card-img/${imageId}`;
 }
 
@@ -728,7 +732,10 @@ function forgetCardImage(image) {
   if (typeof image !== 'string' || !image.startsWith('card-img/')) return;
   const imageId = image.slice('card-img/'.length);
   cardImages.delete(imageId);
-  store.deleteFile(`cards/${imageId}`);
+  const remove = () => store.deleteFile(`cards/${imageId}`);
+  const write = imageWrites.get(imageId);
+  if (write) write.then(remove);
+  else remove();
 }
 
 function deleteCard(room, list, cardId) {
@@ -1479,7 +1486,7 @@ io.on('connection', (socket) => {
     if (typeof ack !== 'function') return;
     if (!code) return ack({ error: 'Odada değilsin.' });
     if (Date.now() - lastImage < IMAGE_COOLDOWN) return ack({ error: 'Biraz bekle, çok hızlı gönderiyorsun.' });
-    if (!Buffer.isBuffer(data) || data.length > IMAGE_MAX_BYTES || !(Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data))) {
+    if (!imageOk(data, type, IMAGE_MAX_BYTES)) {
       return ack({ error: 'Bu dosya gönderilemedi (desteklenmeyen tür ya da çok büyük).' });
     }
     lastImage = Date.now();

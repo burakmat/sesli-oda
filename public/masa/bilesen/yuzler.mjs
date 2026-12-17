@@ -1,6 +1,6 @@
 // Kart yüzü/arka yüz doku atlası. uv() saftır (Node'da test edilir); atlas() yalnız tarayıcıda çağrılır.
 // Set kartları (setler.mjs) ikinci atlastadır: setAtlas(); yuzUv() hangi atlas ve hücre olduğunu söyler.
-import { setArkasi, setBicim, setHucresi, setHucreSayisi, setHucreleri, setKarti } from './setler.mjs';
+import { setArkasi, setBicim, setDili, setHucresi, setHucreSayisi, setHucreleri, setKarti } from './setler.mjs';
 // Düzen: 8 sütun x 7 satır = 56 hücre; 0 = arka yüz, 1-2 = joker, 3..54 = S, H, D, C x 2..14.
 export const ATLAS = 2048;
 export const SUTUN = 8;
@@ -233,7 +233,7 @@ function zenginKartCiz(g, c) {
   g.fillStyle = yazi;
   if (c.alt) {
     g.globalAlpha = 0.8;
-    sigdir(g, c.alt.toLocaleUpperCase('tr'), KW / 2, 36, 130, 20);
+    sigdir(g, c.alt.toLocaleUpperCase(setDili()), KW / 2, 36, 130, 20);
     g.globalAlpha = 1;
   }
   if (c.puan !== undefined) rozet(g, KW - 44, 44, 25, '#f0c75e', c.puan);
@@ -311,7 +311,7 @@ function kareCiz(g, c) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = yazi;
-  if (c.alt) { g.globalAlpha = 0.85; sigdir(g, c.alt.toLocaleUpperCase('tr'), KW / 2, 30, KW - 50, 18); g.globalAlpha = 1; }
+  if (c.alt) { g.globalAlpha = 0.85; sigdir(g, c.alt.toLocaleUpperCase(setDili()), KW / 2, 30, KW - 50, 18); g.globalAlpha = 1; }
   if (c.simge) { g.font = '56px sans-serif'; g.fillText(c.simge, KW / 2, 82); }
   sigdir(g, c.ad || '', KW / 2, 136, KW - 40, 30);
   if (c.metin) {
@@ -414,7 +414,7 @@ function setYuzCiz(g, c) {
   if (c.alt) {
     g.globalAlpha = 0.8;
     g.font = 'bold 24px sans-serif';
-    g.fillText(c.alt.toLocaleUpperCase('tr'), KW / 2, 46);
+    g.fillText(c.alt.toLocaleUpperCase(setDili()), KW / 2, 46);
     g.globalAlpha = 1;
   }
   if (c.simge) {

@@ -6,7 +6,9 @@
 const { deck, shuffle, SUITS } = require('../kart/cards');
 const { setKartiMi, arkaOf, bicimOf, boyOf, setParcalari, turKartlari, FIGURLER, FIGUR_RENK } = require('./setler');
 
-const LIMIT = { BILESEN: 300, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
+// KART: masadaki bütün kartlar (destelerde, masada, ellerde). Kart yalnız ekle() ile doğar; birleşme sayıyı değiştirmez,
+// bu yüzden sınır yalnız orada bakılır ve hiçbir deste bundan büyük olamaz.
+const LIMIT = { BILESEN: 300, KART: 2000, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
 const MASA = { x: 100, z: 60 }; // konum aralığı [-x, x] × [-z, z]
 const YAPISMA = 6;
 const YOK = { error: 'Bu parça bulunamadı.' };
@@ -29,7 +31,8 @@ function varsayilanYer(seq) {
 
 function ekle(st, ad, spec, rnd = Math.random) {
   if (!spec || typeof spec !== 'object') return { error: 'Geçersiz parça.' };
-  if (st.items.length >= LIMIT.BILESEN) return { error: `Masada en fazla ${LIMIT.BILESEN} parça olabilir.` };
+  // Set kendi sınırına bakar: yeni tur önce eski kartları toplar, dolu masada da yer açılabilir.
+  if (spec.tur !== 'set' && st.items.length >= LIMIT.BILESEN) return sinirDolu();
   let yer;
   if (spec.x === undefined && spec.z === undefined) yer = kirp(...varsayilanYer(st.seq));
   else yer = kirp(spec.x, spec.z);
@@ -43,6 +46,7 @@ function ekle(st, ad, spec, rnd = Math.random) {
     case 'deste': {
       const kartlar = deck();
       if (spec.joker) kartlar.push({ j: 1 }, { j: 2 });
+      if (kartSayisi(st.items) + kartlar.length > LIMIT.KART) return kartDolu();
       it = { id, tur: 'deste', kartlar: shuffle(kartlar, rnd), x, z, aci: 0, acik: false };
       break;
     }
@@ -110,6 +114,8 @@ function ekleSet(st, spec, rnd) {
     }
   }
   if (kalan.length + r.parcalar.length > LIMIT.BILESEN) return sinirDolu();
+  const yeniKart = r.parcalar.reduce((t, p) => t + (p.tur === 'kart' ? 1 : p.kodlar ? p.kodlar.length : 0), 0);
+  if (kartSayisi(kalan) + yeniKart > LIMIT.KART) return kartDolu();
   st.items = kalan;
   const idler = [];
   for (const p of r.parcalar) {
@@ -174,6 +180,8 @@ const masada = (st, id) => {
   return b && !(b.tur === 'kart' && b.sahip) ? b : null;
 };
 const sinirDolu = () => ({ error: `Masada en fazla ${LIMIT.BILESEN} parça olabilir.` });
+const kartDolu = () => ({ error: `Masada en fazla ${LIMIT.KART} kart olabilir.` });
+const kartSayisi = (items) => items.reduce((t, b) => t + (b.tur === 'kart' ? 1 : b.tur === 'deste' ? b.kartlar.length : 0), 0);
 
 function tasi(st, ad, id, x, z) {
   const b = masada(st, id);
@@ -455,10 +463,13 @@ function bilesenTemiz(b) {
       if (sahip !== null && (typeof sahip !== 'string' || !sahip)) return null;
       return { id: b.id, tur: 'kart', kod: kodTemiz(b.kod), x, z, aci: aciTemiz(b.aci), acik: b.acik === true, sahip };
     }
-    case 'deste':
-      if (!Array.isArray(b.kartlar) || !b.kartlar.length || b.kartlar.length > 2000 || !b.kartlar.every(kodGecerli)) return null;
-      return { id: b.id, tur: 'deste', kartlar: b.kartlar.map(kodTemiz), x, z, aci: aciTemiz(b.aci), acik: b.acik === true,
+    case 'deste': {
+      // Tanınmayan kart (ör. setten çıkarılmış) yalnız kendisi düşer, deste kalır.
+      const kartlar = Array.isArray(b.kartlar) ? b.kartlar.filter(kodGecerli).slice(0, LIMIT.KART).map(kodTemiz) : [];
+      if (!kartlar.length) return null;
+      return { id: b.id, tur: 'deste', kartlar, x, z, aci: aciTemiz(b.aci), acik: b.acik === true,
         ...(Number.isInteger(b.karisma) && b.karisma > 0 ? { karisma: b.karisma } : {}) };
+    }
     case 'zar':
       if (!Number.isInteger(b.deger) || b.deger < 1 || b.deger > 6) return null;
       return { id: b.id, tur: 'zar', deger: b.deger, atis: Number.isInteger(b.atis) && b.atis > 0 ? b.atis : 0, x, z };

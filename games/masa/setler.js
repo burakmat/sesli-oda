@@ -106,8 +106,9 @@ function setParcalari(id, kisi, { rnd = Math.random, yeniTur = false, renkler = 
   for (const p of s.parcalar) {
     if (yeniTur && !p.yeniTur) continue;
     if (p.oyuncu) {
-      const k = Math.min(n ?? 1, yerler.length);
-      for (let i = 0; i < k; i++) koy(p, yerler[i][0], yerler[i][1], oyuncuRenk[i] ?? i);
+      // anlatici: kişi sayısına girmeyen anlatıcının da taşı konur (hangi rengin onun olduğunu sunucu bilmez).
+      const k = Math.min((n ?? 1) + (s.anlatici === true ? 1 : 0), yerler.length);
+      for (let i = 0; i < k; i++) koy(p, yerler[i][0], yerler[i][1], oyuncuRenk[i] ?? i % FIGUR_RENK);
     } else koy(p, 0, 0, null);
   }
   return { parcalar, kisi: n };

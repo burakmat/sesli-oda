@@ -86,6 +86,11 @@ export function baglan(socket, { durum, tutuldu, tasindi, dokundu, isaret, tutul
       bekleyeniTemizle();
       return ackli('masa:birak', { id, x, z });
     },
+    // Vazgeçme: sunucu parçayı tutulduğu yere koyar (desteye girmez, komşu karoya yapışmaz).
+    geriAl(id) {
+      bekleyeniTemizle();
+      return ackli('masa:birak', { id, iptal: true });
+    },
     islem: (o) => ackli('masa:islem', o),
     ekle: (o) => ackli('masa:ekle', o),
     yonet: (o) => ackli('masa:yonet', o),

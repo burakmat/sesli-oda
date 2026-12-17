@@ -11,24 +11,58 @@ const VARSAYILAN_BOY = { kart: 6.3, kare: 12, altigen: 12, yuvarlak: 4 };
 
 let kayit = bos();
 
+// Kart yazılarının dili. Çeviriler genel sözlükte (public/lang) değil setler.json'un `en` tablosunda durur: kart adları
+// (Can, Ozan, Han) sayfadaki kullanıcı adlarıyla karışmasın.
+const CEVRILEN = ['ad', 'alt', 'ust', 'metin', 'yazi'];
+let dil = 'tr';
+let cevrilmis = new Map(); // kart ya da arka yüz kaydı -> çevrilmiş kopyası
+
+function metinCevir(s) {
+  if (typeof s !== 'string') return s;
+  if (kayit.en[s]) return kayit.en[s];
+  const m = /^(.+) (\d+)$/.exec(s); // "Kırmızı 7"
+  return m && kayit.en[m[1]] ? `${kayit.en[m[1]]} ${m[2]}` : s;
+}
+function cevir(o) {
+  if (!o || dil !== 'en') return o;
+  if (!cevrilmis.has(o)) {
+    const y = { ...o };
+    // Kartta `yazi` yazı rengidir (#...), tabloda karşılığı olmadığı için aynen kalır.
+    for (const a of CEVRILEN) if (o[a] !== undefined) y[a] = metinCevir(o[a]);
+    cevrilmis.set(o, y);
+  }
+  return cevrilmis.get(o);
+}
+export const setDili = () => dil;
+// Dil değişince sürüm artar: atlas, istaka ve uv'ler yeniden çizilir.
+export function kartDiliSec(yeni) {
+  const d = yeni === 'en' ? 'en' : 'tr';
+  if (d === dil) return;
+  dil = d;
+  kayit.surum++;
+}
+
 function bos() {
   return {
     arkalar: new Map(), kartlar: new Map(), setler: [], sira: new Map(),
     paket: new Map(),   // 'a:arka' | 'k:kart' -> paket adı
     paketler: new Map(), // paket adı -> { arkalar: [], kartlar: [] }
-    aktif: [], hucre: new Map(), surum: 0,
+    aktif: [], hucre: new Map(), surum: 0, en: {},
   };
 }
 
 export function setleriYukle(veri) {
   const k = bos();
+  cevrilmis = new Map();
   if (veri && typeof veri === 'object') {
+    if (veri.en && typeof veri.en === 'object') k.en = veri.en;
     for (const [ad, a] of Object.entries(veri.arkalar || {})) if (a && typeof a === 'object') k.arkalar.set(ad, a);
     for (const [ad, c] of Object.entries(veri.kartlar || {})) if (c && typeof c === 'object' && k.arkalar.has(c.arka)) k.kartlar.set(ad, c);
     for (const s of Array.isArray(veri.setler) ? veri.setler : []) {
       if (!s || typeof s.id !== 'string' || typeof s.ad !== 'string') continue;
       k.setler.push({
         id: s.id, ad: s.ad, aciklama: s.aciklama || '', kisi: Array.isArray(s.kisi) ? [s.kisi[0], s.kisi[1]] : null,
+        anlatici: s.anlatici === true, // kişi sayısına girmeyen bir anlatıcı var
         yeniTur: Array.isArray(s.parcalar) && s.parcalar.some((p) => p && p.yeniTur),
         kurallar: Array.isArray(s.kurallar) ? s.kurallar.filter((x) => typeof x === 'string') : [],
       });
@@ -65,8 +99,22 @@ export function setleriYukle(veri) {
 }
 
 export const setListesi = () => kayit.setler;
-export const setKarti = (k) => (typeof k === 'string' && kayit.kartlar.get(k)) || null;
-export const setArkasi = (a) => (typeof a === 'string' && kayit.arkalar.get(a)) || null;
+// Masada en çok parçası (kart, deste, el) görünen set; set parçası yoksa null.
+export function masadakiSet(bilesenler) {
+  const say = new Map();
+  const gor = (anahtar) => { const p = kayit.paket.get(anahtar); if (p) say.set(p, (say.get(p) || 0) + 1); };
+  for (const b of Array.isArray(bilesenler) ? bilesenler : []) {
+    const yuz = b.kod || b.ust;
+    if (yuz && typeof yuz.k === 'string') gor('k:' + yuz.k);
+    else if (typeof b.arka === 'string') gor('a:' + b.arka);
+    else if (b.arkalar) for (const a of Object.keys(b.arkalar)) gor('a:' + a);
+  }
+  let en = null;
+  for (const [p, n] of say) if (!en || n > say.get(en)) en = p;
+  return kayit.setler.find((s) => s.id === en) || null;
+}
+export const setKarti = (k) => cevir((typeof k === 'string' && kayit.kartlar.get(k)) || null);
+export const setArkasi = (a) => cevir((typeof a === 'string' && kayit.arkalar.get(a)) || null);
 
 function hucreleriKur() {
   kayit.hucre = new Map();
@@ -102,8 +150,8 @@ export function setHucreleri() {
   const l = [];
   for (const p of kayit.aktif) {
     const pk = kayit.paketler.get(p);
-    for (const ad of pk.arkalar) l.push({ arka: kayit.arkalar.get(ad) });
-    for (const ad of pk.kartlar) l.push({ kart: kayit.kartlar.get(ad), bicim: setBicim({ k: ad }).bicim });
+    for (const ad of pk.arkalar) l.push({ arka: setArkasi(ad) });
+    for (const ad of pk.kartlar) l.push({ kart: setKarti(ad), bicim: setBicim({ k: ad }).bicim });
   }
   return l;
 }

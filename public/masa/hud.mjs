@@ -2,7 +2,7 @@
 // Kullanıcıdan gelen hiçbir metin innerHTML'e girmez; hepsi textContent ile yazılır.
 import { HAZIR } from './kamera.mjs';
 import { atlas, setAtlas, yuzResmi, yuzUv } from './bilesen/yuzler.mjs';
-import { setBicim, setKarti, setListesi, setSurum } from './bilesen/setler.mjs';
+import { masadakiSet, setBicim, setKarti, setListesi, setSurum } from './bilesen/setler.mjs';
 import { OYUNCU_RENKLERI } from './oyuncu.mjs';
 import { listeGruplari, zarOzeti } from './kisayollar.mjs';
 import { elOlay as elKarar, yeniElSecim } from './el-secim.mjs';
@@ -69,8 +69,8 @@ async function kucult(dosya) {
 }
 
 // kap: .masa-hud öğesi. Seçenekler: ag, cizim, kamera { al(), koy(k) }, ben, toast(metin), oturanlar(),
-// yonetici() -> bool, bul(id) -> sunucu görünümündeki bileşen.
-export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, oturanlar = () => [], yonetici = () => false, bul = () => null }) {
+// yonetici() -> bool, bul(id) -> sunucu görünümündeki bileşen, setVerisi() -> Promise (yüklenememiş set verisini yeniden dener).
+export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, oturanlar = () => [], yonetici = () => false, bul = () => null, setVerisi = null }) {
   kap.replaceChildren();
   const dinleyiciler = [];
   const dinle = (hedef, olay, f, oz) => {
@@ -90,6 +90,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   let yokEdildi = false;
 
   // Ağ cevabındaki hatayı bildirir; true = hata yok.
+  const dokunmatik = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const sonuc = (r) => {
     if (r && r.error) { toast(r.error); return false; }
     return true;
@@ -99,10 +100,11 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
 
   // ---- Araç çubuğu ----
   const arac = h('div', 'masa-arac', undefined, { role: 'toolbar', 'aria-label': 'Masa araçları' });
-  const cekmece = dugme('Araçlar', () => {
-    const ac = arac.classList.toggle('acik');
+  const cekmeceAc = (ac) => {
+    arac.classList.toggle('acik', ac);
     cekmece.setAttribute('aria-expanded', String(ac));
-  }, 'sm masa-cekmece', { 'aria-expanded': 'false' });
+  };
+  const cekmece = dugme('Araçlar', () => cekmeceAc(!arac.classList.contains('acik')), 'sm masa-cekmece', { 'aria-expanded': 'false' });
 
   const parca = h('div', 'masa-grup');
   parca.append(
@@ -195,12 +197,16 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
 
   // Hazır setler: seçilen set masaya kurulur; kişi sayısına göre adet değişen setlerde kişi seçilir
   // (varsayılan masadakilerin sayısı, setin aralığına kırpılır).
-  const setDugme = dugme('Setler', () => {
+  async function setleriAc() {
+    if (!setListesi().length && setVerisi) await setVerisi();
+    if (!setListesi().length) return toast('Setler yüklenemedi, tekrar dene.');
     const ac = setSecici.hidden;
     if (ac) setSeciciDoldur();
     setSecici.hidden = !ac;
     setDugme.setAttribute('aria-expanded', String(ac));
-  }, 'sm', { 'aria-expanded': 'false', 'aria-haspopup': 'true' });
+    if (ac && arac.classList.contains('acik')) arac.scrollTop += setSecici.getBoundingClientRect().top - arac.getBoundingClientRect().top - 8; // çekmecede düğmelerin altında kalır
+  }
+  const setDugme = dugme('Setler', setleriAc, 'sm primary', { 'aria-expanded': 'false', 'aria-haspopup': 'true' });
   const setSecici = h('div', 'masa-set-secici', undefined, { role: 'group', 'aria-label': 'Hazır setler' });
   setSecici.hidden = true;
   const setKapat = () => { setSecici.hidden = true; setDugme.setAttribute('aria-expanded', 'false'); };
@@ -214,13 +220,17 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       let kisi = null;
       if (st.kisi) {
         kisi = h('select', 'masa-set-kisi', undefined, { 'aria-label': 'Kişi sayısı' });
-        for (let n = st.kisi[0]; n <= st.kisi[1]; n++) kisi.append(Object.assign(h('option', undefined, `${n} kişi`), { value: String(n) }));
-        kisi.value = String(Math.min(st.kisi[1], Math.max(st.kisi[0], masada)));
+        for (let n = st.kisi[0]; n <= st.kisi[1]; n++) kisi.append(Object.assign(h('option', undefined, st.anlatici ? `${n} oyuncu + anlatıcı` : `${n} kişi`), { value: String(n) }));
+        kisi.value = String(Math.min(st.kisi[1], Math.max(st.kisi[0], masada - (st.anlatici ? 1 : 0))));
         satir.append(kisi);
       }
       const kur = (yeniTur) => {
         setKapat();
-        ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined, ...(yeniTur ? { yeniTur: true } : {}) }).then(sonuc);
+        ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined, ...(yeniTur ? { yeniTur: true } : {}) }).then((r) => {
+          if (!sonuc(r)) return;
+          cekmeceAc(false); // dar ekranda kurulan masa görünsün
+          if (!yeniTur && st.kurallar.length) kurallarAc(st); // kuran önce nasıl oynanacağını görür
+        });
       };
       // Yeni tur: setin yalnız turluk parçaları (ör. yeni gizli yerle rol destesi) yeniden konur.
       if (st.yeniTur) satir.append(dugme('Yeni tur', () => kur(true), 'sm', { title: 'Önceki turun rol kartlarını toplar, yeni gizli yerle rol destesini koyar' }));
@@ -247,7 +257,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (setSecici.hidden || setSecici.contains(e.target) || setDugme.contains(e.target)) return;
     setKapat();
   }, true);
-  if (setListesi().length) parca.append(setDugme, setSecici);
+  parca.prepend(setDugme, setSecici);
 
   const gorunum = h('div', 'masa-grup');
   const kamDugmeleri = [['ustten', 'Üstten'], ['koltugum', 'Koltuğum'], ['elim', 'Elim']];
@@ -263,8 +273,12 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else (k.requestFullscreen || k.webkitRequestFullscreen)?.call(k);
   });
+  // Masada bir set kuruluysa kuralları herkesin elinin altında (yalnız kuranın değil).
+  let masaSeti = null;
+  const kuralDugme = dugme('Kurallar', () => masaSeti && kurallarAc(masaSeti), 'sm', { 'aria-haspopup': 'dialog' });
+  kuralDugme.hidden = true;
   const kisayolDugme = dugme('Kısayollar', () => kisayollar(), 'sm', { 'aria-expanded': 'false', 'aria-haspopup': 'dialog' });
-  gorunum.append(kisayolDugme, kaliteSec, tamEkran);
+  gorunum.append(kuralDugme, kisayolDugme, kaliteSec, tamEkran);
 
   const yonetim = h('div', 'masa-grup');
   const kilitDugme = dugme('Masayı kilitle', () => ag.yonet({ tur: 'kilit', acik: !durumSon.kilit }).then(sonuc));
@@ -538,6 +552,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     const liste = h('ol', 'masa-kural-liste');
     for (const k of st.kurallar) liste.append(h('li', undefined, k));
     kutu.append(baslik, h('p', 'masa-kural-ozet', st.aciklama), liste);
+    if (dokunmatik) kutu.append(h('p', 'masa-kural-ozet', 'Dokunmatikte: sağ tık ve tuşlar yerine parçaya uzun bas; işaret için boş yere uzun bas.'));
     kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { kurallarKapat(true); e.preventDefault(); e.stopPropagation(); } });
     kap.append(kutu);
     kuralKutu = kutu;
@@ -851,6 +866,28 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   let oyuncuAnahtar = '';
   kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt, ortu);
 
+  // Boş masa: ilk gelene ne yapabileceğini söyler; ilk parçayla kaybolur.
+  const bos = h('div', 'masa-bos', undefined, { role: 'group', 'aria-label': 'Masa boş' });
+  const bosDugmeler = h('div', 'masa-bos-dugmeler');
+  bosDugmeler.append(
+    dugme('Hazır oyun kur', () => {
+      cekmeceAc(true); // dar ekranda araç çubuğu çekmecededir
+      if (setSecici.hidden) setleriAc();
+    }, 'primary'),
+    dugme('Deste ekle', () => ag.ekle({ tur: 'deste' }).then(sonuc), ''),
+  );
+  const ipuclari = h('ul', 'masa-bos-ipuclari');
+  for (const [tus, ne] of dokunmatik
+    ? [['Sürükle', 'parçayı taşı'], ['Uzun bas', 'parçanın seçenekleri'], ['İki parmak', 'yakınlaştır, döndür']]
+    : [['Sürükle', 'parçayı taşı'], ['Sağ tık', 'parçanın seçenekleri'], ['?', 'bütün kısayollar']]) {
+    const li = h('li');
+    li.append(h('kbd', undefined, tus), h('span', undefined, ne));
+    ipuclari.append(li);
+  }
+  bos.append(h('strong', undefined, 'Masa boş'), h('p', undefined, 'Hazır bir oyun kur ya da kendi parçalarını ekle. Odadaki herkes aynı masayı görür ve oynatır.'), bosDugmeler, ipuclari);
+  bos.hidden = true;
+  kap.insertBefore(bos, arac);
+
   const hud = {
     toast,
     menu,
@@ -896,6 +933,14 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       yonetim.hidden = !yonetici();
       if (menuAcik && !menuAcik.isConnected) menuAcik = null;
       perdeCiz(durumSon.perde || null);
+      const uyuyor = !!(durumSon.perde && durumSon.perde.uyuyor);
+      const bilesenler = durumSon.bilesenler || [];
+      // renkler yalnız sunucu görünümünde var: durum gelmeden (dolu masada) karşılama yanıp sönmesin.
+      bos.hidden = !durumSon.renkler || uyuyor || bilesenler.length > 0 || (durumSon.kilit && !yonetici());
+      masaSeti = masadakiSet(bilesenler);
+      if (masaSeti && !masaSeti.kurallar.length) masaSeti = null;
+      kuralDugme.hidden = !masaSeti;
+      if (masaSeti) kuralDugme.title = masaSeti.ad;
     },
     coz() {
       yokEdildi = true;

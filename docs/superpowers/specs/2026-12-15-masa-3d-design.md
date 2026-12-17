@@ -1,10 +1,10 @@
 # Masa: 3D masa oyunları ortamı — tasarım
 
-Tarih: 2026-12-15 · Durum: taslak, onay bekliyor
+Tarih: 2026-12-15 · Durum: Aşama 1 uygulandı (serbest masa); kurallı kip bırakıldı. Güncel davranış: `docs/superpowers/notes/2026-12-16-masa-devir-notu.md`
 
 > **Yön değişikliği (2026-12-16):** Kurallı kip şimdilik bırakıldı. Masa serbest bir board game masası olarak gelişir:
 > kural motoru, puan, sıra mantığı yok; oyuncular parçaları kendileri oynatır. Aşağıdaki Kurallı kip ve §9 yol
-> haritasındaki kurallı oyunlar tarihsel kayıttır; Aşama 2a kodu `masa-asama-2a-yedek` dalında.
+> haritasındaki kurallı oyunlar tarihsel kayıttır; Aşama 2a kodu depoda değildir.
 
 ## 1. Amaç ve neden
 

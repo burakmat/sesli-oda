@@ -100,7 +100,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
       yerel(t.id, null);
       if (r && r.error) {
         bildir(r.error);
-        if (t.ozgun) ag.birak(t.id, t.ozgun.x, t.ozgun.z); // kilit sende kaldı: parça yerine döner
+        ag.geriAl(t.id); // kilit sende kaldı: parça yerine döner
       }
     });
   }
@@ -110,7 +110,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     uzunBasma = null;
   }
 
-  // Tutulan parçayı bırakmadan yerine döndür: yerel konum silinir, sunucuya özgün yerde bırakılır.
+  // Tutulan parçayı bırakmadan yerine döndür: yerel konum silinir, sunucu tutulduğu yere koyar.
   // Tutma cevabı henüz gelmediyse gelince bırakılır (kapanırken sunucu zaten kilidi düşürür).
   function geriAl(id) {
     const t = tutus;
@@ -118,9 +118,8 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     tutus = null;
     yerel(id, null);
     cizim.kaldir(id, false);
-    if (!t.ozgun) return;
-    if (t.tuttu) ag.birak(id, t.ozgun.x, t.ozgun.z);
-    else t.sozu.then((tuttu) => { if (tuttu && !kapali) ag.birak(id, t.ozgun.x, t.ozgun.z); });
+    if (t.tuttu) ag.geriAl(id);
+    else t.sozu.then((tuttu) => { if (tuttu && !kapali) ag.geriAl(id); });
   }
 
   function eylemUygula(eylem) {

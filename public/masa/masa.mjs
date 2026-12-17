@@ -7,7 +7,7 @@ import { kur as hudKur } from './hud.mjs';
 import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
 import { cerceveler, elEtiketleri, kartSayilari, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
 import { layout } from './sahne/serbest.mjs';
-import { setBicim, setleriYukle } from './bilesen/setler.mjs';
+import { kartDiliSec, setBicim, setleriYukle } from './bilesen/setler.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
 let kuruluyor = null; // ilk kurulum sözü
@@ -111,17 +111,22 @@ function durumGeldi(d) {
   durum = d; // surum sunucu yeniden başlayınca sıfırlanabilir: yalnızca en son gelen geçerli
   // Perde indi (uyuyorum): masadan bir şey kalmaz; tutulanlar ve yerel sürüklemeler unutulur.
   if (d.perde && d.perde.uyuyor) {
-    tutulan.clear();
+    tutulanlarYaz({});
     yerelKonum.clear();
   }
   kontrol?.uyku(!!(d.perde && d.perde.uyuyor));
   planla();
 }
-// Perde kalkınca ya da uyanıkken gelen tutulanlar haritası (uyuyanlar tutma yayınlarını almıyordu).
-function tutulanlarGeldi(m) {
-  if (!m || !m.tutulan || typeof m.tutulan !== 'object') return;
+// Tutulanların tam listesi (masa açılınca, yeniden bağlanınca, perde kalkınca): arada bırakılmış parça masaya iner.
+function tutulanlarYaz(yeni) {
+  const y = new Map(Object.entries(yeni && typeof yeni === 'object' ? yeni : {}).filter(([, ad]) => typeof ad === 'string'));
+  for (const id of tutulan.keys()) if (!y.has(id)) kurulum?.cizim.kaldir(id, false);
   tutulan.clear();
-  for (const [id, ad] of Object.entries(m.tutulan)) if (typeof ad === 'string') tutulan.set(id, ad);
+  for (const [id, ad] of y) tutulan.set(id, ad);
+}
+function tutulanlarGeldi(m) {
+  if (!m || !m.tutulan) return;
+  tutulanlarYaz(m.tutulan);
   planla();
 }
 // İşaret (ping): başkasınınki sunucudan gelir (rengi masadaki rengi), benimki yerelde hemen çizilir.
@@ -171,8 +176,7 @@ async function sunucuAc(bu) {
     kurulum.secenek.toast((r && r.error) || 'Bağlantı yok, tekrar dene.');
     return false;
   }
-  tutulan.clear();
-  for (const [id, ad] of Object.entries(r.tutulan || {})) tutulan.set(id, ad);
+  tutulanlarYaz(r.tutulan);
   durumGeldi(r.durum);
   return true;
 }
@@ -196,8 +200,7 @@ function yenidenBaglandi() {
     const r = await kurulum.ag.ac();
     if (bu !== oturum || !acik) return;
     if (r && !r.error) {
-      tutulan.clear();
-      for (const [id, ad] of Object.entries(r.tutulan || {})) tutulan.set(id, ad);
+      tutulanlarYaz(r.tutulan);
       durumGeldi(r.durum);
     } else if (++yenidenSayac < 8) setTimeout(dene, 1000);
   };
@@ -205,20 +208,29 @@ function yenidenBaglandi() {
   setTimeout(dene, 500);
 }
 
-// Hazır set verisi (kart yüzleri, set listesi) bir kez yüklenir; yüklenemezse setsiz devam edilir.
+// Hazır set verisi (kart yüzleri, set listesi) bir kez yüklenir; yüklenemezse setsiz devam edilir ve sonraki
+// istekte ("Setler" açılınca) yeniden denenir.
 let setIstegi = null;
+// Kart yazıları sitenin diliyle çizilir; dil değişince atlas ve istaka yeni sürümle yeniden çizilir.
+function dilEsitle() {
+  kartDiliSec(window.I18N?.lang);
+  planla();
+}
+
 function setVerisi() {
   if (!setIstegi) {
-    setIstegi = fetch('/masa/setler.json?v=masa15')
+    setIstegi = fetch('/masa/setler.json?v=masa17')
       .then((r) => (r.ok ? r.json() : null))
-      .then((v) => { if (v) setleriYukle(v); })
-      .catch(() => {});
+      .then((v) => { if (v) setleriYukle(v); else setIstegi = null; })
+      .catch(() => { setIstegi = null; });
   }
   return setIstegi;
 }
 
 async function kurulumYap(kap, secenek) {
   await setVerisi();
+  kartDiliSec(window.I18N?.lang);
+  window.addEventListener('langchange', dilEsitle);
   const canvas = kap.querySelector('canvas');
   const hudKap = kap.querySelector('.masa-hud');
   const { kur } = await import('./cizim.mjs');
@@ -253,6 +265,7 @@ async function kurulumYap(kap, secenek) {
     toast: (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); }, oturanlar: secenek.oturanlar,
     yonetici: secenek.yonetici || (() => false),
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
+    setVerisi: () => setVerisi().then(planla),
   });
   return { kap, canvas, cizim, hud, ag, secenek };
 }

@@ -2008,9 +2008,9 @@
    ],
    "kurallar": [
     "Amaç: Kış bitince en çok puanı toplamak (köyündeki kartların puanı + puan jetonları + oyun sonu kartları).",
-    "Kurulum: Köy destesini karıştırıp 5 kartı ortaya (Meydan) açın. Herkes 3 kart çeker ve 1 Odun, 1 Buğday alır. İşçilerinden ön sıradaki 2’si kullanılır; arkadakiler mevsimlerle gelir. Küp, İlkbahar’da.",
+    "Kurulum: Köy destesini karıştırıp 5 kartı ortaya (Meydan) açın. Herkes 3 kart çeker ve 1 Odun, 1 Buğday alır. İşçilerinden ön sıradaki 2’si kullanılır; arkadaki 2’si Yaz ve Sonbahar’da gelir. Küp İlkbahar’da durur; krem piyon ilk oyuncunun önündedir.",
     "Sıran gelince ikisinden birini yap: (a) Bir işçini boş bir eylem karosuna koy ve eylemi yap (“Tek işçi” karoda yalnız bir işçi olabilir, “Herkese açık” karoya herkes koyabilir); (b) Elinden ya da Meydan’dan bir kart kur: bedelini yığınlara öde, kartı önüne açık koy (Meydan’dan alınanın yerine desteden yenisi açılır).",
-    "İşçisi kalmayan ve kurmak istemeyen pas der. Herkes pas deyince mevsim biter: Hasat (köyündeki “Hasat:” kartlarını uygula), işçiler geri alınır, küp sonraki mevsime geçer, herkes bir işçi daha alır.",
+    "İşçisi kalmayan ve kurmak istemeyen pas der. Herkes pas deyince mevsim biter: Hasat (köyündeki “Hasat:” kartlarını uygula), işçiler geri alınır, küp sonraki mevsime geçer. Yaz ve Sonbahar başında herkes bir işçi daha alır. Krem piyon soldaki oyuncuya geçer (Muhtarlık’a giden olduysa ona).",
     "Köyünde en çok 12 kart olabilir. Elde en çok 8 kart tutulur.",
     "Kış bitince oyun sona erer; eşitlikte köyünde daha çok kart olan kazanır."
    ],
@@ -2104,6 +2104,12 @@
      "renk": 13,
      "x": -52,
      "z": -30
+    },
+    {
+     "figur": "piyon",
+     "renk": 11,
+     "x": -52,
+     "z": 10
     },
     {
      "ad": "Odun",
@@ -2334,10 +2340,10 @@
     "Turunda 3 aksiyon yaparsın: Hareket (açık geçitle bağlı komşu karoya), Keşif, Kalıntı al/ver (aynı karoda), Dinlen (Kamp Yeri’nde 1 can), Kov (aynı ya da komşu karodaki yaratık: zar 4+ ise 1 karo uzaklaşır), Kaldır (aynı karodaki baygın kaşif 1 canla kalkar).",
     "Keşif: Bulunduğun karonun boş bir kenarında açık geçit varsa desteden karo çek ve geçitleri birleşecek biçimde döndürüp (Q/E) oraya koy. Karolar yanındaki karoya kendiliğinden oturur.",
     "Kalıntı Odası açılınca üstüne 1 Kalıntı jetonu koyun. Kalıntıyı taşıyan, jetonu önünde tutar.",
-    "Tur sonu: Tehlike destesinden 1 kart aç ve uygula. Açılan kartlar destenin yanında açık durur.",
+    "Her oyuncunun turu bitince: Tehlike destesinden 1 kart aç ve uygula. Açılan kartlar destenin yanında açık durur.",
     "Canın 0 olursa baygınsın: aksiyon yapamazsın, biri seni Kaldırana kadar.",
     "Kaybedersiniz: 4. Su Yükseliyor açılınca ya da herkes baygınsa.",
-    "Kolaylaştırmak için 2 Sessizlik ekleyin, zorlaştırmak için 2 Sessizlik’i çıkarın."
+    "Kolaylaştırmak için Kamp Yeri’nde Dinlen 2 can versin; zorlaştırmak için Tehlike destesinden 2 Sessizlik çıkarın."
    ],
    "parcalar": [
     {
@@ -2516,7 +2522,7 @@
   {
    "id": "meclis",
    "ad": "Gizli Meclis",
-   "aciklama": "Gizli rol: roller, üyelik kartları, yasa destesi, oy kartları ve makamlar.",
+   "aciklama": "Gizli rol: roller, yasa destesi, oy kartları ve makamlar. Hainler aranızda; Gölge Lider’i bulun.",
    "kisi": [
     5,
     10
@@ -2556,33 +2562,16 @@
      ]
     },
     {
-     "ad": "Üyelik",
-     "x": -22,
-     "z": -12,
-     "kartlar": [
-      [
-       "mc-uye-hain",
-       {
-        "5": 2,
-        "6": 2,
-        "7": 3,
-        "8": 3,
-        "9": 4,
-        "10": 4
-       }
-      ],
-      [
-       "mc-uye-sadik",
-       {
-        "5": 3,
-        "6": 4,
-        "7": 4,
-        "8": 5,
-        "9": 5,
-        "10": 6
-       }
-      ]
-     ]
+     "kart": "mc-uye-sadik",
+     "x": -27,
+     "z": 12,
+     "acik": true
+    },
+    {
+     "kart": "mc-uye-hain",
+     "x": -19,
+     "z": 12,
+     "acik": true
     },
     {
      "ad": "Yasalar",
@@ -2648,13 +2637,28 @@
      "x": 8,
      "z": 12,
      "acik": true
+    },
+    {
+     "figur": "kup",
+     "renk": 12,
+     "x": 22,
+     "z": 12
     }
+   ],
+   "kurallar": [
+    "Amaç: Sadıklar 5 Reform çıkarınca ya da Gölge Lider’i saf dışı bırakınca kazanır. Hainler 6 Baskı çıkarınca ya da 3 Baskı’dan sonra Gölge Lider Şansölye seçilince kazanır.",
+    "Kurulum: Roller destesine sağ tıklayıp Dağıt ile herkese 1 kart verin; rolünü yalnız sen görürsün. Herkes birer Evet ve Hayır kartını eline alır (imleç üstündeyken H).",
+    "Hainler birbirini tanısın istiyorsanız bir kişi oynamayıp yönetir: rolleri o dağıtır ve bilir, sonra Perde’yi yalnız kendisi ve Hainler uyanıkken indirir. Yönetici yoksa Hainler birbirini bilmeden oynar.",
+    "Tur: Başkan kartı sırayla dolaşır. Başkan bir Şansölye önerir, herkes oyunu kapalı koyar (kartı seç, Alt ile masaya tıkla) ve birlikte açar. Çoğunluk Evet değilse gri küpü bir adım sağa kaydırın; art arda 3. rette destenin üstündeki yasa kendiliğinden çıkar.",
+    "Hükûmet seçilince Başkan 3 yasa çeker, birini kapalı atar, ikisini Şansölye’ye kapalı bırakır; Şansölye birini atar, ötekini açar. Reformları sola, Baskıları sağa dizin. Destede 3’ten az kart kalınca atılanları karıştırıp ekleyin.",
+    "3. Baskı’da Başkan birinin üyeliğini öğrenir: Perde’yi yalnız kendisi ve o kişi uyanıkken indirir; kişi kendi üyelik kartını işaret eder (P). Gölge Lider de Hain’dir.",
+    "4. ve 5. Baskı’da Başkan bir oyuncuyu saf dışı bırakır; o oyuncu yalnız Gölge Lider’se rolünü açar."
    ]
   },
   {
    "id": "vampir",
    "ad": "Köylüler ve Vampirler",
-   "aciklama": "Gizli rol: köylü, vampir, doktor ve gözcü kartları.",
+   "aciklama": "Gizli rol: köylü, vampir, doktor ve gözcü. Bir kişi anlatıcı olur; gece Perde ile iner.",
    "kisi": [
     5,
     16
@@ -2708,7 +2712,91 @@
        }
       ]
      ]
+    },
+    {
+     "figur": "piyon",
+     "oyuncu": true,
+     "x": 0,
+     "z": 0
     }
+   ],
+   "anlatici": true,
+   "oyuncuYerleri": [
+    [
+     0.0,
+     30.0
+    ],
+    [
+     41.2,
+     13.4
+    ],
+    [
+     36.7,
+     -18.1
+    ],
+    [
+     -8.5,
+     -29.5
+    ],
+    [
+     -44.2,
+     -8.2
+    ],
+    [
+     -31.0,
+     22.2
+    ],
+    [
+     16.6,
+     28.0
+    ],
+    [
+     45.8,
+     2.8
+    ],
+    [
+     24.2,
+     -25.5
+    ],
+    [
+     -24.2,
+     -25.5
+    ],
+    [
+     -45.8,
+     2.8
+    ],
+    [
+     -16.6,
+     28.0
+    ],
+    [
+     31.0,
+     22.2
+    ],
+    [
+     44.2,
+     -8.2
+    ],
+    [
+     8.5,
+     -29.5
+    ],
+    [
+     -36.7,
+     -18.1
+    ],
+    [
+     -41.2,
+     13.4
+    ]
+   ],
+   "kurallar": [
+    "Amaç: Köylüler bütün Vampirleri bulunca, Vampirler sayıca Köylülere yetişince kazanır.",
+    "Anlatıcı oynamaz ve rol almaz; kişi sayısını seçerken onu saymayın. Her renk bir oyuncunun piyonudur (renkler köşedeki oyuncu listesinde); anlatıcı kendininkini kaldırır.",
+    "Roller: Anlatıcı Perde’yi yalnız kendisi uyanıkken indirir, Roller destesini eline çeker (imleç üstündeyken rakam tuşu), her piyonun önüne bir kart koyar ve kimin ne olduğunu not eder. Kartları kapatıp (F) Perde’yi kaldırır; herkes kendi kartını eline alır (H).",
+    "Gece: Anlatıcı Perde’yi sırayla değiştirir. Vampirler uyanır ve kurbanın piyonunu işaretler (P); Doktor uyanır ve koruyacağı piyonu işaretler; Gözcü uyanır, birini işaretler ve anlatıcı o kişinin Vampir olup olmadığını uyanıkken masada gösterir. Uyuyanlar masayı ve işaretleri görmez ama sesi duyar: gece konuşmayın.",
+    "Gündüz: Perde kalkar, anlatıcı geceyi anlatır. Tartışıp oylayın; en çok oyu alan elenir. Elenen kartını açar, piyonu kartının üstüne konur ve artık konuşmaz."
    ]
   },
   {
@@ -2891,6 +2979,14 @@
       ]
      ]
     }
+   ],
+   "kurallar": [
+    "Amaç: Aynı yerdeki oyuncular Yabancı’yı bulmaya, Yabancı yakalanmadan yeri anlamaya çalışır.",
+    "Kurulum: Roller destesine sağ tıklayıp Dağıt ile herkese 1 kart verin. Biri Yabancı’dır, ötekilerin hepsi aynı yeri görür. Olası yerler masada açık durur.",
+    "Sırayla: Biri seçtiği kişiye yerle ilgili bir soru sorar; cevap veren sıradaki soruyu sorar (kendisine sorana hemen geri soramaz). Yeri ele vermeden, bildiğini belli edin. 8 dakika oynayın.",
+    "Her oyuncu bir kez oylama isteyebilir: suçlanan dışında herkes onaylarsa suçlanan kartını açar. Yabancı’ysa ötekiler, değilse Yabancı kazanır.",
+    "Yabancı istediği an kartını açıp yeri söyleyebilir: doğruysa kazanır, yanlışsa kaybeder. Süre bitince yakalanmadıysa kazanır.",
+    "Yeni tur için Setler’de Yeni tur’a basın: eski roller toplanır, yeni yerle yeni deste gelir."
    ]
   },
   {
@@ -3069,7 +3165,231 @@
       ]
      ]
     }
+   ],
+   "kurallar": [
+    "Bu desteyle istediğiniz oyunu oynayabilirsiniz; hazır bir oyun için 2–6 kişilik “Dizi ve Grup”:",
+    "Amaç: Elindeki kartları ilk bitirmek. Herkese 10 kart dağıtın (desteye sağ tık, Dağıt), bir kartı destenin yanına açın.",
+    "Sıranda desteden ya da açık karttan 1 kart çek. İstersen önüne en az 3 kartlık dizi (aynı renk, ardışık) ya da grup (aynı sayı, farklı renkler) aç ve masadaki dizi ve gruplara kart ekle. Sonra 1 kart at.",
+    "Joker istediğin kartın yerine geçer. Deste biterse atılanları karıştırıp yeniden kullanın.",
+    "Biri bitirince ötekiler ellerindeki sayıları ceza yazar (joker 20). Biri 100’ü geçince cezası en az olan kazanır."
    ]
   }
- ]
+ ],
+ "en": {
+  "Kırmızı": "Red",
+  "Mavi": "Blue",
+  "Yeşil": "Green",
+  "Sarı": "Yellow",
+  "Joker": "Joker",
+  "Rol": "Role",
+  "Sadık": "Loyal",
+  "Hain": "Traitor",
+  "Gölge Lider": "Shadow Leader",
+  "Reform": "Reform",
+  "Baskı": "Oppression",
+  "Evet": "Yes",
+  "Hayır": "No",
+  "Başkan": "President",
+  "Şansölye": "Chancellor",
+  "Üyelik": "Membership",
+  "Yasa": "Law",
+  "Oy": "Vote",
+  "Makam": "Office",
+  "Köylü": "Villager",
+  "Vampir": "Vampire",
+  "Doktor": "Doctor",
+  "Gözcü": "Seer",
+  "Hastane": "Hospital",
+  "Okul": "School",
+  "Uzay İstasyonu": "Space Station",
+  "Korsan Gemisi": "Pirate Ship",
+  "Sahil": "Beach",
+  "Restoran": "Restaurant",
+  "Sinema": "Cinema",
+  "Hayvanat Bahçesi": "Zoo",
+  "Kayak Merkezi": "Ski Resort",
+  "Uçak": "Airplane",
+  "Banka": "Bank",
+  "Sirk": "Circus",
+  "Denizaltı": "Submarine",
+  "Polis Karakolu": "Police Station",
+  "Düğün Salonu": "Wedding Hall",
+  "Kütüphane": "Library",
+  "Hamam": "Turkish Bath",
+  "Semt Pazarı": "Street Market",
+  "Futbol Stadı": "Football Stadium",
+  "Gece Treni": "Night Train",
+  "Yabancı": "Stranger",
+  "Yer": "Place",
+  "Giriş": "Entrance",
+  "Tünel": "Tunnel",
+  "Dönemeç": "Bend",
+  "Kavşak": "Junction",
+  "Büyük Oda": "Great Hall",
+  "Dar Geçit": "Narrow Passage",
+  "Su Birikintisi": "Pool",
+  "Çökük Tavan": "Broken Ceiling",
+  "Kalıntı Odası": "Relic Room",
+  "Kamp Yeri": "Camp",
+  "Yeraltı Gölü": "Underground Lake",
+  "Yarık": "Chasm",
+  "Sessizlik": "Silence",
+  "Göçük": "Cave-in",
+  "Su Yükseliyor": "Rising Water",
+  "Yaratık Uyanır": "Creature Wakes",
+  "Av Vakti": "Hunting Time",
+  "Fener Titrer": "Lantern Flickers",
+  "Yankı": "Echo",
+  "Rehber": "Guide",
+  "Hekim": "Medic",
+  "Dalgıç": "Diver",
+  "Kazıcı": "Digger",
+  "Işıkçı": "Lightkeeper",
+  "Avcı": "Hunter",
+  "Can": "Life",
+  "Kalıntı": "Relic",
+  "Tehlike": "Hazard",
+  "Kaşif": "Explorer",
+  "Başlangıç ve çıkış": "Start and exit",
+  "Girmek için zar 3+": "Roll 3+ to enter",
+  "Girerken zar 1–2: 1 can": "Entering, roll 1–2: lose 1 life",
+  "Göçükte burada 2 can": "Cave-in here costs 2 life",
+  "Açılınca 1 Kalıntı koy": "When revealed, add 1 Relic",
+  "1 aksiyon: 1 can": "1 action: gain 1 life",
+  "Geçmek 2 aksiyon": "2 actions to cross",
+  "Atlamak için zar 4+": "Roll 4+ to jump",
+  "Bir şey olmaz… şimdilik.": "Nothing happens… for now.",
+  "Çökük Tavan’dakiler 2 can kaybeder. Sırası olan zar atar: 1–2 ise 1 can kaybeder.": "Everyone on a Broken Ceiling loses 2 life. The current player rolls: on 1–2 they lose 1 life.",
+  "Su karolarındakiler 1 can kaybeder. Açıktaki 4. Su Yükseliyor’sa mağarayı su bastı: kaybettiniz.": "Everyone on a water tile loses 1 life. If this is the 4th Rising Water, the cave floods: you lose.",
+  "Bir yaratığı sırası olandan en uzak açık karoya koy. Yaratık kalmadıysa hepsi 1 karo yaklaşır.": "Put a creature on the open tile farthest from the current player. If none are left, all move 1 tile closer.",
+  "Her yaratık en yakın kaşife 1 karo yaklaşır. Kaşifle aynı karodaki yaratık 1 can alır.": "Each creature moves 1 tile toward the nearest explorer. A creature on an explorer’s tile takes 1 life.",
+  "Sırası olan oyuncu bir sonraki turunda 2 aksiyon yapar.": "The current player takes only 2 actions on their next turn.",
+  "Karo destesinin üstündeki karoya bak; istersen desteyi karıştır.": "Look at the top tile of the tile stack; shuffle the stack if you like.",
+  "Hareket aksiyonunda 2 karo ilerleyebilirsin.": "You may move 2 tiles with one Move action.",
+  "1 aksiyon: aynı karodaki bir kaşife (sana da) 1 can ver.": "1 action: give 1 life to an explorer on your tile (or yourself).",
+  "Su Birikintisi, Yeraltı Gölü ve Su Yükseliyor seni etkilemez.": "Pool, Underground Lake and Rising Water don’t affect you.",
+  "Dar Geçit ve Yarık zarlarına 2 eklersin.": "Add 2 to Narrow Passage and Chasm rolls.",
+  "Keşfederken 2 karo çek, birini koy, ötekini destenin üstüne geri koy.": "When exploring draw 2 tiles, place one and put the other back on top.",
+  "Kovma zarına 2 eklersin; kovduğun yaratık 2 karo uzaklaşır.": "Add 2 to Scare rolls; the creature moves 2 tiles away.",
+  "Orman": "Forest",
+  "Taş Ocağı": "Quarry",
+  "Tarla": "Field",
+  "Arı Kovanları": "Beehives",
+  "Muhtarlık": "Town Hall",
+  "Dere Kenarı": "Stream Bank",
+  "Kahvehane": "Coffeehouse",
+  "Pazar": "Market",
+  "Şenlik": "Festival",
+  "Usta Atölyesi": "Master’s Workshop",
+  "İlkbahar": "Spring",
+  "Yaz": "Summer",
+  "Sonbahar": "Autumn",
+  "Kış": "Winter",
+  "Odun": "Wood",
+  "Buğday": "Wheat",
+  "Taş": "Stone",
+  "Bal": "Honey",
+  "Puan": "Points",
+  "Değirmen": "Mill",
+  "Hızar": "Sawmill",
+  "Arılık": "Apiary",
+  "Fırın": "Bakery",
+  "Ambar": "Barn",
+  "Çeşme": "Fountain",
+  "Köprü": "Bridge",
+  "Saat Kulesi": "Clock Tower",
+  "Han": "Inn",
+  "Bağ Evi": "Vineyard House",
+  "Konak": "Mansion",
+  "Oduncu": "Woodcutter",
+  "Taşçı": "Stonemason",
+  "Arıcı": "Beekeeper",
+  "Çoban": "Shepherd",
+  "Tüccar": "Merchant",
+  "Aşçı": "Cook",
+  "Ozan": "Bard",
+  "Kâhya": "Steward",
+  "Gezgin": "Traveller",
+  "Usta": "Master",
+  "Değirmenci": "Miller",
+  "Bekçi": "Watchman",
+  "Tek işçi": "Single worker",
+  "Herkese açık": "Open to all",
+  "Yapı": "Building",
+  "2 Odun al.": "Take 2 Wood.",
+  "1 Taş al.": "Take 1 Stone.",
+  "2 Buğday al.": "Take 2 Wheat.",
+  "1 Bal al.": "Take 1 Honey.",
+  "İlk oyuncu ol, 1 kart çek ve 1 Buğday al.": "Become first player, draw 1 card and take 1 Wheat.",
+  "1 Odun ve 1 Buğday al.": "Take 1 Wood and 1 Wheat.",
+  "2 kart çek.": "Draw 2 cards.",
+  "2 kaynak ver, 1 Taş ya da 1 Bal al. İki kez yapabilirsin.": "Pay 2 resources, take 1 Stone or 1 Honey. Up to twice.",
+  "3 kaynak ver, 3 puan al.": "Pay 3 resources, take 3 points.",
+  "Bir kart kur, bedelinden 1 kaynak eksik öde.": "Build a card for 1 resource less.",
+  "Herkes 2 işçiyle oynar. Bitince Hasat.": "Everyone plays 2 workers. Then Harvest.",
+  "Herkes 1 işçi daha alır. Bitince Hasat.": "Everyone gains 1 worker. Then Harvest.",
+  "Hasat yok. Bitince puanları sayın.": "No Harvest. Then count points.",
+  "Hasat: 1 Buğday al.": "Harvest: take 1 Wheat.",
+  "Hasat: 1 Odun al.": "Harvest: take 1 Wood.",
+  "Hasat: 1 Bal al.": "Harvest: take 1 Honey.",
+  "Hasat: 2 Buğday verip 2 puan alabilirsin.": "Harvest: you may pay 2 Wheat for 2 points.",
+  "Kurunca: 3 kaynak al (Bal hariç).": "When built: take 3 resources (not Honey).",
+  "Dere Kenarı’nda 1 Buğday fazla al.": "Take 1 extra Wheat at the Stream Bank.",
+  "Yalnız puan.": "Points only.",
+  "Kahvehane’de 1 kart fazla çek.": "Draw 1 extra card at the Coffeehouse.",
+  "Hasat: 1 kart çek.": "Harvest: draw 1 card.",
+  "Oyun sonu: her Köylü kartın 1 puan.": "Game end: 1 point per Villager card you have.",
+  "Oyun sonu: elindeki her 3 kaynak 1 puan.": "Game end: 1 point per 3 resources you have.",
+  "Orman’da 1 Odun fazla al.": "Take 1 extra Wood at the Forest.",
+  "Taş Ocağı’nda 1 Taş fazla al.": "Take 1 extra Stone at the Quarry.",
+  "Arı Kovanları’nda 1 Bal fazla al.": "Take 1 extra Honey at the Beehives.",
+  "Hasat: 1 Buğday ya da 1 Odun al.": "Harvest: take 1 Wheat or 1 Wood.",
+  "Pazar’da 2 yerine 1 kaynak ver.": "Pay 1 resource instead of 2 at the Market.",
+  "Kurunca: 2 Bal verip 5 puan alabilirsin.": "When built: you may pay 2 Honey for 5 points.",
+  "Oyun sonu: her Yapı kartın 1 puan.": "Game end: 1 point per Building card you have.",
+  "Kurunca: 2 puan al.": "When built: take 2 points.",
+  "Kurunca: 2 kart çek.": "When built: draw 2 cards.",
+  "Kurduğun her Yapı 1 kaynak ucuz.": "Each Building you build costs 1 resource less.",
+  "Değirmen’in varsa Hasat’ta 1 Buğday daha al.": "If you have the Mill, take 1 more Wheat at Harvest.",
+  "Her mevsim bir kez, dolu bir Tek işçi yerine sen de işçi koyabilirsin.": "Once per season you may place a worker on an occupied Single worker tile.",
+  "Ormanlık": "Woodland",
+  "Bağlar": "Vineyards",
+  "Buğday Ovası": "Wheat Plain",
+  "Tuzla": "Salt Flats",
+  "Vaha": "Oasis",
+  "Pazar Kasabası": "Market Town",
+  "Başkent": "Capital",
+  "Sayı": "Number",
+  "Kereste": "Timber",
+  "Üzüm": "Grapes",
+  "Tuz": "Salt",
+  "+1 hareket": "+1 move",
+  "Takas 2:1": "Trade 2:1",
+  "Sipariş": "Order",
+  "Kervanın Başkent’teyken teslim et.": "Deliver with your caravan in the Capital.",
+  "Kervanın bir Pazar Kasabası karosundayken teslim et.": "Deliver with your caravan on a Market Town tile.",
+  "Kervanın bir Vaha karosundayken teslim et.": "Deliver with your caravan on an Oasis tile.",
+  "Kervanın bir Tuzla karosundayken teslim et.": "Deliver with your caravan on a Salt Flats tile.",
+  "Kervanın bir Taş Ocağı karosundayken teslim et.": "Deliver with your caravan on a Quarry tile.",
+  "Kervanın bir Ormanlık karosundayken teslim et.": "Deliver with your caravan on a Woodland tile.",
+  "Kervanın bir Bağlar karosundayken teslim et.": "Deliver with your caravan on a Vineyards tile.",
+  "Kervanın bir Buğday Ovası karosundayken teslim et.": "Deliver with your caravan on a Wheat Plain tile.",
+  "ROL": "ROLE",
+  "ÜYELİK": "MEMBER",
+  "YASA": "LAW",
+  "OY": "VOTE",
+  "MAKAM": "OFFICE",
+  "KÖY": "VILLAGE",
+  "RENKLİ": "COLORS",
+  "GİZLİ": "SECRET",
+  "YER": "PLACE",
+  "MAĞARA": "CAVE",
+  "TEHLİKE": "HAZARD",
+  "KAŞİF": "EXPLORER",
+  "EYLEM": "ACTION",
+  "MEVSİM": "SEASON",
+  "YAYLA": "HIGHLAND",
+  "ARAZİ": "LAND",
+  "SİPARİŞ": "ORDER"
+ }
 }

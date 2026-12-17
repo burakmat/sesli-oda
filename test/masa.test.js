@@ -100,6 +100,41 @@ test('aynı kartı aynı anda tutan ikiden yalnız biri alır', async () => {
   assert.deepEqual(await ack(yok, 'masa:tut', { id }), {});
 });
 
+test('vazgeçme (iptal): parça tutulduğu yere döner, yanındaki desteye girmez', async () => {
+  const { ali, veli } = await ikili();
+  const { id: deste } = await ack(ali, 'masa:ekle', { tur: 'deste', x: 0, z: 0 });
+  const { idler: [id] } = await ack(ali, 'masa:islem', { tur: 'cek', id: deste, hedef: { x: 3, z: 0 } });
+  await ack(ali, 'masa:tut', { id });
+  const tasindi = next(veli, 'masa:tasindi');
+  ali.emit('masa:tasi', { id, x: 40, z: 20 });
+  await tasindi;
+  const d = until(veli, 'masa:durum', (x) => bul(x, id)?.x === 3);
+  assert.deepEqual(await ack(ali, 'masa:birak', { id, iptal: true }), {});
+  assert.equal(bul(await d, id).z, 0);
+  assert.equal(bul(await d, deste).adet, 51);
+  // Bilerek bırakınca desteye girer.
+  await ack(ali, 'masa:tut', { id });
+  assert.deepEqual(await ack(ali, 'masa:birak', { id, x: 3, z: 0 }), { birlesti: deste });
+});
+
+test('hız sınırı dolsa da tutulan parça bırakılır (kilitli kalmaz)', async () => {
+  const { ali, veli } = await ikili();
+  const { id } = await ack(ali, 'masa:ekle', { tur: 'pul', renk: 1 });
+  await ack(ali, 'masa:tut', { id });
+  const sonuc = await Promise.all(Array.from({ length: 12 }, () => ack(ali, 'masa:islem', { tur: 'cevir', id: 'yok' })));
+  assert.ok(sonuc.some((r) => r.error === 'Biraz bekle, çok hızlı.'));
+  assert.deepEqual(await ack(ali, 'masa:birak', { id, x: 1, z: 1 }), {});
+  assert.deepEqual(await ack(veli, 'masa:tut', { id }), {});
+});
+
+test('tahta: türü metin olmayan resim ve geçersiz konum reddedilir', async () => {
+  const { ali } = await ikili();
+  for (const type of [['image/png'], { toString: 1 }, null, 5]) {
+    assert.match((await ack(ali, 'masa:ekle', { tur: 'tahta', data: PNG, type })).error, /Bu resim eklenemedi/);
+  }
+  assert.deepEqual(await ack(ali, 'masa:ekle', { tur: 'tahta', data: PNG, type: 'image/png', x: 'kotu', z: 0 }), { error: 'Geçersiz konum.' });
+});
+
 test('masa:tasi kilitsiz yayılmaz; kilitliyken yalnız ötekine gider', async () => {
   const { ali, veli } = await ikili();
   const { id } = await ack(ali, 'masa:ekle', { tur: 'pul', renk: 1 });

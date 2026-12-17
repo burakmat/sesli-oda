@@ -148,6 +148,7 @@ function islem(o, ad = BEN) {
   }
 }
 
+let tutulanYer = null; // vazgeçince (iptal) dönülecek yer
 function isle(olay, veri, ack) {
   const cevap = (v) => typeof ack === 'function' && ack(v);
   switch (olay) {
@@ -158,13 +159,14 @@ function isle(olay, veri, ack) {
       if (!b) return cevap({ ...YOK });
       if (tutulan.has(b.id) && tutulan.get(b.id) !== BEN) return cevap({ error: 'Bu parçayı başkası tutuyor.' });
       tutulan.set(b.id, BEN);
+      tutulanYer = [b.x, b.z];
       return cevap({});
     }
     case 'masa:tasi': { const b = masada(veri && veri.id); const y = b && kirp(veri.x, veri.z); if (y) [b.x, b.z] = y; return; }
     case 'masa:birak': {
       const b = masada(veri && veri.id);
       if (!b) return cevap({ ...YOK });
-      const y = kirp(veri.x, veri.z);
+      const y = veri.iptal ? tutulanYer : kirp(veri.x, veri.z);
       if (!y) return cevap({ error: 'Geçersiz konum.' });
       [b.x, b.z] = y;
       tutulan.delete(b.id);

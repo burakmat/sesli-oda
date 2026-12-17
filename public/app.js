@@ -2150,7 +2150,7 @@ $('card-form').onsubmit = async (e) => {
 
 // Masa (3D serbest masa, public/masa/): ilk açılışta yüklenir; three.js onunla birlikte gelir.
 let masaModule = null;
-const loadMasa = () => (masaModule ||= import('/masa/masa.mjs'));
+const loadMasa = () => (masaModule ||= import('/masa/masa.mjs').catch((e) => { masaModule = null; throw e; })); // yüklenemezse sonraki tıkta yeniden denenir
 // Odadaki adlar, her istemcide aynı sırada (Türkçe alfabetik): Masa koltukları bu ortak sıraya göre dizilir.
 const masaOturanlar = () => [...new Set([myName, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
 

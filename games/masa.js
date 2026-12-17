@@ -279,7 +279,9 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!masadaBul(c.code, id)) return fail(ack, YOK);
       if (baskasi(c.code, id)) return fail(ack, TUTULU);
       for (const [oid, h] of [...heldOf(c.code)]) if (h.sid === socket.id && oid !== id) release(c.code, oid);
-      heldOf(c.code).set(id, { sid: socket.id, ad: c.ad, at: Date.now() });
+      const b = masadaBul(c.code, id);
+      const onceki = heldOf(c.code).get(id); // aynı sahibin yinelenen tutuşu ilk yeri korur
+      heldOf(c.code).set(id, { sid: socket.id, ad: c.ad, at: Date.now(), yer: onceki ? onceki.yer : [b.x, b.z] });
       yay(c.code, 'masa:tutuldu', { id, by: c.ad }, { haric: socket.id });
       reply(ack, {});
     });
@@ -298,11 +300,12 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       yay(c.code, 'masa:tasindi', { id: msg.id, x: b.x, z: b.z, by: c.ad }, { haric: socket.id, ucucu: true });
     });
 
+    // { id, x, z } bırakır; { id, iptal: true } parçayı tutulduğu yere döndürür (desteye girmez, komşuya yapışmaz).
+    // Hız sınırına sayılmaz: geçerli tutuş ister (tutmak sayılır) ve reddedilseydi parça kilitli kalırdı.
     socket.on('masa:birak', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
       if (uyku(c)) return fail(ack, UYKU);
-      if (hizli()) return fail(ack, HIZLI);
       const id = obj(msg) ? msg.id : null;
       if (kilitli(c.code)) {
         // Masa kilitlendi: tutuş düşer, parça sunucudaki yerinde kalır; tutan kendi görünümüyle düzelir.
@@ -315,11 +318,13 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       const h = typeof id === 'string' ? heldOf(c.code).get(id) : null;
       if (!h) return fail(ack, masadaBul(c.code, id) ? 'Bu parçayı tutmuyorsun.' : YOK);
       if (h.sid !== socket.id) return fail(ack, TUTULU);
-      const r = S.birak(tableOf(c.code), c.ad, id, msg.x, msg.z);
+      const r = msg.iptal === true
+        ? S.tasi(tableOf(c.code), c.ad, id, ...h.yer)
+        : S.birak(tableOf(c.code), c.ad, id, msg.x, msg.z);
       if (r.error) return reply(ack, r);
       release(c.code, id);
       changed(c.code);
-      dokundu(c.code, c.ad, [r.birlesti || id]);
+      if (msg.iptal !== true) dokundu(c.code, c.ad, [r.birlesti || id]);
       reply(ack, r);
     });
 
@@ -386,6 +391,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
         const st0 = tableOf(c.code);
         if (st0.items.length >= S.LIMIT.BILESEN) return fail(ack, `Masada en fazla ${S.LIMIT.BILESEN} parça olabilir.`);
         if (st0.items.filter((b) => b.tur === 'tahta').length >= S.LIMIT.RESIM) return fail(ack, `Masaya en fazla ${S.LIMIT.RESIM} resim eklenebilir.`);
+        if ((msg.x !== undefined || msg.z !== undefined) && !S.kirp(msg.x, msg.z)) return fail(ack, 'Geçersiz konum.');
         if (Date.now() - lastUpload < UPLOAD_COOLDOWN) return fail(ack, YUKLEME_HIZLI);
         lastUpload = Date.now();
         resim = keepImage(msg.data, msg.type, IMAGE_MAX);

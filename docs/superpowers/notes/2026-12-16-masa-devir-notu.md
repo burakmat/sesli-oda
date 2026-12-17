@@ -5,7 +5,7 @@ Tasarım: `docs/superpowers/specs/2026-12-15-masa-3d-design.md` · Plan (Aşama 
 
 ## Yön değişikliği (2026-12-16)
 Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayrı oyun olarak var. Masa **serbest bir board game masası**: kural motoru, puan tutma, sıra/oyun mantığı yok; herkes parçaları kendisi oynatır, gerekirse kendi not alır.
-- Kurallı katman (Aşama 2a: kart motoru oturumu, Pişti/Batak sahneleri, kural HUD'u) çıkarıldı. Kodu `masa-asama-2a-yedek` dalında duruyor.
+- Kurallı katman (Aşama 2a: kart motoru oturumu, Pişti/Batak sahneleri, kural HUD'u) çıkarıldı. Kodu depoda yok (yalnız geliştiricinin bilgisayarında `masa-asama-2a-yedek` dalında).
 - 2a sırasında yapılan genel düzeltmeler korundu: geniş ekranda masa sayfaya sığar (`.masa` yüksekliği), yatay telefonda dar ekran düzeni (`(max-width: 600px), (max-height: 500px)`), lobi "kurucu" çipinin İngilizcesi.
 - Kamera yakınlaştırıldı: "Üstten" masadaki parçaları (eller hariç) çerçeveler (`kamera.mjs` `hazirKamera`, uzaklık 55–170); masa ilk açılışta ve dar ekranda bu görünümle başlar. "Koltuğum" 120→72 uzaklık. 1280×800'de kart ~27px yerine ~85px (Üstten, az parça), mobilde ~68px.
 - Karıştırma herkeste görünür: sunucu destede `karisma` sayacını artırır (görünüme ve kayda girer), `cizim.mjs` sayaç artınca desteyi iki yarıya ayırıp kartları ortaya uçurur (900 ms, iki tur). Zar büyütüldü (`ZAR_B` 2→3.2, `YUKSEK.zar` 1.6, çoklu zar aralığı 4.5).
@@ -36,10 +36,10 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
 ## Durum
 - **Aşama 1 (çekirdek + Serbest masa) bitti.** Sunucu: `games/masa/serbest.js` (saf model), `games/masa.js` (bağlayıcı), server.js kancaları. İstemci: `public/masa/*.mjs`. Oyunlar sekmesinde "Masa".
 - Sonradan eklenenler: kısayollar (`public/masa/kisayollar.mjs` tek tablo, `?` ile liste), çoklu kart çekme, desteye ekleme, çoklu zar; el istakası UX'i (`public/masa/el-secim.mjs`).
-- Testler: `npm test` → 449 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
+- Testler: `npm test` → bütün testler geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
 
 ## Bekleyenler
-1. **Aşama 0 ölçümü (kullanıcı):** `test/tools/masa-spike.html` (atılacak deneme sayfası). `python3 -m http.server 4200` → `http://localhost:4200/test/tools/masa-spike.html`; Safari/Chrome/Firefox'ta touchpad ile: boşta kare sayısı (0 olmalı), kaydır/kıstır/⇧+kaydır doğru mu, hızlı harekette kare süresi (≤33 ms), fan/ısınma. Sonuç spec'e "§15 Aşama 0 sonuçları" olarak yazılıp sayfa silinecek.
+1. **Performans ölçümü (gerçek donanım):** deneme sayfası silindi; gerçek masada Safari/Chrome/Firefox'ta touchpad ile bakılır: kaydır/kıstır/⇧+kaydır doğru mu, hızlı harekette kare süresi (≤33 ms), boşta çizim yok (konsolda `(await import('/masa/masa.mjs')).olcum()`).
 2. **Gerçek tarayıcıda elle kontrol:** touchpad/Safari hareketleri, döndürme yönü, uzun basma, klavye kısayolları, elden masaya sürükleme, sahip kilidi/temizleme, sayfa yenileme, ayrılanın eli, dar ekran, gerçek Alt/Option tık.
 3. **Açık risk:** fare tekerleği/touchpad ayrımı (`public/masa/girdi.mjs` `tekerlek`) Mac touchpad'de hızlı dikey kaydırmayı yakınlaştırma sanabilir. Doğrulanırsa çözüm: kaydırma/yakınlaştırma kararını her tekerlek akışının ilk olayında bir kez ver ya da `wheelDeltaY` kullan.
 4. **Sonraki adım (board game yönü):** kurallı oyun planı yok. Olası işler: hazır board/kutu şablonları (tahta + taşlar + deste bir arada), taş/pul çeşitleri, not kâğıdı, karıştırma animasyonu, daha okunur zar. Erteleme: masadaki parçaları klavyeyle seçme (Tab/Enter), değişiklik başına yalnız farkı gönderme.
@@ -50,7 +50,15 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
 - Kim değiştirir/kaldırır: herhangi bir uyanık oyuncu; oda yöneticisi uyurken de. Çağıran uyanıksa listeye eklenir; herkes uyanık seçilirse perde kalkar. Liste oda kullanıcılarına karşı doğrulanır (`odaAdlari`). Sonradan gelen listede değilse uyur.
 - Uyanık kimse kalmazsa `MASA_PERDE_BEKLE_MS` (varsayılan 10 sn) sonra perde kendiliğinden kalkar.
 - UI: araç çubuğunda "Perde" grubu + seçim penceresi (`hud.mjs perdeAc`), uyuyana tam ekran örtü (`.masa-perde`). Testler: `test/masa-perde.test.js`.
-- **Sınırlar:** ses kapatılmaz (anlatıcı–vampir konuşması ayrı kanal ister); perde sunucu yeniden başlayınca sıfırlanır; Vampir setinde anlatıcı/gün-gece/oy işaretleri hâlâ yok (set işi).
+- **Sınırlar:** ses kapatılmaz (anlatıcı–vampir konuşması ayrı kanal ister); perde sunucu yeniden başlayınca sıfırlanır; uyananları anlatıcı elle seçer (rolü sunucu bilmez).
+
+## PR öncesi tur (2026-12-17)
+- **Boş masa:** "Masa boş" kartı (Hazır oyun kur / Deste ekle + ipuçları), ilk parçayla kaybolur. "Setler" araç çubuğunda ilk düğme. Set kuran kişiye kurallar kendiliğinden açılır; masada set varken "Kurallar" düğmesi herkeste (`masadakiSet`).
+- **Telefon:** set, pul ve figür seçicileri çekmecenin içinde akar (üstüne binince kesiliyordu), set kurulunca çekmece kapanır.
+- **Kart yazıları İngilizce:** çeviriler `setler.json` → `en` tablosunda (genel sözlükte değil: "Can", "Ozan" gibi kart adları kullanıcı adlarını da çevirirdi). `setKarti`/`setArkasi` çevrilmiş kopya verir; dil değişince `setSurum` artar, atlas yeniden çizilir. Yeni kart yazısının çevirisi yoksa test düşer.
+- **Setler:** bütün setlerde kurallar var. Gizli Meclis'te üyelik kartları ayrı karışık deste değil (rolle çelişebiliyordu), birer açık Sadık/Hain kartı; ret sayacı küpü. Vampir'de `anlatici: true`: kişi sayısına anlatıcı girmez, her oyuncuya halka boyunca dağılmış bir piyon.
+- **Sunucu:** vazgeçilen sürükleme (`masa:birak {iptal:true}`) parçayı aldığı yere koyar, birleştirmez/yapıştırmaz; bırakma hız sınırına takılmaz; masada en çok 2000 kart (`LIMIT.KART`); resim silme bekleyen yazmayı bekler (sahipsiz dosya kalmaz); kayıttan dönerken bilinmeyen kart yalnız kendisi düşer.
+- `main` birleştirildi; önbellek sürümü masa17.
 
 ## Yerelde deneme
 - Sunucu yalnız test önyüklemesiyle: `PORT=4100 node -r ./test/preload.js server.js` (`npm start` canlı veritabanına bağlanır, kullanma).
