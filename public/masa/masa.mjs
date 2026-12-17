@@ -109,7 +109,38 @@ function planla() {
 function durumGeldi(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.bilesenler)) return;
   durum = d; // surum sunucu yeniden başlayınca sıfırlanabilir: yalnızca en son gelen geçerli
+  // Perde indi (uyuyorum): masadan bir şey kalmaz; tutulanlar ve yerel sürüklemeler unutulur.
+  if (d.perde && d.perde.uyuyor) {
+    tutulan.clear();
+    yerelKonum.clear();
+  }
+  kontrol?.uyku(!!(d.perde && d.perde.uyuyor));
   planla();
+}
+// Perde kalkınca ya da uyanıkken gelen tutulanlar haritası (uyuyanlar tutma yayınlarını almıyordu).
+function tutulanlarGeldi(m) {
+  if (!m || !m.tutulan || typeof m.tutulan !== 'object') return;
+  tutulan.clear();
+  for (const [id, ad] of Object.entries(m.tutulan)) if (typeof ad === 'string') tutulan.set(id, ad);
+  planla();
+}
+// İşaret (ping): başkasınınki sunucudan gelir (rengi masadaki rengi), benimki yerelde hemen çizilir.
+const ISARET_ARALIK = 450; // ms; sunucu sınırının biraz üstü, gereksiz hata bildirimi çıkmasın
+let sonIsaret = 0;
+function isaretGeldi(m) {
+  if (!m || !acik || !kurulum || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return;
+  if (durum.perde && durum.perde.uyuyor) return;
+  kurulum.cizim.isaret(m.x, m.z, oyuncuRengi(durum.renkler, m.by), typeof m.by === 'string' ? m.by : null);
+}
+function isaretYap(x, z) {
+  if (!acik || !kurulum) return;
+  if (durum.perde && durum.perde.uyuyor) return;
+  const simdi = Date.now();
+  if (simdi - sonIsaret < ISARET_ARALIK) return;
+  sonIsaret = simdi;
+  const ben = kurulum.secenek.ad();
+  kurulum.cizim.isaret(x, z, oyuncuRengi(durum.renkler, ben), null);
+  kurulum.ag.isaret(x, z).then((r) => { if (r && r.error && acik) kurulum.secenek.toast(r.error); });
 }
 function tutuldu(m) {
   if (!m || typeof m.id !== 'string') return;
@@ -216,7 +247,7 @@ async function kurulumYap(kap, secenek) {
     return null;
   }
   hudKap.classList.remove('hata');
-  const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi, dokundu });
+  const ag = baglan(secenek.socket, { durum: durumGeldi, tutuldu, tasindi, dokundu, isaret: isaretGeldi, tutulanlar: tutulanlarGeldi });
   const hud = hudKur(hudKap, {
     ag, cizim, kamera: { al: kameraAl, koy: kameraKoy, hazir: hazirAl }, ben: () => (kurulum ? kurulum.secenek : secenek).ad(),
     toast: (m) => { if (acik) (kurulum ? kurulum.secenek : secenek).toast(m); }, oturanlar: secenek.oturanlar,
@@ -249,6 +280,7 @@ export async function ac(kap, secenek) {
     kameraHazir: hazirAl,
     oturanlar: secenek.oturanlar,
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
+    isaret: isaretYap,
     yerel(id, x, z) {
       if (x === null || x === undefined) yerelKonum.delete(id); else yerelKonum.set(id, [x, z]);
       planla();

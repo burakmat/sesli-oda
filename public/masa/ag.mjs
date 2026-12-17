@@ -4,12 +4,14 @@ const ZAMAN_ASIMI = 5000;
 const TASI_ARALIK = 50;
 const BAGLANTI_YOK = 'Bağlantı yok, tekrar dene.';
 
-export function baglan(socket, { durum, tutuldu, tasindi, dokundu } = {}) {
+export function baglan(socket, { durum, tutuldu, tasindi, dokundu, isaret, tutulanlar } = {}) {
   const dinleyiciler = [
     ['masa:durum', (d) => durum && durum(d)],
     ['masa:tutuldu', (m) => tutuldu && tutuldu(m)],
     ['masa:tasindi', (m) => tasindi && tasindi(m)],
     ['masa:dokundu', (m) => dokundu && dokundu(m)],
+    ['masa:isaret', (m) => isaret && isaret(m)],
+    ['masa:tutulanlar', (m) => tutulanlar && tutulanlar(m)],
   ];
   let dinliyor = false;
   let son = 0;
@@ -87,5 +89,8 @@ export function baglan(socket, { durum, tutuldu, tasindi, dokundu } = {}) {
     islem: (o) => ackli('masa:islem', o),
     ekle: (o) => ackli('masa:ekle', o),
     yonet: (o) => ackli('masa:yonet', o),
+    isaret: (x, z) => ackli('masa:isaret', { x, z }),
+    // Perde: { acik: true, uyanik: [ad...], mesaj } indirir/günceller; { acik: false } kaldırır.
+    perde: (o) => ackli('masa:perde', o),
   };
 }

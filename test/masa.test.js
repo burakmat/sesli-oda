@@ -233,7 +233,8 @@ test('left(): odadan çıkan soket kanaldan ve kilitlerden düşer, masa:durum a
   const { id } = await call(a, 'masa:ekle', { tur: 'zar' });
   assert.deepEqual(await call(a, 'masa:tut', { id }), {});
   masa.left(a);
-  assert.ok(gonderilen.some(([k, e, d]) => k === 'kanal' && e === 'masa:tutuldu' && d.id === id && d.by === null));
+  // Yayın soket başına gider (perdeli masada uyuyanlara gitmesin diye); kalan soket kilidin düştüğünü öğrenir.
+  assert.ok(gonderilen.some(([sid, e, d]) => sid === 's2' && e === 'masa:tutuldu' && d.id === id && d.by === null));
   gonderilen.length = 0;
   await call(v, 'masa:ekle', { tur: 'pul', renk: 1 });
   assert.ok(gonderilen.some(([sid, e]) => sid === 's2' && e === 'masa:durum'));

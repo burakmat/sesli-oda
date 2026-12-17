@@ -44,6 +44,14 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
 3. **Açık risk:** fare tekerleği/touchpad ayrımı (`public/masa/girdi.mjs` `tekerlek`) Mac touchpad'de hızlı dikey kaydırmayı yakınlaştırma sanabilir. Doğrulanırsa çözüm: kaydırma/yakınlaştırma kararını her tekerlek akışının ilk olayında bir kez ver ya da `wheelDeltaY` kullan.
 4. **Sonraki adım (board game yönü):** kurallı oyun planı yok. Olası işler: hazır board/kutu şablonları (tahta + taşlar + deste bir arada), taş/pul çeşitleri, not kâğıdı, karıştırma animasyonu, daha okunur zar. Erteleme: masadaki parçaları klavyeyle seçme (Tab/Enter), değişiklik başına yalnız farkı gönderme.
 
+## İşaret (ping) ve Perde (2026-12-17)
+- **İşaret:** `masa:isaret {x,z}` → yalnız uyanıklara `masa:isaret {by,x,z}` iletilir, saklanmaz; soket başına 400 ms hız sınırı, koordinat masa sınırına kırpılır. İstemci: `P` tuşu (imleç masanın üstündeyken) ya da dokunmatikte boş masaya 600 ms uzun bas; HTML halka + gönderenin adı/rengi (`cizim.isaret`), 2,8 sn.
+- **Perde:** `masa:perde {acik, uyanik[], mesaj}`. Uyuyanlara sunucu boş görünüm + `perde:{uyuyor:true,mesaj,yonetebilir}` yollar (el, parça, hareket, `dokundu`/`tutuldu`/`isaret`/`durum` yayını gitmez); gerçek sunucu tarafı saklama, istemci örtüsü değil. Uyuyanın dokunuşları `'Perde indi: şimdi masaya dokunamazsın.'` ile reddedilir, tuttuğu parçalar perde inerken bırakılır. Değişiklik sayacı da gitmez (`surum: 0`). Uyanıklar `perde.uyanik` listesini ve `masa:tutulanlar`ı alır; uyuyanları istemci odadakilerden çıkarır. İstemcide perde inince tutuş ağa bir şey göndermeden düşer, klavye ve araç çubuğu kapanır (`kontrol.uyku`, `inert`).
+- Kim değiştirir/kaldırır: herhangi bir uyanık oyuncu; oda yöneticisi uyurken de. Çağıran uyanıksa listeye eklenir; herkes uyanık seçilirse perde kalkar. Liste oda kullanıcılarına karşı doğrulanır (`odaAdlari`). Sonradan gelen listede değilse uyur.
+- Uyanık kimse kalmazsa `MASA_PERDE_BEKLE_MS` (varsayılan 10 sn) sonra perde kendiliğinden kalkar.
+- UI: araç çubuğunda "Perde" grubu + seçim penceresi (`hud.mjs perdeAc`), uyuyana tam ekran örtü (`.masa-perde`). Testler: `test/masa-perde.test.js`.
+- **Sınırlar:** ses kapatılmaz (anlatıcı–vampir konuşması ayrı kanal ister); perde sunucu yeniden başlayınca sıfırlanır; Vampir setinde anlatıcı/gün-gece/oy işaretleri hâlâ yok (set işi).
+
 ## Yerelde deneme
 - Sunucu yalnız test önyüklemesiyle: `PORT=4100 node -r ./test/preload.js server.js` (`npm start` canlı veritabanına bağlanır, kullanma).
 - Kayıtsız giriş: test sunucusu `test:<ad>` belirteçlerini kabul eder. `http://localhost:4100` açıkken konsolda `localStorage.setItem('token', 'test:Ali')` → `/oda/genel/oyunlar/masa`. `osyalcin` adı yönetici (kilit/temizle düğmeleri). İkinci kişi için gizli pencere.

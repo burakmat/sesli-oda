@@ -32,6 +32,7 @@ export const KISAYOLLAR = [
   { eylem: 'kaydir', grup: 'Kamera', tuslar: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], etiket: '← ↑ → ↓', ne: 'Kamerayı kaydır' },
   { eylem: 'yaklas', grup: 'Kamera', tuslar: ['+', '=', '-', '_'], etiket: '+ / -', ne: 'Yakınlaştır / uzaklaştır' },
   { eylem: 'dondur', grup: 'Kamera', tuslar: ['q', 'e'], hedef: [null, 'zar', 'pul'], etiket: 'Q / E', ne: 'Boş yerdeyken: masayı sola / sağa döndür' },
+  { eylem: 'isaret', grup: 'Genel', tuslar: ['p'], etiket: 'P', ne: 'İmlecin altındaki noktayı herkese göster (dokunmatikte boş yere uzun bas)' },
   { eylem: 'liste', grup: 'Genel', tuslar: ['?'], etiket: '?', ne: 'Bu kısayol listesini aç / kapat' },
   { eylem: 'iptal', grup: 'Genel', tuslar: ['Escape'], etiket: 'Esc', ne: 'Vazgeç: taşımayı ve elindeki kart seçimini iptal et, menüyü ve listeyi kapat' },
 ];

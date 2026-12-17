@@ -287,7 +287,15 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   yonetim.append(kilitDugme, temizleDugme);
   const kilitEtiket = h('span', 'masa-grup masa-kilit-etiket', 'Masa kilitli', { role: 'status' });
   kilitEtiket.hidden = true;
-  arac.append(parca, gorunum, yonetim, kilitEtiket);
+  // Perde: uyanık kalacaklar dışındakilerin masası kapanır (ör. gece: anlatıcı ile vampirler uyanık).
+  const perdeGrup = h('div', 'masa-grup');
+  const perdeDugme = dugme('Perde', () => perdeAc(), 'sm', { 'aria-haspopup': 'dialog', title: 'Seçtiklerin dışındakilerin masasını kapat' });
+  const perdeKaldirDugme = dugme('Perdeyi kaldır', () => ag.perde({ acik: false }).then(sonuc), 'sm');
+  const perdeEtiket = h('span', 'masa-perde-etiket', '', { role: 'status' });
+  perdeKaldirDugme.hidden = true;
+  perdeEtiket.hidden = true;
+  perdeGrup.append(perdeDugme, perdeKaldirDugme, perdeEtiket);
+  arac.append(parca, gorunum, perdeGrup, yonetim, kilitEtiket);
 
   // ---- Menü ----
   function menuKapat(odakla = false) {
@@ -411,6 +419,104 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     kap.append(kutu);
     dagitKutu = kutu;
     kutu.querySelector('input').focus();
+  }
+
+  // ---- Perde penceresi ----
+  const PERDE_YAZISI = 'Köy uyuyor'; // games/masa.js PERDE_MESAJ ile aynı
+  let perdeKutu = null;
+  function perdeKapat(odakla = false) {
+    if (!perdeKutu) return;
+    perdeKutu.remove();
+    perdeKutu = null;
+    if (odakla) odak();
+  }
+  function perdeAc() {
+    perdeKapat();
+    menuKapat();
+    dagitKapat();
+    setKapat();
+    const p = durumSon.perde && !durumSon.perde.uyuyor ? durumSon.perde : null;
+    const adlar = [...new Set([ben(), ...oturanlar()].filter(Boolean))];
+    const kutu = h('div', 'masa-dagit masa-perde-pencere', undefined, { role: 'dialog', 'aria-label': 'Perde' });
+    kutu.append(
+      h('strong', undefined, p ? 'Perdeyi güncelle' : 'Perde indir'),
+      h('span', 'masa-perde-ipucu', 'Uyanık kalacakların masası açık kalır. Ötekilerin ekranı kapanır: parçaları, elleri ve hareketleri göremezler.'),
+    );
+    const liste = h('div', 'masa-dagit-liste');
+    const onaylar = [];
+    for (const ad of adlar) {
+      const et = h('label');
+      const c = h('input', undefined, undefined, { type: 'checkbox' });
+      const kendim = ad === ben();
+      c.checked = kendim || (p ? p.uyanik.includes(ad) : false);
+      c.disabled = kendim; // perdeyi yöneten uyanık kalır (kendini kilitleyemez)
+      const yazi = h('span', undefined, ad);
+      yazi.translate = false;
+      et.append(c, yazi);
+      if (kendim) et.append(h('span', 'masa-oyuncu-sen', 'sen'));
+      onaylar.push([ad, c]);
+      liste.append(et);
+    }
+    const mesajEt = h('label', 'masa-dagit-sayi');
+    const mesaj = h('input', undefined, undefined, { type: 'text', maxlength: '60', placeholder: PERDE_YAZISI, 'aria-label': 'Uyuyanlara gösterilecek yazı' });
+    // Boş bırakılırsa sunucu varsayılanı koyar; uyuyan onu kendi dilinde görür.
+    mesaj.value = p && p.mesaj !== PERDE_YAZISI ? p.mesaj : '';
+    mesajEt.append(h('span', undefined, 'Uyuyanlara yazı'), mesaj);
+    const alt = h('div', 'masa-dagit-alt');
+    alt.append(dugme('Vazgeç', () => perdeKapat(true), 'sm ghost'));
+    if (p) alt.append(dugme('Perdeyi kaldır', () => { perdeKapat(true); ag.perde({ acik: false }).then(sonuc); }, 'sm'));
+    alt.append(dugme(p ? 'Güncelle' : 'Perdeyi indir', () => {
+      const uyanik = onaylar.filter(([, c]) => c.checked).map(([ad]) => ad);
+      if (uyanik.length >= adlar.length) return toast('Herkes uyanık seçili; en az bir kişiyi uyut.');
+      perdeKapat(true);
+      ag.perde({ acik: true, uyanik, mesaj: mesaj.value }).then(sonuc);
+    }, 'sm primary'));
+    kutu.append(liste, mesajEt, alt);
+    kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { perdeKapat(true); e.stopPropagation(); } });
+    kap.append(kutu);
+    perdeKutu = kutu;
+    kutu.querySelector('input:not(:disabled)')?.focus();
+  }
+
+  // Uyuyanın örtüsü: masanın üstünü tamamen kapatır (sunucu zaten ona masadan bir şey göndermez).
+  const ortu = h('div', 'masa-perde', undefined, { role: 'status', 'aria-live': 'polite' });
+  const ortuYazi = h('strong', 'masa-perde-yazi');
+  const ortuAlt = h('span', 'masa-perde-alt', 'Gözlerini kapat ve ekrana bakma.');
+  const ortuKaldir = dugme('Perdeyi kaldır (oda sahibi)', () => ag.perde({ acik: false }).then(sonuc), 'sm');
+  ortuKaldir.hidden = true;
+  ortu.append(h('span', 'masa-perde-ay', '🌙', { 'aria-hidden': 'true' }), ortuYazi, ortuAlt, ortuKaldir);
+  ortu.hidden = true;
+
+  let perdeYazi = '';
+  let ortuMesaj = null;
+  function perdeCiz(p) {
+    const uyuyor = !!(p && p.uyuyor);
+    const uyanikPerde = !!p && !p.uyuyor;
+    for (const e of [cekmece, arac, istaka]) e.inert = uyuyor; // örtünün altındakiler klavyeyle de kullanılamaz
+    if (uyuyor) {
+      // Uyuyanda açık kalan her pencere ve sürükleme kapanır.
+      menuKapat();
+      dagitKapat();
+      perdeKapat();
+      setKapat();
+      kisayollarKapat();
+      kurallarKapat();
+      yakinKapat();
+      temizle();
+      if (ortu.hidden) ortu.hidden = false;
+      // Çevrilmiş metinle karşılaştırılmaz: yazı yalnız değişince yazılır (ekran okuyucu yinelemesin).
+      if (ortuMesaj !== p.mesaj) { ortuMesaj = p.mesaj; ortuYazi.textContent = p.mesaj; }
+      ortuKaldir.hidden = !p.yonetebilir;
+    } else if (!ortu.hidden) ortu.hidden = true;
+    perdeKaldirDugme.hidden = !uyanikPerde;
+    const uyuyanlar = uyanikPerde ? [...new Set([ben(), ...oturanlar()].filter(Boolean))].filter((a) => !p.uyanik.includes(a)) : [];
+    perdeEtiket.hidden = !uyuyanlar.length;
+    const yazi = uyuyanlar.length ? `Perde: ${uyuyanlar.join(', ')} uyuyor` : '';
+    if (perdeYazi !== `${uyanikPerde}|${yazi}`) {
+      perdeYazi = `${uyanikPerde}|${yazi}`;
+      perdeDugme.textContent = uyanikPerde ? 'Perdeyi değiştir' : 'Perde';
+      perdeEtiket.textContent = yazi;
+    }
   }
 
   // ---- Set kuralları ----
@@ -708,6 +814,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     kisayollarKapat();
     kurallarKapat();
     yakinKapat();
+    perdeKapat();
+    perdeCiz(null);
   }
   dinle(document, 'visibilitychange', () => { if (document.hidden) temizle(); }); // menü ve Dağıt penceresi açık kalır
 
@@ -741,7 +849,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   // Masadakiler: kim hangi renkte (kontrol ettiği parçanın çerçevesi bu renk).
   const oyuncuKutu = h('ul', 'masa-oyuncular', undefined, { 'aria-label': 'Masadakiler' });
   let oyuncuAnahtar = '';
-  kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt);
+  kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt, ortu);
 
   const hud = {
     toast,
@@ -787,12 +895,14 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       kilitEtiket.hidden = !durumSon.kilit;
       yonetim.hidden = !yonetici();
       if (menuAcik && !menuAcik.isConnected) menuAcik = null;
+      perdeCiz(durumSon.perde || null);
     },
     coz() {
       yokEdildi = true;
       clearTimeout(onayZaman);
       menuKapat();
       dagitKapat();
+      perdeKapat();
       kisayollarKapat();
       kurallarKapat();
       yakinKapat();

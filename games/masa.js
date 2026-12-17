@@ -20,6 +20,12 @@ const KILITLI = 'Masa kilitli; yalnız oda sahibi değiştirebilir.';
 const HIZLI = 'Biraz bekle, çok hızlı.';
 const YUKLEME_HIZLI = 'Biraz bekle, çok hızlı yüklüyorsun.';
 const RENK_SAYISI = 10; // istemcideki oyuncu paleti (public/masa/oyuncu.mjs) ile aynı uzunluk
+const UYKU = 'Perde indi: şimdi masaya dokunamazsın.';
+const PERDE_MESAJ = 'Köy uyuyor';
+const PERDE_MESAJ_MAX = 60;
+// Perdeyi açık tutan kimse masada kalmazsa perde bu süre sonra kendiliğinden kalkar (yenileme payı).
+const PERDE_BEKLE = Number(process.env.MASA_PERDE_BEKLE_MS) || 10000;
+const ISARET_GAP = 400; // ms; soket başına en sık işaret aralığı
 // Tahta resmi yükleme aralığı (soket başına); testler MASA_UPLOAD_COOLDOWN_MS ile değiştirir.
 const UPLOAD_COOLDOWN = process.env.MASA_UPLOAD_COOLDOWN_MS != null ? Number(process.env.MASA_UPLOAD_COOLDOWN_MS) : 2000;
 
@@ -45,6 +51,9 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
   const opened = new Map();   // soket id -> { code, ad }
   const surum = new Map();    // oda kodu -> değişiklik sayacı
   const renkler = new Map();  // oda kodu -> Map<ad, renk sırası>
+  // Perde: oda kodu -> { uyanik: Set<ad>, mesaj, bekle }. Uyanık olmayanlar masayı göremez ve dokunamaz;
+  // sunucu onlara parça, el ya da hareket yayını göndermez (perde yalnız istemcide çizilseydi aşılabilirdi).
+  const perdeler = new Map();
 
   const channel = (code) => `${code}:masa`;
   const tableOf = (code) => {
@@ -60,25 +69,107 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     if (!renkler.has(code)) renkler.set(code, new Map());
     return renkler.get(code);
   };
-  const viewOf = (code, ad) => ({ surum: surum.get(code) || 0, ...S.view(tableOf(code), ad), renkler: Object.fromEntries(renkOf(code)) });
+  const uyuyor = (code, ad) => {
+    const p = perdeler.get(code);
+    return !!p && !p.uyanik.has(ad);
+  };
+  const acikAdlar = (code) => [...new Set([...opened.values()].filter((o) => o.code === code).map((o) => o.ad))];
+  // Odadaki herkes (masayı açmamış olanlar dahil): perde adla uygulanır, sonradan masayı açan uyanık listede yoksa uyur.
+  const odaAdlari = (code) => [...new Set([...(getRoom(code)?.users.values() || [])].map((u) => u.name))];
+  // yon: bu soketin sahibi oda yöneticisi mi (uyuyan yönetici perdeyi yine de kaldırabilsin).
+  function viewOf(code, ad, yon = false) {
+    const p = perdeler.get(code);
+    const renk = Object.fromEntries(renkOf(code));
+    if (p && !p.uyanik.has(ad)) {
+      // Uyuyan: masadan hiçbir şey yok (el ve değişiklik sayacı dahil); yalnız perde bilgisi.
+      return { surum: 0, renkler: renk, kilit: false, bilesenler: [], perde: { uyuyor: true, mesaj: p.mesaj, yonetebilir: yon } };
+    }
+    const v = { surum: surum.get(code) || 0, renkler: renk, ...S.view(tableOf(code), ad) };
+    // Kimlerin uyuduğunu istemci odadakilerden çıkarır (giren/çıkanla birlikte güncel kalır).
+    if (p) v.perde = { uyuyor: false, mesaj: p.mesaj, uyanik: [...p.uyanik].sort(), yonetebilir: true };
+    return v;
+  }
+  function viewFor(code, sid) {
+    const cur = opened.get(sid);
+    if (!cur) return null;
+    const s = io.sockets.sockets.get(sid);
+    return viewOf(code, cur.ad, !!s && canManage(code, s));
+  }
+  // Perdeden etkilenen olay yayını: uyuyanlara hiçbir şey gitmez. haric: bu soket (olayı yapan) atlanır.
+  function yay(code, olay, veri, { haric = null, ucucu = false } = {}) {
+    for (const [sid, cur] of opened) {
+      if (cur.code !== code || sid === haric || uyuyor(code, cur.ad)) continue;
+      const s = io.sockets.sockets.get(sid);
+      if (s) (ucucu ? s.volatile : s).emit(olay, veri);
+    }
+  }
   // Masadaki herkese: `ad` bu parçalarla oynadı (istemci kısa süre o kişinin renginde çerçeve gösterir).
   // Yalnız masadaki (herkesin gördüğü) parça kimlikleri gider; ele giden kartların kimlikleri yayınlanmaz.
   const dokundu = (code, ad, idler) => {
     const liste = idler.filter((id) => typeof id === 'string');
-    if (liste.length) io.to(channel(code)).emit('masa:dokundu', { by: ad, idler: liste });
+    if (liste.length) yay(code, 'masa:dokundu', { by: ad, idler: liste });
   };
   const heldNames = (code) => Object.fromEntries([...heldOf(code)].map(([id, h]) => [id, h.ad]));
 
   // Kanaldaki her sokete kendi görünümü.
   function broadcast(code) {
     for (const [sid, cur] of opened) {
-      if (cur.code === code) io.sockets.sockets.get(sid)?.emit('masa:durum', viewOf(code, cur.ad));
+      // Uyuyana masa değişikliği bildirilmez (etkinlik zamanı bile ipucu olur); perde değişince ayrıca alır.
+      if (cur.code === code && !uyuyor(code, cur.ad)) io.sockets.sockets.get(sid)?.emit('masa:durum', viewFor(code, sid));
     }
   }
 
   function release(code, id) {
     if (!heldOf(code).delete(id)) return;
-    io.to(channel(code)).emit('masa:tutuldu', { id, by: null });
+    yay(code, 'masa:tutuldu', { id, by: null });
+  }
+
+  // ---- Perde ----
+  // Perde değişti (kuruldu, güncellendi, kalktı): herkes kendi görünümünü, uyanıklar tutulanlar haritasını alır.
+  function perdeDegisti(code) {
+    surum.set(code, (surum.get(code) || 0) + 1);
+    for (const [sid, cur] of opened) {
+      if (cur.code !== code) continue;
+      const s = io.sockets.sockets.get(sid);
+      if (!s) continue;
+      s.emit('masa:durum', viewFor(code, sid));
+      if (!uyuyor(code, cur.ad)) s.emit('masa:tutulanlar', { tutulan: heldNames(code) });
+    }
+  }
+  function perdeKaldir(code) {
+    const p = perdeler.get(code);
+    if (!p) return;
+    clearTimeout(p.bekle);
+    perdeler.delete(code);
+    perdeDegisti(code);
+  }
+  function perdeKur(code, uyanik, mesaj) {
+    clearTimeout(perdeler.get(code)?.bekle);
+    perdeler.set(code, { uyanik, mesaj, bekle: null });
+    // Uyuyanların tuttuğu parçalar serbest kalır (bırakamazlar).
+    for (const [id, h] of [...heldOf(code)]) {
+      const cur = opened.get(h.sid);
+      if (!cur || !uyuyor(code, cur.ad)) continue;
+      release(code, id);
+    }
+    perdeDegisti(code);
+    perdeIzle(code);
+  }
+  // Perdeyi açık tutacak uyanık kimse masada yoksa (hepsi çıktı), yenileme payından sonra perde kalkar:
+  // sonsuza dek uyuyan bir masa kalmaz. Uyanık biri dönerse sayaç iptal olur.
+  function perdeIzle(code) {
+    const p = perdeler.get(code);
+    if (!p) return;
+    const varMi = acikAdlar(code).some((a) => p.uyanik.has(a));
+    if (varMi) { clearTimeout(p.bekle); p.bekle = null; return; }
+    if (p.bekle) return;
+    p.bekle = setTimeout(() => {
+      const q = perdeler.get(code);
+      if (!q || q !== p) return;
+      p.bekle = null;
+      if (!acikAdlar(code).some((a) => p.uyanik.has(a))) perdeKaldir(code);
+    }, PERDE_BEKLE);
+    p.bekle.unref?.();
   }
 
   // Masadan kalkan (birleşen, silinen, ele alınan) parçaların kilidi düşer.
@@ -104,6 +195,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     opened.delete(sid);
     for (const [id, h] of [...heldOf(cur.code)]) if (h.sid === sid) release(cur.code, id);
     socket?.leave(channel(cur.code));
+    perdeIzle(cur.code);
   }
 
   // Hareketsiz kilitler düşer; tutan hâlâ sürüklüyor olabilir: kendi görünümüyle yerine döner.
@@ -113,8 +205,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       for (const [id, h] of [...m]) {
         if (now - h.at < LOCK_MS) continue;
         release(code, id);
-        const cur = opened.get(h.sid);
-        if (cur) io.sockets.sockets.get(h.sid)?.emit('masa:durum', viewOf(code, cur.ad));
+        if (opened.has(h.sid)) io.sockets.sockets.get(h.sid)?.emit('masa:durum', viewFor(code, h.sid));
       }
     }
   }, Math.max(50, Math.min(1000, LOCK_MS / 3)));
@@ -124,6 +215,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     let lastMove = 0;
     let lastZar = 0;
     let lastUpload = 0;
+    let lastIsaret = 0;
     const stamps = [];
     const ctx = () => {
       const code = codeOf();
@@ -156,6 +248,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       return !!h && h.sid !== socket.id;
     };
     const kilitli = (code) => tableOf(code).kilit && !canManage(code, socket);
+    const uyku = (c) => uyuyor(c.code, c.ad);
     const obj = (m) => !!m && typeof m === 'object' && !Array.isArray(m);
 
     socket.on('masa:ac', (_, ack) => {
@@ -167,7 +260,8 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       renkAta(renkOf(c.code), acik, c.ad);
       opened.set(socket.id, { code: c.code, ad: c.ad });
       socket.join(channel(c.code));
-      reply(ack, { durum: viewOf(c.code, c.ad), tutulan: heldNames(c.code) });
+      reply(ack, { durum: viewFor(c.code, socket.id), tutulan: uyuyor(c.code, c.ad) ? {} : heldNames(c.code) });
+      perdeIzle(c.code);
       if (yeni) broadcast(c.code); // ötekiler yeni gelenin rengini öğrensin
     });
 
@@ -178,6 +272,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     socket.on('masa:tut', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
+      if (uyku(c)) return fail(ack, UYKU);
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
       const id = obj(msg) ? msg.id : null;
@@ -185,7 +280,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (baskasi(c.code, id)) return fail(ack, TUTULU);
       for (const [oid, h] of [...heldOf(c.code)]) if (h.sid === socket.id && oid !== id) release(c.code, oid);
       heldOf(c.code).set(id, { sid: socket.id, ad: c.ad, at: Date.now() });
-      socket.to(channel(c.code)).emit('masa:tutuldu', { id, by: c.ad });
+      yay(c.code, 'masa:tutuldu', { id, by: c.ad }, { haric: socket.id });
       reply(ack, {});
     });
 
@@ -194,25 +289,26 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (!c || !obj(msg)) return;
       const h = typeof msg.id === 'string' ? heldOf(c.code).get(msg.id) : null;
       if (!h || h.sid !== socket.id) return;
-      if (kilitli(c.code)) return;
+      if (uyku(c) || kilitli(c.code)) return;
       if (Date.now() - lastMove < MOVE_GAP) return;
       const st = tableOf(c.code);
       if (S.tasi(st, c.ad, msg.id, msg.x, msg.z).error) return;
       lastMove = h.at = Date.now();
       const b = st.items.find((x) => x.id === msg.id);
-      socket.to(channel(c.code)).volatile.emit('masa:tasindi', { id: msg.id, x: b.x, z: b.z, by: c.ad });
+      yay(c.code, 'masa:tasindi', { id: msg.id, x: b.x, z: b.z, by: c.ad }, { haric: socket.id, ucucu: true });
     });
 
     socket.on('masa:birak', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
+      if (uyku(c)) return fail(ack, UYKU);
       if (hizli()) return fail(ack, HIZLI);
       const id = obj(msg) ? msg.id : null;
       if (kilitli(c.code)) {
         // Masa kilitlendi: tutuş düşer, parça sunucudaki yerinde kalır; tutan kendi görünümüyle düzelir.
         if (heldOf(c.code).get(id)?.sid === socket.id) {
           release(c.code, id);
-          socket.emit('masa:durum', viewOf(c.code, c.ad));
+          socket.emit('masa:durum', viewFor(c.code, socket.id));
         }
         return fail(ack, KILITLI);
       }
@@ -231,6 +327,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
       if (!obj(msg) || !ISLEMLER.includes(msg.tur)) return fail(ack, YOK);
+      if (uyku(c)) return fail(ack, UYKU);
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
       const { id } = msg;
@@ -277,6 +374,7 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
       if (!obj(msg)) return fail(ack, 'Geçersiz parça.');
+      if (uyku(c)) return fail(ack, UYKU);
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
       const spec = { tur: msg.tur, renk: msg.renk, sekil: msg.sekil, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet, set: msg.set, kisi: msg.kisi, yeniTur: msg.yeniTur === true };
@@ -304,11 +402,57 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       reply(ack, r);
     });
 
+    // İşaret (ping): masadaki bir noktayı uyanık herkese gösterir. Durum değişmez, kaydedilmez; yalnız hız sınırı var.
+    socket.on('masa:isaret', (msg, ack) => {
+      const c = openCtx();
+      if (!c) return fail(ack, 'Masa açık değil.');
+      if (uyku(c)) return fail(ack, UYKU);
+      if (!obj(msg) || !Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return fail(ack, 'Geçersiz nokta.');
+      const simdi = Date.now();
+      if (simdi - lastIsaret < ISARET_GAP) return fail(ack, HIZLI);
+      lastIsaret = simdi;
+      const x = Math.max(-S.MASA.x, Math.min(S.MASA.x, msg.x));
+      const z = Math.max(-S.MASA.z, Math.min(S.MASA.z, msg.z));
+      yay(c.code, 'masa:isaret', { by: c.ad, x, z }, { haric: socket.id });
+      reply(ack, {});
+    });
+
+    // Perde: uyanık olanlar dışındakilerin masası kapanır (sesli odadaki "gece": anlatıcı ile vampirler uyanık).
+    // Perdeyi kuran/güncelleyen uyanık olanlardan biri ya da oda yöneticisidir; uyuyan yalnız yönetici olarak kaldırabilir.
+    socket.on('masa:perde', (msg, ack) => {
+      const c = openCtx();
+      if (!c) return fail(ack, 'Masa açık değil.');
+      if (!obj(msg)) return fail(ack, YOK);
+      const p = perdeler.get(c.code);
+      const yonetici = canManage(c.code, socket);
+      const uyanikBen = !p || p.uyanik.has(c.ad);
+      if (!uyanikBen && !yonetici) return fail(ack, UYKU);
+      if (hizli()) return fail(ack, HIZLI);
+      if (msg.acik !== true) {
+        perdeKaldir(c.code);
+        return reply(ack, {});
+      }
+      const adlar = odaAdlari(c.code);
+      if (!Array.isArray(msg.uyanik) || msg.uyanik.length > 40 || !msg.uyanik.every((a) => typeof a === 'string' && adlar.includes(a))) {
+        return fail(ack, 'Geçersiz oyuncu listesi.');
+      }
+      const uyanik = new Set(msg.uyanik);
+      if (uyanikBen) uyanik.add(c.ad); // perdeyi yöneten kendini uyutmaz (kimse kaldıramaz hâle gelmesin)
+      if (adlar.every((a) => uyanik.has(a))) {
+        perdeKaldir(c.code); // herkes uyanıksa perde anlamsız
+        return reply(ack, {});
+      }
+      const mesaj = typeof msg.mesaj === 'string' ? msg.mesaj.trim().slice(0, PERDE_MESAJ_MAX) : '';
+      perdeKur(c.code, uyanik, mesaj || PERDE_MESAJ);
+      reply(ack, {});
+    });
+
     socket.on('masa:yonet', (msg, ack) => {
       const c = openCtx();
       if (!c) return fail(ack, 'Masa açık değil.');
       if (!obj(msg) || !['kilit', 'temizle'].includes(msg.tur)) return fail(ack, YOK);
       if (!canManage(c.code, socket)) return fail(ack, 'Bunu yalnız oda sahibi yapabilir.');
+      if (uyku(c)) return fail(ack, UYKU);
       const st = tableOf(c.code);
       if (msg.tur === 'kilit') {
         st.kilit = msg.acik === true;
@@ -355,6 +499,8 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
     held.delete(code);
     surum.delete(code);
     renkler.delete(code);
+    clearTimeout(perdeler.get(code)?.bekle);
+    perdeler.delete(code);
     save(code);
   }
 

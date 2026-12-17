@@ -6,6 +6,7 @@ import { kisayolBul, zarOzeti } from './kisayollar.mjs';
 import { setBicim } from './bilesen/setler.mjs';
 
 const UZUN_BASMA_MS = 500;
+const ISARET_BASMA_MS = 600; // dokunmatik: boş masaya uzun basma işaret (ping) verir
 const UZUN_BASMA_ESIK = 8; // px: bundan çok kıpırdarsa uzun basma sayılmaz
 const SURUKLE_PX = 4;      // boş yerde bunun üstü kıpırdama = kaydırma
 const ADIM = 40;           // klavye ok adımı (ekran px'i)
@@ -17,7 +18,7 @@ const EGIM_HIZ = 0.3;      // orta tuş sürükleme: dikey px başına eğim der
 // kameraAl()/kameraKoy(k),
 // oturanlar() (kullanılmaz, ileride koltuk görseli için), bul(id) -> { id, tur, x, z } | null (sunucunun bildiği son konum),
 // yerel(id, x, z) yerel yer değiştirme (x === null: kaldır).
-export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir = (ad) => ({ ...HAZIR[ad] }), bul = () => null, yerel = () => {} }) {
+export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir = (ad) => ({ ...HAZIR[ad] }), bul = () => null, yerel = () => {}, isaret = () => {} }) {
   const kapat = [];
   const dinle = (hedef, olay, f, secenek) => {
     hedef.addEventListener(olay, f, secenek);
@@ -255,6 +256,16 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
       }
     } else {
       hareket = { id: e.pointerId, x: e.clientX, y: e.clientY, kaydi: false };
+      // Dokunmatikte boş masaya uzun basış (kıpırdamadan) işaret verir; fare için P tuşu var.
+      if (e.pointerType !== 'mouse' && masaUstu(b.masa)) {
+        const nokta = [b.masa[0], b.masa[1]];
+        uzunBasma = { id: null, x: e.clientX, y: e.clientY, sayac: setTimeout(() => {
+          if (!uzunBasma) return;
+          uzunBasma = null;
+          hareket = null;
+          isaret(nokta[0], nokta[1]);
+        }, ISARET_BASMA_MS) };
+      }
     }
   });
 
@@ -416,7 +427,9 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     return true;
   }
 
+  let uykuda = false; // perde indi: klavye masaya işlemez
   dinle(canvas, 'keydown', (e) => {
+    if (uykuda) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     // Tuttuğum parça önce, sonra imlecin altındaki: taşırken F kartı çevirir, K altındaki desteyi karıştırır.
     const altinda = altindaki();
@@ -442,6 +455,14 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
         });
         break;
       case 'liste': if (typeof hud.kisayollar === 'function') hud.kisayollar(); break;
+      case 'isaret': {
+        if (e.repeat) break;
+        // İmleç masanın üstündeyse oradaki nokta; değilse hiçbir şey olmaz (tuş başka işe yaramaz).
+        const r = imlecte ? cizim.isin(imlec[0], imlec[1], tutus ? tutus.id : undefined) : null;
+        if (r && masaUstu(r.masa)) isaret(r.masa[0], r.masa[1]);
+        else bildir('İşaret için imleci masanın üstüne getir.');
+        break;
+      }
       case 'elAcikKoy':
       case 'elKapaliKoy':
         if (!seciliEl()) return; // seçili el kartı yok: Enter'e dokunulmaz
@@ -460,6 +481,22 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
   });
 
   return {
+    // Perde indi (true) / kalktı (false). Sunucu tutuşu zaten düşürdü: yereldeki de ağa bir şey göndermeden bırakılır,
+    // yoksa perde kalkınca parça yalnız bende imlece yapışık kalırdı.
+    uyku(acik) {
+      if (uykuda === !!acik) return;
+      uykuda = !!acik;
+      if (!uykuda) return;
+      uzunBasmayiIptal();
+      hareket = null;
+      secim = yeniSecim();
+      ustteki = null;
+      if (!tutus) return;
+      const { id } = tutus;
+      tutus = null;
+      yerel(id, null);
+      cizim.kaldir(id, false);
+    },
     coz() {
       uzunBasmayiIptal();
       for (const f of kapat.splice(0)) f();

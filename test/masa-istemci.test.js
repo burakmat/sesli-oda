@@ -336,7 +336,7 @@ test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır'
   const s = sahteSoket();
   const ag = baglan(s, { durum() {}, tutuldu() {}, tasindi() {}, dokundu() {} });
   const p = ag.ac();
-  assert.equal(s.kayitli(), 4); // durum, tutuldu, tasindi, dokundu
+  assert.equal(s.kayitli(), 6); // durum, tutuldu, tasindi, dokundu, isaret, tutulanlar
   assert.equal(s.gidenler.at(-1).olay, 'masa:ac');
   s.gidenler.at(-1).a.at(-1)({ durum: { bilesenler: [] }, tutulan: {} }); // ack
   assert.deepEqual(await p, { durum: { bilesenler: [] }, tutulan: {} });
@@ -348,7 +348,7 @@ test('ag: bırakınca bekleyen taşıma düşer; kapat dinleyicileri kaldırır'
   assert.equal(s.kayitli(), 0);
   assert.equal(s.gidenler.at(-1).olay, 'masa:kapat');
   ag.ac(); // ikinci açışta yeniden kurulur
-  assert.equal(s.kayitli(), 4);
+  assert.equal(s.kayitli(), 6);
   ag.kapat();
   assert.equal(s.kayitli(), 0);
 });
@@ -447,6 +447,9 @@ test('kisayollar: her satırın tuşu/açıklaması var, çakışma yok, rakamla
   assert.equal(kisayolBul({ key: '/', code: 'Digit7', shiftKey: true }, null), null);
   assert.equal(kisayolBul({ key: '/', code: 'Digit7', shiftKey: true }, 'deste').eylem, 'cek');
   assert.equal(kisayolBul({ key: 'Escape' }, null).eylem, 'iptal');
+  // İşaret (ping): P, her hedefte (parça üstünde de) aynı eylem; Ctrl/Alt ile değil.
+  for (const hedef of [null, 'kart', 'deste', 'zar']) assert.equal(kisayolBul({ key: 'p' }, hedef).eylem, 'isaret');
+  assert.equal(kisayolBul({ key: 'P', shiftKey: true }, null).eylem, 'isaret');
   assert.equal(kisayolBul({ key: 'h' }, 'deste').eylem, 'cekBir');
   assert.equal(kisayolBul({ key: 'h' }, 'kart').eylem, 'elineAl');
   assert.equal(kisayolBul({ key: 'h' }, 'zar'), null);
@@ -519,6 +522,35 @@ async function kisayolDuzeni() {
   const imlec = () => olaylar.pointermove(fare('pointermove', 50, 50));
   return { olaylar, d, kontrol, fare, tus, imlec, kam: () => kam };
 }
+
+test('kontrol: perde inince tutuş ağa bir şey göndermeden düşer, uyurken tuşlar işlemez, kalkınca geri gelir', async () => {
+  const { olaylar, d, kontrol, fare, tus } = await kisayolDuzeni();
+  const ayri = { id: 'k1', masa: [0, 0] };
+  d.yer = ayri;
+  olaylar.pointermove(fare('pointermove', 10, 10));
+  olaylar.pointerdown(fare('pointerdown', 10, 10));
+  d.yer = { id: null, masa: [20, 20] };
+  olaylar.pointermove(fare('pointermove', 60, 60));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.ok(d.yerel.some(([id, x]) => id === 'k1' && x === 20), 'parça taşınıyor olmalı');
+  const once = d.birakmalar.length;
+  kontrol.uyku(true);
+  assert.deepEqual(d.yerel.at(-1), ['k1', null]);
+  assert.deepEqual(d.kaldirilan.at(-1), ['k1', false]);
+  const yerelSayi = d.yerel.length;
+  olaylar.pointermove(fare('pointermove', 90, 90));
+  olaylar.pointerup(fare('pointerup', 90, 90));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(d.yerel.length, yerelSayi, 'perdeden sonra parça imleci izlememeli');
+  assert.equal(d.birakmalar.length, once);
+  assert.deepEqual(d.bildirimler, []);
+  tus('?');
+  assert.equal(d.liste, 0, 'uyurken kısayol penceresi açılmamalı');
+  kontrol.uyku(false);
+  tus('?');
+  assert.equal(d.liste, 1);
+  kontrol.coz();
+});
 
 test('kontrol: destenin üstünde rakam o kadar kartı ele çeker, 0 = 10; K karıştırır, H tek kart', async () => {
   const { d, kontrol, tus, imlec } = await kisayolDuzeni();
@@ -943,4 +975,22 @@ test('setler: layout arka yüzü taşır; başkasının elinde set kartları ark
   assert.equal(kartAdi({ k: 'mc-hain' }), 'Hain');
   assert.equal(kartAdi({ k: 'yok' }), '?');
   assert.notEqual(elImza([{ id: 'x', kod: { k: 'mc-hain' } }]), elImza([{ id: 'x', kod: { k: 'mc-sadik' } }]));
+});
+
+test('ag: işaret ve perde ack\'li olaylar olarak gider; gelen işaret ve tutulanlar dinleyicilere iner', async () => {
+  const { baglan } = await yukle('ag');
+  const s = sahteSoket();
+  const gelen = [];
+  const ag = baglan(s, { isaret: (m) => gelen.push(['isaret', m]), tutulanlar: (m) => gelen.push(['tutulanlar', m]) });
+  ag.ac();
+  s.dinleyiciler.get('masa:isaret').forEach((f) => f({ by: 'Veli', x: 3, z: 4 }));
+  s.dinleyiciler.get('masa:tutulanlar').forEach((f) => f({ tutulan: { b1: 'Ali' } }));
+  assert.deepEqual(gelen, [['isaret', { by: 'Veli', x: 3, z: 4 }], ['tutulanlar', { tutulan: { b1: 'Ali' } }]]);
+  ag.isaret(1.5, -2);
+  assert.deepEqual(s.gidenler.at(-1).a[0], { x: 1.5, z: -2 });
+  assert.equal(s.gidenler.at(-1).olay, 'masa:isaret');
+  ag.perde({ acik: true, uyanik: ['Ali'], mesaj: 'Gece' });
+  assert.equal(s.gidenler.at(-1).olay, 'masa:perde');
+  assert.deepEqual(s.gidenler.at(-1).a[0], { acik: true, uyanik: ['Ali'], mesaj: 'Gece' });
+  ag.kapat();
 });

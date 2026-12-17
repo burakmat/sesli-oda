@@ -510,10 +510,22 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   let etiketKatman = null;
   const etiketler = new Map(); // anahtar -> { el, x, z }
   const etiketV = new THREE.Vector3();
+  // İşaretler (ping): masa noktasında kısa süre genişleyen halka; aynı HTML katmanında, konum kameraya göre yansıtılır.
+  const isaretler = new Set(); // { el, x, z, sayac }
+  const ISARET_MS = 2800;
+  function katmanAl() {
+    if (!etiketKatman) {
+      etiketKatman = document.createElement('div');
+      etiketKatman.className = 'masa-etiketler';
+      etiketKatman.setAttribute('aria-hidden', 'true');
+      canvas.after(etiketKatman);
+    }
+    return etiketKatman;
+  }
   function etiketYaz() {
-    if (!etiketler.size) return;
+    if (!etiketler.size && !isaretler.size) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    for (const e of etiketler.values()) {
+    for (const e of [...etiketler.values(), ...isaretler]) {
       etiketV.set(e.x, 0.1, e.z).project(kamera);
       const icinde = etiketV.z < 1 && Math.abs(etiketV.x) <= 1.05 && Math.abs(etiketV.y) <= 1.05;
       e.el.hidden = !icinde;
@@ -1191,12 +1203,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     // Masa üstü etiketler: [{ anahtar, ad, adet, renk, x, z }]; verilen liste öncekinin yerine geçer.
     etiketler(liste) {
       const l = Array.isArray(liste) ? liste : [];
-      if (!etiketKatman && l.length) {
-        etiketKatman = document.createElement('div');
-        etiketKatman.className = 'masa-etiketler';
-        etiketKatman.setAttribute('aria-hidden', 'true');
-        canvas.after(etiketKatman);
-      }
+      if (!etiketKatman && l.length) katmanAl();
       const gorulen = new Set();
       for (const o of l) {
         if (!o || typeof o.anahtar !== 'string' || !Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
@@ -1220,6 +1227,26 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
         e.el.style.setProperty('--oyuncu', o.renk || 'var(--text)');
       }
       for (const [k, e] of etiketler) if (!gorulen.has(k)) { e.el.remove(); etiketler.delete(k); }
+      istek();
+    },
+
+    // İşaret (ping): masa noktasında `renk`te halka; ad verilirse (başkasının işareti) halkanın altında yazar.
+    isaret(x, z, renk, ad) {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+      const el = document.createElement('div');
+      el.className = 'masa-isaret';
+      el.style.setProperty('--oyuncu', renk || '#ffffff');
+      el.append(document.createElement('span'), document.createElement('span'));
+      if (typeof ad === 'string' && ad) {
+        const et = document.createElement('em');
+        et.textContent = ad;
+        et.translate = false;
+        el.append(et);
+      }
+      katmanAl().append(el);
+      const o = { el, x, z, sayac: 0 };
+      o.sayac = setTimeout(() => { el.remove(); isaretler.delete(o); }, ISARET_MS);
+      isaretler.add(o);
       istek();
     },
 
@@ -1274,6 +1301,8 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       canvas.removeEventListener('webglcontextrestored', geri);
       for (const o of nesneler.values()) tahtaSil(o);
       nesneler.clear();
+      for (const o of isaretler) clearTimeout(o.sayac);
+      isaretler.clear();
       if (etiketKatman) etiketKatman.remove();
       etiketler.clear();
       for (const d of dokular.values()) if (d.doku) d.doku.dispose();
