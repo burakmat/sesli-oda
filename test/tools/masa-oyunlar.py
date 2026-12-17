@@ -10,7 +10,16 @@ SETLER = ('magara', 'yayla', 'kervan')
 veri['arkalar'] = {k: v for k, v in veri['arkalar'].items() if not k.startswith(ONEKLER)}
 veri['kartlar'] = {k: v for k, v in veri['kartlar'].items() if not k.startswith(ONEKLER)}
 veri['setler'] = [s for s in veri['setler'] if s['id'] not in SETLER]
-A, K = veri['arkalar'], veri['kartlar']
+class Tekil(dict):
+    # Aynı kod iki kez tanımlanırsa üretim durur (bm-kalinti hem karo hem jeton olmuştu: karo sessizce ezilmişti).
+    def __setitem__(self, k, v):
+        if k in self:
+            raise KeyError('kod iki kez tanımlandı: ' + k)
+        super().__setitem__(k, v)
+
+
+A, K = Tekil(veri['arkalar']), Tekil(veri['kartlar'])
+veri['arkalar'], veri['kartlar'] = A, K
 
 # ---------------- Batık Mağara (ortak keşif) ----------------
 A['bm-karo'] = {'renk': '#2b2622', 'vurgu': '#c9a46a', 'yazi': 'MAĞARA', 'bicim': 'kare', 'boy': 12}
@@ -28,7 +37,7 @@ karolar = [  # id, ad, simge, kenar (K D G B: üst, sağ, alt, sol), metin, adet
     ('dar', 'Dar Geçit', '🪨', '1010', 'Girmek için zar 3+', 2),
     ('su', 'Su Birikintisi', '💧', '1111', 'Girerken zar 1–2: 1 can', 2),
     ('cokuk', 'Çökük Tavan', '⚠️', '1110', 'Göçükte burada 2 can', 2),
-    ('kalinti', 'Kalıntı Odası', '🏺', '1000', 'Açılınca 1 Kalıntı koy', 4),
+    ('kalintioda', 'Kalıntı Odası', '🏺', '1000', 'Açılınca 1 Kalıntı koy', 4),
     ('kamp', 'Kamp Yeri', '🔥', '1111', '1 aksiyon: 1 can', 2),
     ('gol', 'Yeraltı Gölü', '🌊', '1111', 'Geçmek 2 aksiyon', 1),
     ('yarik', 'Yarık', '🕳️', '1010', 'Atlamak için zar 4+', 2),

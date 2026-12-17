@@ -534,7 +534,7 @@ test('serbest: akış — gizli kod yalnız açık ifşayla görünür olur, kap
           islem = 'masayaKoy'; sonuc = S.masayaKoy(st, ad, k, x, z, acik);
           if (!sonuc.error) {
             if (acik) ifsa = 'herkes';
-            else {
+            else if (!sonuc.birlesti) { // yığına giren kart masada ayrı durmaz
               sayac.kapaliKoy++;
               assert.equal(st.items.at(-1).id, sonuc.id, 'kapalı oynanan kart son sırada olmalı');
               for (const a of adlar) assert.equal(S.view(st, a).bilesenler.filter((x) => x.tur !== 'el').at(-1).id, sonuc.id); for (const a of adlar) assert.ok(!gordu[a].has(sonuc.id), `${a}: kapalı oynanan kart eski görünür kimliği taşıyor ${sonuc.id}`); }
@@ -764,6 +764,18 @@ test('setler: veri tutarlı — her kartın arkası, her setin kartları var; ki
   }
 });
 
+test('setler: her destedeki parçalar aynı biçim ve boyda (karışık deste yok)', () => {
+  // Bir kod iki kez tanımlanınca (bm-kalinti: karo + jeton) karo destesine jeton karışmıştı.
+  for (const s of SET.SETLER.values()) {
+    const [a, b] = s.kisi || [1, 1];
+    for (let n = a; n <= b; n++) {
+      for (const d of SET.setParcalari(s.id, n, { rnd: seeded(n) }).parcalar.filter((p) => p.tur === 'deste')) {
+        const bicimler = new Set(d.kodlar.map((k) => SET.bicimOf(k) + ':' + SET.boyOf(k)));
+        assert.equal(bicimler.size, 1, `${s.id} ${n} kişi (${d.x},${d.z}): ${[...bicimler]}`);
+      }
+    }
+  }
+});
 test('setler: Gizli Meclis 7 kişi — roller, üyelik, yasa, oy desteleri ve açık makam kartları; kişi aralığa kırpılır', () => {
   const st = S.create();
   const r = S.ekle(st, 'Ali', { tur: 'set', set: 'meclis', kisi: 7 }, seeded(3));
@@ -966,6 +978,53 @@ test('bırak: jeton yalnız jeton yığınına, karo yalnız karo yığınına g
   assert.deepEqual(S.birak(st, 'Ali', c, -41, 0), { birlesti: d });
 });
 
+test('elden yığına: aynı biçimli, aynı yüzlü yığına bırakılan kart yığına girer; desteyeEkle biçim farkını reddeder', () => {
+  const st = S.create();
+  st.items.push({ id: 'b90', tur: 'deste', kartlar: [{ k: 'kr-orman' }, { k: 'kr-bag' }], x: 0, z: 0, aci: 0, acik: false });
+  st.items.push({ id: 'b91', tur: 'deste', kartlar: [{ k: 'kr-tuz' }, { k: 'kr-tuz' }], x: 20, z: 0, aci: 0, acik: true });
+  st.items.push({ id: 'b92', tur: 'kart', kod: { k: 'kr-tuz' }, x: 0, z: 0, aci: 0, acik: false, sahip: 'Ali' });
+  st.items.push({ id: 'b93', tur: 'kart', kod: { k: 'kr-tuz' }, x: 0, z: 0, aci: 0, acik: false, sahip: 'Ali' });
+  st.items.push({ id: 'b94', tur: 'kart', kod: { k: 'kr-ova' }, x: 0, z: 0, aci: 0, acik: false, sahip: 'Ali' });
+  st.seq = 100;
+  // Jeton altıgen desteye eklenmez (destenin görünüşü bozulmasın), jeton yığınına eklenir.
+  assert.match(S.desteyeEkle(st, 'Ali', 'b92', 'b90').error, /biçimi farklı/);
+  assert.equal(st.items.find((b) => b.id === 'b90').kartlar.length, 2);
+  assert.deepEqual(S.desteyeEkle(st, 'Ali', 'b92', 'b91'), {});
+  // Elden açık bırakılan jeton açık jeton yığınına girer (ödeme): ayrı parça kalmaz.
+  assert.deepEqual(S.masayaKoy(st, 'Ali', 'b93', 21, 1, true), { birlesti: 'b91' });
+  assert.equal(st.items.find((b) => b.id === 'b91').kartlar.length, 4);
+  assert.ok(!st.items.some((b) => b.id === 'b93'));
+  // Açık karo kapalı karo destesinin üstüne bırakılınca birleşmez (yüzü farklı), masada kalır.
+  const r = S.masayaKoy(st, 'Ali', 'b94', 1, 0, true);
+  assert.ok(r.id && !r.birlesti);
+  assert.equal(st.items.find((b) => b.id === 'b90').kartlar.length, 2);
+});
+
+test('cek: masaya açık çekme (hedef.acik) kapalı destenin kartını açık koyar; varsayılan destenin yüzü', () => {
+  const st = S.create();
+  const d = S.ekle(st, 'Ali', { tur: 'deste', x: 0, z: 0 }).id;
+  const [k1] = S.cek(st, 'Ali', d, { x: 10, z: 0 }).idler;
+  assert.equal(st.items.find((b) => b.id === k1).acik, false);
+  const [k2] = S.cek(st, 'Ali', d, { x: 20, z: 0, acik: true }).idler;
+  const k = st.items.find((b) => b.id === k2);
+  assert.equal(k.acik, true);
+  assert.ok(S.view(st, 'Veli').bilesenler.find((b) => b.id === k2).kod); // herkes görür
+  const [k3] = S.cek(st, 'Ali', d, { x: 30, z: 0, acik: 'evet' }).idler; // yalnız true açar
+  assert.equal(st.items.find((b) => b.id === k3).acik, false);
+});
+
+test('ayrıldı: el biçim başına ayrı kapalı destelere toplanır (jeton karo ve kartla karışmaz)', () => {
+  const st = S.create();
+  for (const k of ['kr-tuz', 'kr-uzum', 'kr-orman', 'kr-o01', 'kr-o02']) st.items.push({ id: 'b' + st.seq++, tur: 'kart', kod: { k }, x: 0, z: 0, aci: 0, acik: false, sahip: 'Ali' });
+  S.ayrildi(st, 'Ali');
+  const desteler = st.items.filter((b) => b.tur === 'deste');
+  assert.equal(desteler.length, 3);
+  assert.deepEqual(desteler.map((d) => d.kartlar.length).sort(), [1, 2, 2]);
+  for (const d of desteler) assert.equal(new Set(d.kartlar.map((k) => k.k.slice(0, 4))).size >= 1 && d.acik, false);
+  assert.equal(new Set(desteler.map((d) => d.x)).size, 3); // üst üste değil
+  assert.ok(!st.items.some((b) => b.tur === 'kart'));
+});
+
 test('karo yapışması: altıgen altı komşu yuvaya, kare dört yana oturur; dolu yuva ve uzak bırakma oturmaz', () => {
   const st = S.create();
   karo(st, 'kr-baskent', 0, 0);
@@ -999,6 +1058,20 @@ test('karo yapışması: altıgen altı komşu yuvaya, kare dört yana oturur; d
   const r = S.masayaKoy(st, 'Ali', e.id, -ara + 0.6, -0.7, true);
   const konan = st.items.find((x) => x.id === r.id);
   assert.deepEqual([konan.x, konan.z], [-ara, 0]);
+});
+
+test('setler: oyuncu taşları masadakilerin renginde; eksik renk kullanılmayan en küçükle tamamlanır', () => {
+  const sp = (renkler, n = 3) => SET.setParcalari('kervan', n, { rnd: seeded(1), renkler }).parcalar.filter((p) => p.tur === 'figur' && p.sekil === 'piyon');
+  // Piyonlar oyuncu yerlerinde, sırayla: 1. yer 3 (Ali'nin rengi), 2. yer 1, 3. yer kullanılmayan en küçük (0).
+  assert.deepEqual(sp([3, 1]).map((p) => p.renk), [3, 1, 0]);
+  assert.deepEqual(sp([]).map((p) => p.renk), [0, 1, 2]);
+  assert.deepEqual(sp(undefined).map((p) => p.renk), [0, 1, 2]);
+  // Bozuk/yinelenen/aralık dışı renkler atlanır.
+  assert.deepEqual(sp([4, 4, -1, 10, 'x', 2.5, 7]).map((p) => p.renk), [4, 7, 0]);
+  // Sunucu yolu: spec.renkler modelden geçer.
+  const st = S.create();
+  S.ekle(st, 'Ali', { tur: 'set', set: 'magara', kisi: 2, renkler: [6, 2] }, seeded(2));
+  assert.deepEqual(st.items.filter((x) => x.tur === 'figur' && x.sekil === 'piyon').map((x) => x.renk), [6, 2]);
 });
 
 test('setler: Batık Mağara, Yayla Köyü, Kervan Yolu kişi aralığında kurulur; oyuncu figürleri oyuncu renginde', () => {

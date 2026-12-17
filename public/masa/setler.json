@@ -826,11 +826,13 @@
    "metin": "Göçükte burada 2 can",
    "renk": "#5d4c3b"
   },
-  "bm-kalinti": {
-   "arka": "bm-jeton",
-   "ad": "Kalıntı",
+  "bm-kalintioda": {
+   "arka": "bm-karo",
+   "ad": "Kalıntı Odası",
    "simge": "🏺",
-   "renk": "#b08a3e"
+   "kenar": "1000",
+   "metin": "Açılınca 1 Kalıntı koy",
+   "renk": "#5d4c3b"
   },
   "bm-kamp": {
    "arka": "bm-karo",
@@ -965,6 +967,12 @@
    "ad": "Can",
    "simge": "❤️",
    "renk": "#7a1f2b"
+  },
+  "bm-kalinti": {
+   "arka": "bm-jeton",
+   "ad": "Kalıntı",
+   "simge": "🏺",
+   "renk": "#b08a3e"
   },
   "yk-e-orman": {
    "arka": "yk-eylem",
@@ -2372,7 +2380,7 @@
        2
       ],
       [
-       "bm-kalinti",
+       "bm-kalintioda",
        4
       ],
       [

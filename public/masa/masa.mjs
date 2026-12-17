@@ -146,6 +146,12 @@ async function sunucuAc(bu) {
   return true;
 }
 
+// Odaya biri girince/çıkınca (app.js): oturma düzeni, el yerleri ve masadakiler listesi yeniden çizilir (masa durumu
+// değişmese de: rengi önceden atanmış biri masayı açınca sunucu yayın yapmaz).
+export function oturanlarDegisti() {
+  planla();
+}
+
 // Uygulamanın odaya yeniden girişi tamamlanınca (app.js) çağrılır: Masa açıksa masa yeniden eşitlenir.
 export function yenidenEsitle() {
   if (acik && kurulum) yenidenBaglandi();
@@ -172,7 +178,7 @@ function yenidenBaglandi() {
 let setIstegi = null;
 function setVerisi() {
   if (!setIstegi) {
-    setIstegi = fetch('/masa/setler.json?v=masa14')
+    setIstegi = fetch('/masa/setler.json?v=masa15')
       .then((r) => (r.ok ? r.json() : null))
       .then((v) => { if (v) setleriYukle(v); })
       .catch(() => {});
@@ -295,3 +301,9 @@ export function kapat() {
 export function olcum() {
   return kurulum ? kurulum.cizim.olcum() : null;
 }
+
+// Geliştirici konsolu ve tarayıcı denemeleri için: masa noktasının ekran konumu [clientX, clientY] ve sunucu görünümü.
+export function ekranda(x, z, y) {
+  return kurulum ? kurulum.cizim.ekranda(x, z, y) : null;
+}
+export const sunucuDurumu = () => durum;

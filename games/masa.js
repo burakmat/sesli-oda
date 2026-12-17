@@ -280,6 +280,8 @@ function create({ io, getRoom, store, keepImage, forgetImage, canManage }) {
       if (kilitli(c.code)) return fail(ack, KILITLI);
       if (hizli()) return fail(ack, HIZLI);
       const spec = { tur: msg.tur, renk: msg.renk, sekil: msg.sekil, joker: msg.joker === true, x: msg.x, z: msg.z, adet: msg.adet, set: msg.set, kisi: msg.kisi, yeniTur: msg.yeniTur === true };
+      // Set: oyuncu taşları masası açık olanların renginde (renk sırasıyla; kuran önce değil, herkeste aynı sıra).
+      if (msg.tur === 'set') spec.renkler = [...new Set([...opened.values()].filter((o) => o.code === c.code).map((o) => renkOf(c.code).get(o.ad)))].filter(Number.isInteger).sort((a, b) => a - b);
       let resim = null;
       if (msg.tur === 'tahta') {
         // Sınırlar resim saklanmadan önce bakılır; dolu masaya boşuna yazılmaz.
@@ -365,7 +367,7 @@ function dokunulan(msg, r) {
   switch (msg.tur) {
     case 'cevir': case 'dondur': case 'karistir': case 'zar': case 'dagit': return [msg.id];
     case 'cek': return msg.hedef === 'el' ? [msg.id] : [msg.id, ...(r.idler || [])];
-    case 'masayaKoy': return [r.id];
+    case 'masayaKoy': return [r.birlesti || r.id];
     case 'desteyeEkle': return [msg.desteId];
     case 'zarlar': return (r.degerler || []).map((z) => z.id);
     default: return [];

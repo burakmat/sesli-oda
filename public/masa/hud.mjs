@@ -225,7 +225,21 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       // Yeni tur: setin yalnız turluk parçaları (ör. yeni gizli yerle rol destesi) yeniden konur.
       if (st.yeniTur) satir.append(dugme('Yeni tur', () => kur(true), 'sm', { title: 'Önceki turun rol kartlarını toplar, yeni gizli yerle rol destesini koyar' }));
       if (st.kurallar && st.kurallar.length) satir.append(dugme('Kurallar', () => { setKapat(); kurallarAc(st); }, 'sm ghost'));
-      satir.append(dugme('Kur', () => kur(false), 'sm'));
+      // Masada parça varsa set eskilerin üstüne biner: ilk tık uyarır, ikinci tık kurar (ONAY_MS içinde).
+      let kurOnay = 0;
+      const kurDugme = dugme('Kur', () => {
+        const dolu = (durumSon.bilesenler || []).some((b) => b.tur !== 'el' && !b.sahip);
+        if (dolu && !kurOnay) {
+          kurDugme.textContent = 'Masa dolu — üstüne kur';
+          kurDugme.classList.add('tehlike');
+          kurOnay = setTimeout(() => { kurOnay = 0; kurDugme.textContent = 'Kur'; kurDugme.classList.remove('tehlike'); }, ONAY_MS);
+          return;
+        }
+        clearTimeout(kurOnay);
+        kurOnay = 0;
+        kur(false);
+      }, 'sm', { title: 'Masada parça varsa set onların üstüne kurulur' });
+      satir.append(kurDugme);
       return satir;
     }));
   }
@@ -307,7 +321,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         ['Çevir', () => islem({ tur: 'cevir', id })],
         ['Karıştır', () => islem({ tur: 'karistir', id })],
         ['Bir kart çek (ele)', () => islem({ tur: 'cek', id, hedef: 'el' })],
-        ['Masaya aç', () => islem({ tur: 'cek', id, hedef: { x: (b.x || 0) + yan, z: b.z || 0 } })],
+        ['Masaya aç', () => islem({ tur: 'cek', id, hedef: { x: (b.x || 0) + yan, z: b.z || 0, acik: true } })],
         ['Dağıt…', () => dagitAc(id)],
         ...dondur,
         ...(b.acik ? [bak] : []),
@@ -737,6 +751,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     yakin,
     yakinKapat: () => yakinKapat(true),
     secili: () => elSecim.secili,
+    seciliKart: () => elSon.find((b) => b.id === elSecim.secili) || null,
     seciliTemizle() { elOlay({ tur: 'esc' }); },
     elOlay,
     // kontrol.mjs: imleç tuvaldeyken { x, y, hedef, alt }, çıkınca null.

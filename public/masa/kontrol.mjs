@@ -3,6 +3,7 @@
 import { HAZIR, MASA, dondur, kaydir, sinirla, yaklas } from './kamera.mjs';
 import { secimOlay, tekerlek, yeniSecim } from './girdi.mjs';
 import { kisayolBul, zarOzeti } from './kisayollar.mjs';
+import { setBicim } from './bilesen/setler.mjs';
 
 const UZUN_BASMA_MS = 500;
 const UZUN_BASMA_ESIK = 8; // px: bundan çok kıpırdarsa uzun basma sayılmaz
@@ -46,6 +47,19 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     return { id: parcaMi(r.id) ? r.id : null, masa: r.masa };
   }
   const turu = (id) => { const p = id ? bul(id) : null; return p ? p.tur : null; };
+  // Görünen yüzün biçimi (kart/kare/altigen/yuvarlak): kapalıysa arka yüzünden. Elden kart için kod hep görünür.
+  const bicimi = (p) => {
+    if (!p) return null;
+    const yuz = p.tur === 'deste' ? (p.acik ? p.ust : null) : (p.acik || p.sahip ? p.kod : null);
+    return setBicim(yuz || null, yuz ? undefined : p.arka).bicim;
+  };
+  const seciliElKart = () => (typeof hud.seciliKart === 'function' ? hud.seciliKart() : null);
+  // Kart bu desteye girer mi (aynı biçim: jeton jeton yığınına, karo karo destesine)? Bilinmiyorsa girer sayılır.
+  const desteyeUyar = (kart, desteId) => {
+    const d = desteId ? bul(desteId) : null;
+    if (!d || d.tur !== 'deste') return false;
+    return !kart || bicimi(kart) === bicimi(d);
+  };
   function altindaki() {
     if (!imlecte) return null;
     const r = cizim.isin(imlec[0], imlec[1], tutus ? tutus.id : undefined);
@@ -63,7 +77,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
   const masaUstu = (m) => !!m && Math.abs(m[0]) <= MASA.x && Math.abs(m[1]) <= MASA.z;
   function elTikla(e) {
     const b = bilgi(e);
-    if (b.id && turu(b.id) === 'deste') elOlay({ tur: 'desteTik', id: b.id });
+    if (b.id && desteyeUyar(seciliElKart(), b.id)) elOlay({ tur: 'desteTik', id: b.id });
     else if (masaUstu(b.masa)) elOlay({ tur: 'masaTik', x: b.masa[0], z: b.masa[1], alt: !!e.altKey });
     else elOlay({ tur: 'bosTik' });
   }
@@ -218,7 +232,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     const b = bilgi(e);
     if (secim.durum === 'tasiyor') {
       // Taşıdığım KART desteye tıklanınca en üste eklenir; deste/pul/zar/resim taşırken normal bırakma (birleşme) olur.
-      if (b.id && b.id !== secim.id && turu(secim.id) === 'kart' && turu(b.id) === 'deste') { tutulaniEkle(b.id); return; }
+      if (b.id && b.id !== secim.id && turu(secim.id) === 'kart' && desteyeUyar(bul(secim.id), b.id)) { tutulaniEkle(b.id); return; }
       if (b.masa) olay({ tur: 'bas', x: b.masa[0], z: b.masa[1] }); // bırakmayı bekler
       return;
     }
@@ -287,10 +301,11 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     if (secim.durum === 'bos') {
       // Elde seçili kart varken yalnız deste vurgulanır (tık desteye ekler; başka parçaya tık kartı oraya koyar).
       const el = !!seciliEl();
-      const hedef = el ? (b.id && turu(b.id) === 'deste' ? b.id : null) : b.id;
+      const uyar = !!b.id && desteyeUyar(seciliElKart(), b.id);
+      const hedef = el ? (uyar ? b.id : null) : b.id;
       if (hedef !== ustteki) cizim.vurgula(hedef);
       ustteki = hedef;
-      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, hedef: b.id && turu(b.id) === 'deste' ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
+      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, hedef: uyar ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
       return;
     }
     if (b.masa) olay({ tur: 'hareket', x: b.masa[0], z: b.masa[1] });
@@ -385,10 +400,14 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
         ag.islem({ tur: 'zar', id }).then((r) => { if (hata(r) && !r.error) bildir(`Zar: ${r.deger}`); });
         break;
       case 'desteyeEkle': {
-        if (secim.id && secim.id !== id && secim.durum !== 'bos' && turu(secim.id) === 'kart') tutulaniEkle(id);
+        if (secim.id && secim.id !== id && secim.durum !== 'bos' && turu(secim.id) === 'kart') {
+          if (desteyeUyar(bul(secim.id), id)) tutulaniEkle(id);
+          else bildir('Bu parça bu desteye girmez (biçimi farklı).');
+        }
         else {
           if (!seciliEl()) return false;
-          elOlay({ tur: 'desteTik', id });
+          if (!desteyeUyar(seciliElKart(), id)) bildir('Bu parça bu desteye girmez (biçimi farklı).');
+          else elOlay({ tur: 'desteTik', id });
         }
         break;
       }

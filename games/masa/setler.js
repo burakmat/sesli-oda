@@ -48,7 +48,9 @@ function adetOf(v, kisi) {
 // `yeniTur` işaretli parçalar (yeni tur için yeni rastgele seçimle). `oyuncu: true` parça her oyuncu için setin
 // `oyuncuYerleri[i]` noktasına göre (x, z o noktadan uzaklık) tekrarlanır; figürün rengi oyuncunun sırasıdır.
 // Figür parçası `adet` (sayı ya da kişi tablosu) kadar, `ara` aralıkla ve `sutun` sütunlu dizilir. Hata: { error }.
-function setParcalari(id, kisi, { rnd = Math.random, yeniTur = false } = {}) {
+// renkler: masadakilerin oyuncu renk sıraları (0..9); i. oyuncunun figürleri renkler[i] renginde olur (yoksa ya da
+// eksikse kullanılmayan en küçük renk), böylece herkes kendi rengindeki taşları alır.
+function setParcalari(id, kisi, { rnd = Math.random, yeniTur = false, renkler = [] } = {}) {
   const s = typeof id === 'string' ? SETLER.get(id) : null;
   if (!s) return { error: 'Böyle bir set yok.' };
   if (yeniTur && !s.parcalar.some((p) => p.yeniTur)) return { error: 'Bu sette yeni tur yok.' };
@@ -96,11 +98,16 @@ function setParcalari(id, kisi, { rnd = Math.random, yeniTur = false } = {}) {
     if (kodlar.length) parcalar.push({ tur: 'deste', kodlar, x, z, acik: p.acik === true });
   };
   const yerler = Array.isArray(s.oyuncuYerleri) ? s.oyuncuYerleri : [];
+  const oyuncuRenk = [];
+  for (const r of Array.isArray(renkler) ? renkler : []) {
+    if (Number.isInteger(r) && r >= 0 && r < 10 && !oyuncuRenk.includes(r)) oyuncuRenk.push(r);
+  }
+  for (let r = 0; oyuncuRenk.length < yerler.length && r < 10; r++) if (!oyuncuRenk.includes(r)) oyuncuRenk.push(r);
   for (const p of s.parcalar) {
     if (yeniTur && !p.yeniTur) continue;
     if (p.oyuncu) {
       const k = Math.min(n ?? 1, yerler.length);
-      for (let i = 0; i < k; i++) koy(p, yerler[i][0], yerler[i][1], i);
+      for (let i = 0; i < k; i++) koy(p, yerler[i][0], yerler[i][1], oyuncuRenk[i] ?? i);
     } else koy(p, 0, 0, null);
   }
   return { parcalar, kisi: n };

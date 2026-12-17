@@ -733,12 +733,14 @@ socket.on('user-joined', ({ id, name, ...info }) => {
   createPc(id);
   retuneScreen();
   renderRecBanner();
+  masaModule?.then((m) => m.oturanlarDegisti()); // Masa: oturma düzeni ve masadakiler listesi
 });
 
 socket.on('user-left', (id) => {
   removePeer(id);
   retuneScreen();
   renderRecBanner();
+  masaModule?.then((m) => m.oturanlarDegisti());
 });
 
 const peerStatus = (peer) => (peer.modMuted ? MOD_BY[peer.modMuted] : peer.muted ? 'Sessizde' : 'Bağlı');

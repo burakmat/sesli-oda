@@ -492,6 +492,20 @@ test('renkler: masaya oturana ayrı renk; yeni gelen ötekilere yayılır; kapat
   assert.deepEqual((await ack(ali, 'masa:ac')).durum.renkler, { Ali: 0, Veli: 1 });
 });
 
+test('set: oyuncu taşları masası açık olanların renginde (kapatan sayılmaz)', async () => {
+  const id = await oda();
+  const ali = await girdi(id, 'Ali');
+  const veli = await girdi(id, 'Veli');
+  const can = await girdi(id, 'Can');
+  await ack(ali, 'masa:ac'); await ack(veli, 'masa:ac'); await ack(can, 'masa:ac'); // Ali 0, Veli 1, Can 2
+  veli.emit('masa:kapat');
+  await new Promise((r) => setTimeout(r, 100));
+  const r = await ack(can, 'masa:ekle', { tur: 'set', set: 'magara', kisi: 2 });
+  assert.equal(r.error, undefined);
+  const d = (await ack(can, 'masa:ac')).durum;
+  assert.deepEqual(d.bilesenler.filter((b) => b.tur === 'figur' && b.sekil === 'piyon').map((b) => b.renk), [0, 2]);
+});
+
 test('masa:dokundu: yapanın adı ve masadaki parçalar herkese gider; ele çekilen kartın kimliği gitmez', async () => {
   const { ali, veli } = await ikili();
   const bekle = (by, ok) => until(veli, 'masa:dokundu', (m) => m.by === by && ok(m.idler));

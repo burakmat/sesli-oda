@@ -1252,6 +1252,13 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
       kaliteUygula(k);
     },
 
+    // Masa noktasının (x, y yükseklik, z) ekran konumu (clientX/clientY); geliştirici konsolu ve tarayıcı denemeleri için.
+    ekranda(x, z, y = 0.1) {
+      const v = new THREE.Vector3(x, y, z).project(kamera);
+      const r = canvas.getBoundingClientRect();
+      return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+    },
+
     olcum() {
       const simdi = performance.now();
       while (kareler.length && simdi - kareler[0] > 1000) kareler.shift();

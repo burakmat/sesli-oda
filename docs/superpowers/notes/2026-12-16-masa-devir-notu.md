@@ -22,11 +22,21 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
   - Veriler `test/tools/masa-oyunlar.py` ile üretilir (`python3 test/tools/masa-oyunlar.py` → `setler.json`'daki bu üç seti yeniden yazar). Setlerde `kurallar` (satır listesi) var: "Setler"de "Kurallar" düğmesi.
 - Yeni ilkeller: arka yüzde `bicim` (kart | kare | altigen | yuvarlak) ve `boy`; set parçalarında `figur` (piyon, isci, ev, kale, yol, kup, canavar; renk 0–9 oyuncu, 10–13 siyah/krem/gri/kahve), `zar`, `oyuncu:true` (+ sette `oyuncuYerleri`, kişi başı tekrar). Sunucu: `dondur` işlemi (altıgen 60°, figür 30°, kart/kare/tahta 90°; jeton/zar dönmez), yalnız aynı biçim birleşir, kare/altıgen karo bırakılınca (birak/masayaKoy) en yakın komşu yuvaya oturur (`karoYapistir`). İstemci: karo/jeton/figür ağları (`cizim.mjs`), karonun üstündeki parça karonun üstünden başlar (`taban`), set atlası paketli (yalnız masada görülen setlerin hücreleri, `setSurum`), `Q/E` döndür, `Z` yakından bak, araç çubuğunda "Figür", "Üstten" figürleri ve karo boyunu da çerçeveler (`hazirKamera` `yarim`).
 - Tarayıcıda denendi (iki oyuncu, biri soketten sürücüyle): üç oyun kuruldu; karo çek/koy/yapış/döndür, figür taşı, jeton ele al, zar, kurallar, yakından bak çalışıyor; konsolda hata yok.
+- Oynanabilirlik turu (2026-12-17): üç oyun iki oyuncuyla oyun ortasından oynandı (videolar kullanıcıya gönderildi), uç durumlar betikle denendi. Düzeltilenler:
+  - Desteye yalnız aynı biçimdeki parça eklenir (`desteyeEkle` farklı biçimi reddeder; istemci uymayan destede ipucu/vurgu göstermez, `A`'da uyarır).
+  - Elden aynı biçim ve yüzdeki destenin üstüne bırakılan parça desteye katılır (`masayaKoy` → `{ birlesti }`); eskiden yanına gevşek düşüyordu. Ödeme/jeton iadesi böylece tek sürükleme.
+  - Ayrılanın eli biçime göre ayrı kapalı destelere döner (karışık deste olmaz).
+  - Menüde "Masaya aç" kartı gerçekten açık koyar (`cek` hedefinde `acik:true`).
+  - Set oyuncu figürleri masayı açanların renginde (`spec.renkler` → `setParcalari({ renkler })`); masadakiler listesi ve koltuklar odaya giren/çıkanla yenilenir (`oturanlarDegisti`).
+  - Batık Mağara'da `bm-kalinti` hem karo hem jeton olarak tanımlıydı: karo destesinde 4 jeton vardı. Karo `bm-kalintioda` oldu; üreteç aynı kodun iki kez tanımlanmasını durdurur; test: her destede tek biçim/boy.
+  - Dolu masaya set kurmak iki adımlı ("Masa dolu — üstüne kur"); dar/kısa ekranda karo ve jetonlar da istakada küçülür.
+  - Önbellek sürümü masa15. Tarayıcı testleri için `ekranda(x,z,y)` ve `sunucuDurumu()` dışa açık (geliştirici yardımcıları).
+- Takılma durumları ve karşılıkları: tutan kopunca parça hemen serbest, boşta kilit `LOCK_MS` (30 sn) sonra düşer, eski sahibin geç bırakması reddedilir; aynı parçayı iki kişi alamaz; tutulan desteden çekilemez/karıştırılamaz; ayrılanın eli masaya döner (5 sn yeniden giriş payı); 300 parça ve 10 işlem/sn sınırları uyarıyla reddeder; bozuk girdiler sunucuyu düşürmez; sürüklerken Esc parçayı geri koyar; masa dışına bırakılan parça kenara kırpılır; sunucu yeniden başlarsa istemci kendiliğinden bağlanır; elde bayat kalan kart "Bu parça bulunamadı" der ve istaka yenilenir.
 
 ## Durum
 - **Aşama 1 (çekirdek + Serbest masa) bitti.** Sunucu: `games/masa/serbest.js` (saf model), `games/masa.js` (bağlayıcı), server.js kancaları. İstemci: `public/masa/*.mjs`. Oyunlar sekmesinde "Masa".
 - Sonradan eklenenler: kısayollar (`public/masa/kisayollar.mjs` tek tablo, `?` ile liste), çoklu kart çekme, desteye ekleme, çoklu zar; el istakası UX'i (`public/masa/el-secim.mjs`).
-- Testler: `npm test` → 443 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
+- Testler: `npm test` → 449 testin hepsi geçer (`.t3` gibi noktalı bir yolda da: `sendFile` artık `root` ile çağrılıyor). `test/subtitles.test.js` tam yükte ara sıra düşebilir (tek başına geçer).
 
 ## Bekleyenler
 1. **Aşama 0 ölçümü (kullanıcı):** `test/tools/masa-spike.html` (atılacak deneme sayfası). `python3 -m http.server 4200` → `http://localhost:4200/test/tools/masa-spike.html`; Safari/Chrome/Firefox'ta touchpad ile: boşta kare sayısı (0 olmalı), kaydır/kıstır/⇧+kaydır doğru mu, hızlı harekette kare süresi (≤33 ms), fan/ısınma. Sonuç spec'e "§15 Aşama 0 sonuçları" olarak yazılıp sayfa silinecek.
@@ -52,6 +62,7 @@ Masa kurallı oyunlara (Pişti/Batak vb.) dayanmayacak; bunlar sitede zaten ayr�
 - El istakası: tık yalnız seçer/kaldırır; oynamak sürükle, seçiliyken masaya tık (Alt: kapalı), desteye tık, Enter/Shift+Enter. Seçiliyken masadaki başka bir parçaya tık kartı oraya koyar (parçayı almaz).
 
 ## Ertelenen küçük konular
+- Oynanabilirlik: yönetici olmayan masayı topluca temizleyemez (parça parça "Sil"); destede "Sil" onaysız; yatay telefonda sayfa içi masa ~180 px (Tam ekran önerilir); aynı jetonlar istakada tek tek durur (40+ parça iki sıra).
 - Model: 1e9 kimlik sınırında elle bozulmuş kayıt.
 - Sunucu: `tasi` konumu bırakılmadan kaydedilmez; `masa:ac`/`yonet` hız sınırsız; kapanan odanın boş satırı kalır; `surum` yeniden başlatmada sıfırlanır (istemci güvenmiyor); masa resimleri bellekte (oda başına en kötü ~60 MB); yenileme payında sunucu yeniden başlarsa el sahibinde kalır.
 - Testler: kilit süpürmesi test edilmiyor; birkaç zayıf sıralama/koltuk testi.

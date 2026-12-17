@@ -4107,6 +4107,8 @@ html.yz-open, html.yz-open body { overflow: hidden; }
   .masa-kam:not(:first-child) { display: none; }
   .masa-el { bottom: 4px; left: 4px; right: 4px; padding: 0; }
   .masa-el-kart { width: 40px; height: 56px; margin: 0 -9px 4px; }
+  /* Karo ve jetonlar da küçülür (iki sınıflı kural yukarıdaki boyu ezmesin). */
+  .masa-el-kart.bicim-kare, .masa-el-kart.bicim-altigen, .masa-el-kart.bicim-yuvarlak { width: 42px; height: 42px; margin: 0 -5px 4px; }
   .masa-el-kart.secili > .masa-el-yuz { transform: translateY(-14px); }
   .masa-el-not { margin-bottom: 18px; font-size: 11px; }
 }
