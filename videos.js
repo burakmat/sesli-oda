@@ -603,7 +603,9 @@ function serveHandler(req, res) {
   if (!meta || !(main || (ext === 'jpg' && meta.thumb) || variant || sub)) return res.status(404).end();
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' });
   res.type(ext === 'jpg' ? 'image/jpeg' : variant ? 'video/mp4' : sub ? 'text/vtt; charset=utf-8' : meta.type);
-  res.sendFile(retired ? filePath(id, ext) : main ? mainPath(meta) : filePath(id, ext), { cacheControl: false, lastModified: false }, (err) => {
+  // Relative to root: an absolute path with a dotted folder (e.g. ~/.t3/...) would be refused as a dotfile.
+  const file = path.basename(retired ? filePath(id, ext) : main ? mainPath(meta) : filePath(id, ext));
+  res.sendFile(file, { root: DIR, cacheControl: false, lastModified: false }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
 }

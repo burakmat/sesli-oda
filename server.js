@@ -144,7 +144,7 @@ app.get('/radio/stations', async (req, res) => {
 });
 // Sayfanın ekranları kendi adresinde açılır; hepsi aynı sayfadır: / oda listesi, /uyeler, /oda/<id> ve
 // odanın içindeki ekranlar (/oda/<id>/gecmis, /oda/<id>/oyunlar/kelime, /oda/<id>/radyo ...).
-app.get(/^\/(uyeler|oda\/[\w-]+(\/[\w-]*)*)\/?$/, (req, res) => res.sendFile(path.join(__dirname, 'public/index.html')));
+app.get(/^\/(uyeler|oda\/[\w-]+(\/[\w-]*)*)\/?$/, (req, res) => res.sendFile('index.html', { root: path.join(__dirname, 'public') }));
 // Tek oda zamanının adresleri genel odasına gider (kayıtlı linkler bozulmasın).
 app.get(/^\/(gecmis|oyunlar|radyo)(\/[\w-]*)*\/?$/, (req, res) => res.redirect(302, `/oda/genel${req.url}`));
 accounts.setup(app, {
@@ -336,7 +336,7 @@ app.get('/card-img/:id', async (req, res) => {
   let img = cardImages.get(req.params.id);
   if (!img) {
     img = await store.getFile(`cards/${req.params.id}`);
-    if (!img || !IMAGE_TYPES[img.type]) return res.status(404).end();
+    if (!img || !Object.hasOwn(IMAGE_TYPES, img.type)) return res.status(404).end();
     cardImages.set(req.params.id, img);
   }
   res.set({ 'Content-Type': img.type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' });
@@ -709,18 +709,33 @@ function dropImage(room, image) {
   if (!image) return;
   const used = room.tierLists.some((l) => l.cover === image || [...l.cards.values()].some((c) => c.image === image));
   if (used) return;
-  const imageId = image.slice('card-img/'.length);
-  cardImages.delete(imageId);
-  store.deleteFile(`cards/${imageId}`);
+  forgetCardImage(image);
 }
 
+// Soketten gelen resim: tür metin ve tanınan bir tür, içerik o türe uyuyor, boyut sınırda.
+const imageOk = (data, type, max) => Buffer.isBuffer(data) && data.length <= max
+  && typeof type === 'string' && Object.hasOwn(IMAGE_TYPES, type) && IMAGE_TYPES[type](data);
+
 // Gelen resmi saklar; adresini, uygun değilse null döner.
-function keepImage(data, type) {
-  if (!Buffer.isBuffer(data) || data.length > CARD_IMAGE_MAX_BYTES || !IMAGE_TYPES[type]?.(data)) return null;
+const imageWrites = new Map(); // resim no -> süren yazma: silme onu bekler, yoksa dosya sonradan yazılıp sahipsiz kalır
+function keepImage(data, type, max = CARD_IMAGE_MAX_BYTES) {
+  if (!imageOk(data, type, max)) return null;
   const imageId = crypto.randomUUID();
   cardImages.set(imageId, { buf: data, type });
-  store.putFile(`cards/${imageId}`, data, type);
+  const write = Promise.resolve(store.putFile(`cards/${imageId}`, data, type)).catch(() => {}).finally(() => imageWrites.delete(imageId));
+  imageWrites.set(imageId, write);
   return `card-img/${imageId}`;
+}
+
+// Tekil resmi kullanım denetimi olmadan siler (Masa resimleri tek kullanımlık uuid).
+function forgetCardImage(image) {
+  if (typeof image !== 'string' || !image.startsWith('card-img/')) return;
+  const imageId = image.slice('card-img/'.length);
+  cardImages.delete(imageId);
+  const remove = () => store.deleteFile(`cards/${imageId}`);
+  const write = imageWrites.get(imageId);
+  if (write) write.then(remove);
+  else remove();
 }
 
 function deleteCard(room, list, cardId) {
@@ -872,6 +887,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
   const user = room?.users.get(socket.id);
   if (!room || !room.users.delete(socket.id)) return;
   yapboz.left(socket); // tuttuğu parçalar hemen serbest kalır
+  masa.left(socket); // Masa: tuttuğu parça serbest, kanaldan çıkar
   stopSharing(room, roomCode, socket.id);
   io.to(roomCode).emit('user-left', socket.id);
   roomsChanged();
@@ -886,6 +902,7 @@ function leaveRoom(socket, { grace, quiet = false }) {
     // kayıtlar ev sahibinin canlı durumu silinene kadar kalır (fazla susturma yönünde; kabul).
     if (!quiet && !rooms.get(user.home) && !merge.partnerOf(user.home)) sweepMutes(user.home);
     // (Yönetici susturması hesaba bağlıdır; hiçbir süpürme ona dokunmaz.)
+    masa.ayrildi(roomCode, user.name); // oda boşalıp düşse de elindeki kartlar masaya döner
     const current = rooms.get(roomCode);
     if (!current) return;
     if (!quiet) postSystem(current, `${user.name} ayrıldı`, { event: 'leave' });
@@ -939,6 +956,7 @@ function closeRoom({ id, name }) {
   }
   if (rooms.has(id)) dropRoom(id);
   yapboz.purge(id); // kapanan odanın yapbozları ve resimleri
+  masa.purge(id); // kapanan odanın masası ve resimleri
   mutes.clearRoom(id); // sahip susturmaları; yönetici susturmaları hesaba bağlı, kalır
 }
 
@@ -1468,7 +1486,7 @@ io.on('connection', (socket) => {
     if (typeof ack !== 'function') return;
     if (!code) return ack({ error: 'Odada değilsin.' });
     if (Date.now() - lastImage < IMAGE_COOLDOWN) return ack({ error: 'Biraz bekle, çok hızlı gönderiyorsun.' });
-    if (!Buffer.isBuffer(data) || data.length > IMAGE_MAX_BYTES || !IMAGE_TYPES[type]?.(data)) {
+    if (!imageOk(data, type, IMAGE_MAX_BYTES)) {
       return ack({ error: 'Bu dosya gönderilemedi (desteklenmeyen tür ya da çok büyük).' });
     }
     lastImage = Date.now();
@@ -2032,6 +2050,7 @@ io.on('connection', (socket) => {
   duvar.bind(socket, () => code); // Duvar (games/duvar.js)
   kodadi.bind(socket, () => code); // Kod Adı / Codenames (games/kodadi.js)
   yapboz.bind(socket, () => code); // Yapboz (games/yapboz.js)
+  masa.bind(socket, () => code); // Masa (games/masa.js)
   besharf.bind(socket, () => code); // Beş Harf (games/besharf.js)
   boards.bind(socket, () => code); // Hızlı okuma sonuçları (games/boards.js)
   kartGames.bind(socket, () => code); // Kağıt oyunları (games/kart.js)
@@ -3378,6 +3397,7 @@ const xox = require('./games/xox').create({ io, rooms, getRoom, postSystem, rand
 const dorttas = require('./games/dorttas').create({ io, rooms, getRoom, postSystem, rand, BOT, onDone: (game) => boards.duelDone('dorttas', game) });
 // Duvar: games/duvar.js (kurallar public/duvar-core.js)
 const yapboz = require('./games/yapboz').create({ io, getRoom, postSystem, store, IMAGE_TYPES, IMAGE_MAX_BYTES: YAPBOZ_MAX_BYTES }); // Yapboz (ortak, kalıcı)
+const masa = require('./games/masa').create({ io, getRoom, store, keepImage, forgetImage: forgetCardImage, canManage: (code, socket) => ['owner', 'admin'].includes(roomStore.role(roomStore.get(code), socket.data.account)) }); // Masa (ortak, kalıcı)
 const duvar = require('./games/duvar').create({ io, rooms, getRoom, postSystem, rand, BOT, onDone: (game) => boards.duelDone('duvar', game) });
 // Kod Adı / Codenames: games/kodadi.js
 const kodadi = require('./games/kodadi').create({ io, rooms, getRoom, postSystem, rand, BOT });
@@ -3710,6 +3730,7 @@ async function loadSaved() {
     if (kind === 'history') histories.set(room, data);
     if (kind === 'kelimeler') kelimePools.set(room, data);
     if (kind === 'yapboz') yapboz.load(room, data);
+    if (kind === 'masa') masa.load(room, data);
     if (kind === 'sfx') customSfxByRoom.set(room, new Map(data.map((fx) => [fx.id, { buf: null, label: fx.label, by: fx.by }])));
     if (kind === 'tierlists') {
       tierListsByRoom.set(room, data.map((l) => ({ ...l, cards: new Map(l.cards.map((c) => [c.id, c])) })));

@@ -20,6 +20,15 @@ test('oda adresleri ve /uyeler index.html verir', async () => {
   }
 });
 
+test('masa istemcisi ve sekmesi sunulur', async () => {
+  const js = await get('/masa/masa.mjs');
+  assert.equal(js.status, 200);
+  assert.match(js.headers.get('content-type'), /text\/javascript/);
+  const index = await get('/');
+  assert.equal(index.status, 200);
+  assert.ok((await index.text()).includes('id="game-masa"'));
+});
+
 test('eski adresler /oda/genel altına 302 ile gider, kuyruk korunur', async () => {
   const cases = {
     '/gecmis': '/oda/genel/gecmis',

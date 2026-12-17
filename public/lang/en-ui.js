@@ -681,6 +681,7 @@ I18N.add({
   "Bu oyunu izliyorsun; bitince yeni oyuna katılabilirsin.": "You are watching this game; you can join the next one when it ends.",
   "{0}. tur · anlatıcı {1}": "Round {0} · describer {1}",
   "anlatıcı": "describer",
+  "kurucu": "host",
   "anlattı": "described",
   "Bilen kalmadı.": "No guessers left.",
   "Hazırsan başlat; kelime 3 saniye sadece sende görünür, sonra herkeste 3, 2, 1.": "Start when ready; the word shows only to you for 3 seconds, then 3, 2, 1 for everyone.",

@@ -51,7 +51,7 @@ function addTestTheme(rooms) {
   };
   const setup = rooms.setup;
   rooms.setup = (app, opts) => {
-    app.get('/themes/deneme.css', (req, res) => res.type('css').sendFile(path.join(ROOT, 'test/tools/themes/deneme.css')));
+    app.get('/themes/deneme.css', (req, res) => res.type('css').sendFile('test/tools/themes/deneme.css', { root: ROOT }));
     app.get('/icons/ui/deneme.svg', (req, res) => {
       const svg = fs.readFileSync(path.join(ROOT, 'public/icons/ui/lucide.svg'), 'utf8')
         .replace(/(<symbol [^>]*>)/g, '$1<g stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">')

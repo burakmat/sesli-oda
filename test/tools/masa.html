@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masa çizim aracı (geliştirme)</title>
+<!--
+  Masa çizim katmanı geliştirme aracı: sahte durum ile kur + guncelle.
+  Açılış (depo kökünden):  python3 -m http.server 4200   ->   http://localhost:4200/test/tools/masa.html
+  public/masa/*.mjs modülleri tarayıcıda 'three'yi '/vendor/three.module.min.js' olarak içe aktarır; bu basit sunucuda
+  o adres yok. Bu yüzden aşağıdaki importmap yalnızca bu sayfada o adresi gerçek dosyaya yönlendirir (modüllere dokunulmaz).
+  Tahta resmi: sahte 'card-img/...' yolu kur({ resimUrl }) ile public/art/yedikapi.webp'e yönlendirilir. ?tema=aydinlik açık temayı dener.
+-->
+<script type="importmap">
+{ "imports": { "/vendor/three.module.min.js": "../../public/vendor/three.module.min.js" } }
+</script>
+<style>
+  :root { --accent: #8B9CFF; --surface: #16181E; --text: #E8E9ED; }
+  html, body { margin: 0; height: 100%; background: var(--surface); color: var(--text); font: 13px/1.4 ui-monospace, Menlo, monospace; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #olcum { position: fixed; top: 8px; left: 8px; background: rgba(0,0,0,.65); padding: 8px 10px; border-radius: 6px; white-space: pre; pointer-events: none; }
+  #araclar { position: fixed; top: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 60vw; justify-content: flex-end; }
+  button, select { font: inherit; padding: 4px 8px; }
+  #hata { position: fixed; inset: 40% 10% auto; text-align: center; font-size: 18px; }
+</style>
+</head>
+<body>
+<canvas id="tuval"></canvas>
+<div id="olcum"></div>
+<div id="araclar">
+  <button id="rastgele">Rastgele değiştir</button>
+  <button id="zar">Zar at</button>
+  <button id="yuzlerce">300 bileşen</button>
+  <button id="ilk">Başa dön</button>
+  <button id="ustten">Üstten</button>
+  <button id="koltugum">Koltuğum</button>
+  <button id="elim">Elim</button>
+  <select id="kalite">
+    <option value="dusuk">dusuk</option>
+    <option value="orta" selected>orta</option>
+    <option value="yuksek">yuksek</option>
+    <option value="duz">duz</option>
+  </select>
+</div>
+<div id="hata"></div>
+<script type="module">
+import { kur } from '../../public/masa/cizim.mjs';
+import { layout } from '../../public/masa/sahne/serbest.mjs';
+import { HAZIR, yaklas, kaydir, dondur } from '../../public/masa/kamera.mjs';
+
+// cizim.mjs yalnız 'card-img/<uuid>' yollarını yükler; araç kur(resimUrl) ile bu sahte yolu yedikapi.webp'e yönlendirir.
+const SAHTE_RESIM = 'card-img/00000000-0000-0000-0000-000000000000';
+// ?tema=aydinlik gibi: public/themes/<ad>.css dosyasını yükler (açık tema denemesi).
+const temaAd = new URLSearchParams(location.search).get('tema');
+if (temaAd && /^[\w-]+$/.test(temaAd)) {
+  await new Promise((ok) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = '../../public/themes/' + temaAd + '.css'; l.onload = l.onerror = ok;
+    document.head.appendChild(l);
+  });
+}
+const SIMGE = ['S', 'H', 'D', 'C'];
+const rastKod = () => ({ r: 2 + Math.floor(Math.random() * 13), s: SIMGE[Math.floor(Math.random() * 4)] });
+const rastKonum = () => [Math.round((Math.random() * 2 - 1) * 90), Math.round((Math.random() * 2 - 1) * 50)];
+
+let sayac = 0;
+function sahteDurum() {
+  const b = [];
+  b.push({ id: 'd1', tur: 'deste', x: -30, z: 0, aci: 0, acik: false, adet: 52, ust: null });
+  b.push({ id: 'd2', tur: 'deste', x: 30, z: 0, aci: 10, acik: true, adet: 20, ust: { r: 14, s: 'S' } });
+  for (let i = 0; i < 30; i++) {
+    const [x, z] = rastKonum();
+    b.push({ id: 'k' + i, tur: 'kart', x, z, aci: Math.round(Math.random() * 360), acik: Math.random() < 0.6, kod: rastKod() });
+  }
+  for (let i = 0; i < 4; i++) { const [x, z] = rastKonum(); b.push({ id: 'z' + i, tur: 'zar', x, z, aci: 0, deger: 1 + i, atis: 0 }); }
+  for (let i = 0; i < 8; i++) { const [x, z] = rastKonum(); b.push({ id: 'p' + i, tur: 'pul', x, z, renk: i }); }
+  b.push({ id: 't1', tur: 'tahta', x: 0, z: -20, aci: 0, resim: SAHTE_RESIM });
+  b.push({ id: 'el:Ali', tur: 'el', sahip: 'Ali', adet: 5 });
+  b.push({ id: 'el:Veli', tur: 'el', sahip: 'Veli', adet: 7 });
+  b.push({ id: 'kendi1', tur: 'kart', sahip: 'Ben', kod: { r: 9, s: 'H' } });
+  return b;
+}
+
+let durum = sahteDurum();
+const sahne = () => layout({ bilesenler: durum }, { ben: 'Ben', oturanlar: ['Ben', 'Ali', 'Veli'] });
+
+const tuval = document.getElementById('tuval');
+const cizim = await kur(tuval, { resimUrl: (r) => (r === SAHTE_RESIM ? '/public/art/yedikapi.webp' : null) });
+if (cizim.error) { document.getElementById('hata').textContent = cizim.error; throw new Error(cizim.error); }
+window.cizim = cizim;
+
+const guncelle = () => cizim.guncelle({ masa: sahne().masa });
+let k = { ...HAZIR.koltugum };
+cizim.kamera(k);
+guncelle();
+
+document.getElementById('rastgele').onclick = () => {
+  for (const b of durum) {
+    if (b.tur === 'el' || b.sahip || Math.random() > 0.35) continue;
+    [b.x, b.z] = rastKonum();
+    if (b.tur === 'kart') b.acik = Math.random() < 0.5;
+  }
+  guncelle();
+};
+document.getElementById('zar').onclick = () => {
+  for (const b of durum) if (b.tur === 'zar') { b.deger = 1 + Math.floor(Math.random() * 6); b.atis++; }
+  guncelle();
+};
+document.getElementById('yuzlerce').onclick = () => {
+  durum = durum.filter((b) => b.tur !== 'kart' || b.sahip);
+  for (let i = 0; i < 300 - 17; i++) {
+    const [x, z] = rastKonum();
+    durum.push({ id: 'y' + (sayac++), tur: 'kart', x, z, aci: Math.round(Math.random() * 360), acik: Math.random() < 0.5, kod: rastKod() });
+  }
+  guncelle();
+};
+document.getElementById('ilk').onclick = () => { durum = sahteDurum(); guncelle(); };
+for (const ad of Object.keys(HAZIR)) document.getElementById(ad).onclick = () => { k = { ...HAZIR[ad] }; cizim.kamera(k); };
+document.getElementById('kalite').onchange = (e) => cizim.kalite(e.target.value);
+
+// Kamera: tekerlek = kaydır, ctrl = yakınlaştır, shift = döndür
+tuval.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (e.ctrlKey) k = yaklas(k, Math.exp(-e.deltaY * 0.01));
+  else if (e.shiftKey) k = dondur(k, (e.deltaX || e.deltaY) * 0.3);
+  else k = kaydir(k, e.deltaX, e.deltaY);
+  cizim.kamera(k);
+}, { passive: false });
+
+// Üstüne gelince vurgula + kaldır
+let son = null, sonMasa = null;
+tuval.addEventListener('pointermove', (e) => {
+  const r = cizim.isin(e.clientX, e.clientY);
+  sonMasa = r.masa;
+  if (r.id !== son) {
+    if (son) cizim.kaldir(son, false);
+    son = r.id;
+    cizim.vurgula(son);
+    if (son) cizim.kaldir(son, true);
+  }
+});
+
+// Ölçüm: yalnız metni günceller, çizim tetiklemez
+setInterval(() => {
+  const o = cizim.olcum();
+  document.getElementById('olcum').textContent =
+    `son1snKare: ${o.son1snKare}\ncagri: ${o.cagri}\nkareMs: ${o.kareMs.toFixed(2)}\n` +
+    `bileşen: ${sahne().masa.length}\nisin: ${son || '-'} ${sonMasa ? sonMasa.map((v) => v.toFixed(0)).join(',') : ''}`;
+}, 250);
+</script>
+</body>
+</html>

@@ -1,0 +1,3395 @@
+{
+ "arkalar": {
+  "mc-rol": {
+   "renk": "#3a2f4a",
+   "vurgu": "#e0b84a",
+   "yazi": "ROL"
+  },
+  "mc-uye": {
+   "renk": "#4a3626",
+   "vurgu": "#e0b84a",
+   "yazi": "ÜYELİK"
+  },
+  "mc-yasa": {
+   "renk": "#5a4a36",
+   "vurgu": "#f1e3c6",
+   "yazi": "YASA"
+  },
+  "mc-oy": {
+   "renk": "#2e3440",
+   "vurgu": "#d8dee9",
+   "yazi": "OY"
+  },
+  "mc-makam": {
+   "renk": "#23301f",
+   "vurgu": "#e0b84a",
+   "yazi": "MAKAM"
+  },
+  "kv-rol": {
+   "renk": "#24151d",
+   "vurgu": "#d9480f",
+   "yazi": "KÖY"
+  },
+  "rs": {
+   "renk": "#1e2433",
+   "vurgu": "#ffd43b",
+   "yazi": "RENKLİ"
+  },
+  "ay-rol": {
+   "renk": "#1f3a44",
+   "vurgu": "#7fd1c7",
+   "yazi": "GİZLİ"
+  },
+  "ay-yer": {
+   "renk": "#2a3550",
+   "vurgu": "#7fd1c7",
+   "yazi": "YER"
+  },
+  "bm-karo": {
+   "renk": "#2b2622",
+   "vurgu": "#c9a46a",
+   "yazi": "MAĞARA",
+   "bicim": "kare",
+   "boy": 12
+  },
+  "bm-tehlike": {
+   "renk": "#3a1d1d",
+   "vurgu": "#e8735a",
+   "yazi": "TEHLİKE"
+  },
+  "bm-rol": {
+   "renk": "#1f2b33",
+   "vurgu": "#8fc7d9",
+   "yazi": "KAŞİF"
+  },
+  "bm-jeton": {
+   "renk": "#3a3330",
+   "vurgu": "#c9a46a",
+   "yazi": "",
+   "bicim": "yuvarlak",
+   "boy": 4
+  },
+  "yk-eylem": {
+   "renk": "#3b4a2a",
+   "vurgu": "#e8d48a",
+   "yazi": "EYLEM",
+   "bicim": "kare",
+   "boy": 11
+  },
+  "yk-mevsim": {
+   "renk": "#2a3a4a",
+   "vurgu": "#cfe3f0",
+   "yazi": "MEVSİM",
+   "bicim": "kare",
+   "boy": 8
+  },
+  "yk-koy": {
+   "renk": "#2f4a3a",
+   "vurgu": "#f0c75e",
+   "yazi": "YAYLA"
+  },
+  "yk-jeton": {
+   "renk": "#4a3b2a",
+   "vurgu": "#f0c75e",
+   "yazi": "",
+   "bicim": "yuvarlak",
+   "boy": 3.6
+  },
+  "kr-arazi": {
+   "renk": "#3a3226",
+   "vurgu": "#e0c27a",
+   "yazi": "ARAZİ",
+   "bicim": "altigen",
+   "boy": 12
+  },
+  "kr-sayi": {
+   "renk": "#2a2420",
+   "vurgu": "#e0c27a",
+   "yazi": "?",
+   "bicim": "yuvarlak",
+   "boy": 3.6
+  },
+  "kr-jeton": {
+   "renk": "#3a3226",
+   "vurgu": "#e0c27a",
+   "yazi": "",
+   "bicim": "yuvarlak",
+   "boy": 3.6
+  },
+  "kr-siparis": {
+   "renk": "#4a2f22",
+   "vurgu": "#f0c75e",
+   "yazi": "SİPARİŞ"
+  }
+ },
+ "kartlar": {
+  "mc-sadik": {
+   "arka": "mc-rol",
+   "ad": "Sadık",
+   "alt": "Rol",
+   "simge": "🕊️",
+   "renk": "#2f6fd6"
+  },
+  "mc-hain": {
+   "arka": "mc-rol",
+   "ad": "Hain",
+   "alt": "Rol",
+   "simge": "🗡️",
+   "renk": "#c0392b"
+  },
+  "mc-lider": {
+   "arka": "mc-rol",
+   "ad": "Gölge Lider",
+   "alt": "Rol",
+   "simge": "👁️",
+   "renk": "#6e1b1b"
+  },
+  "mc-uye-sadik": {
+   "arka": "mc-uye",
+   "ad": "Sadık",
+   "alt": "Üyelik",
+   "simge": "🕊️",
+   "renk": "#2f6fd6"
+  },
+  "mc-uye-hain": {
+   "arka": "mc-uye",
+   "ad": "Hain",
+   "alt": "Üyelik",
+   "simge": "🗡️",
+   "renk": "#c0392b"
+  },
+  "mc-reform": {
+   "arka": "mc-yasa",
+   "ad": "Reform",
+   "alt": "Yasa",
+   "simge": "📜",
+   "renk": "#2f6fd6"
+  },
+  "mc-baski": {
+   "arka": "mc-yasa",
+   "ad": "Baskı",
+   "alt": "Yasa",
+   "simge": "⛓️",
+   "renk": "#c0392b"
+  },
+  "mc-evet": {
+   "arka": "mc-oy",
+   "ad": "Evet",
+   "alt": "Oy",
+   "simge": "✔",
+   "renk": "#2b8a3e"
+  },
+  "mc-hayir": {
+   "arka": "mc-oy",
+   "ad": "Hayır",
+   "alt": "Oy",
+   "simge": "✖",
+   "renk": "#c92a2a"
+  },
+  "mc-baskan": {
+   "arka": "mc-makam",
+   "ad": "Başkan",
+   "alt": "Makam",
+   "simge": "🏛️",
+   "renk": "#8a6d1f"
+  },
+  "mc-sansolye": {
+   "arka": "mc-makam",
+   "ad": "Şansölye",
+   "alt": "Makam",
+   "simge": "⚖️",
+   "renk": "#5c6b73"
+  },
+  "kv-koylu": {
+   "arka": "kv-rol",
+   "ad": "Köylü",
+   "alt": "Rol",
+   "simge": "🌾",
+   "renk": "#5c7f1e"
+  },
+  "kv-vampir": {
+   "arka": "kv-rol",
+   "ad": "Vampir",
+   "alt": "Rol",
+   "simge": "🧛",
+   "renk": "#8b0000"
+  },
+  "kv-doktor": {
+   "arka": "kv-rol",
+   "ad": "Doktor",
+   "alt": "Rol",
+   "simge": "⚕️",
+   "renk": "#1971c2"
+  },
+  "kv-gozcu": {
+   "arka": "kv-rol",
+   "ad": "Gözcü",
+   "alt": "Rol",
+   "simge": "🔮",
+   "renk": "#6741d9"
+  },
+  "rs-k1": {
+   "arka": "rs",
+   "ad": "Kırmızı 1",
+   "deger": "1",
+   "renk": "#e03131"
+  },
+  "rs-k2": {
+   "arka": "rs",
+   "ad": "Kırmızı 2",
+   "deger": "2",
+   "renk": "#e03131"
+  },
+  "rs-k3": {
+   "arka": "rs",
+   "ad": "Kırmızı 3",
+   "deger": "3",
+   "renk": "#e03131"
+  },
+  "rs-k4": {
+   "arka": "rs",
+   "ad": "Kırmızı 4",
+   "deger": "4",
+   "renk": "#e03131"
+  },
+  "rs-k5": {
+   "arka": "rs",
+   "ad": "Kırmızı 5",
+   "deger": "5",
+   "renk": "#e03131"
+  },
+  "rs-k6": {
+   "arka": "rs",
+   "ad": "Kırmızı 6",
+   "deger": "6",
+   "renk": "#e03131"
+  },
+  "rs-k7": {
+   "arka": "rs",
+   "ad": "Kırmızı 7",
+   "deger": "7",
+   "renk": "#e03131"
+  },
+  "rs-k8": {
+   "arka": "rs",
+   "ad": "Kırmızı 8",
+   "deger": "8",
+   "renk": "#e03131"
+  },
+  "rs-k9": {
+   "arka": "rs",
+   "ad": "Kırmızı 9",
+   "deger": "9",
+   "renk": "#e03131"
+  },
+  "rs-k10": {
+   "arka": "rs",
+   "ad": "Kırmızı 10",
+   "deger": "10",
+   "renk": "#e03131"
+  },
+  "rs-m1": {
+   "arka": "rs",
+   "ad": "Mavi 1",
+   "deger": "1",
+   "renk": "#1c7ed6"
+  },
+  "rs-m2": {
+   "arka": "rs",
+   "ad": "Mavi 2",
+   "deger": "2",
+   "renk": "#1c7ed6"
+  },
+  "rs-m3": {
+   "arka": "rs",
+   "ad": "Mavi 3",
+   "deger": "3",
+   "renk": "#1c7ed6"
+  },
+  "rs-m4": {
+   "arka": "rs",
+   "ad": "Mavi 4",
+   "deger": "4",
+   "renk": "#1c7ed6"
+  },
+  "rs-m5": {
+   "arka": "rs",
+   "ad": "Mavi 5",
+   "deger": "5",
+   "renk": "#1c7ed6"
+  },
+  "rs-m6": {
+   "arka": "rs",
+   "ad": "Mavi 6",
+   "deger": "6",
+   "renk": "#1c7ed6"
+  },
+  "rs-m7": {
+   "arka": "rs",
+   "ad": "Mavi 7",
+   "deger": "7",
+   "renk": "#1c7ed6"
+  },
+  "rs-m8": {
+   "arka": "rs",
+   "ad": "Mavi 8",
+   "deger": "8",
+   "renk": "#1c7ed6"
+  },
+  "rs-m9": {
+   "arka": "rs",
+   "ad": "Mavi 9",
+   "deger": "9",
+   "renk": "#1c7ed6"
+  },
+  "rs-m10": {
+   "arka": "rs",
+   "ad": "Mavi 10",
+   "deger": "10",
+   "renk": "#1c7ed6"
+  },
+  "rs-y1": {
+   "arka": "rs",
+   "ad": "Yeşil 1",
+   "deger": "1",
+   "renk": "#2f9e44"
+  },
+  "rs-y2": {
+   "arka": "rs",
+   "ad": "Yeşil 2",
+   "deger": "2",
+   "renk": "#2f9e44"
+  },
+  "rs-y3": {
+   "arka": "rs",
+   "ad": "Yeşil 3",
+   "deger": "3",
+   "renk": "#2f9e44"
+  },
+  "rs-y4": {
+   "arka": "rs",
+   "ad": "Yeşil 4",
+   "deger": "4",
+   "renk": "#2f9e44"
+  },
+  "rs-y5": {
+   "arka": "rs",
+   "ad": "Yeşil 5",
+   "deger": "5",
+   "renk": "#2f9e44"
+  },
+  "rs-y6": {
+   "arka": "rs",
+   "ad": "Yeşil 6",
+   "deger": "6",
+   "renk": "#2f9e44"
+  },
+  "rs-y7": {
+   "arka": "rs",
+   "ad": "Yeşil 7",
+   "deger": "7",
+   "renk": "#2f9e44"
+  },
+  "rs-y8": {
+   "arka": "rs",
+   "ad": "Yeşil 8",
+   "deger": "8",
+   "renk": "#2f9e44"
+  },
+  "rs-y9": {
+   "arka": "rs",
+   "ad": "Yeşil 9",
+   "deger": "9",
+   "renk": "#2f9e44"
+  },
+  "rs-y10": {
+   "arka": "rs",
+   "ad": "Yeşil 10",
+   "deger": "10",
+   "renk": "#2f9e44"
+  },
+  "rs-s1": {
+   "arka": "rs",
+   "ad": "Sarı 1",
+   "deger": "1",
+   "renk": "#f08c00"
+  },
+  "rs-s2": {
+   "arka": "rs",
+   "ad": "Sarı 2",
+   "deger": "2",
+   "renk": "#f08c00"
+  },
+  "rs-s3": {
+   "arka": "rs",
+   "ad": "Sarı 3",
+   "deger": "3",
+   "renk": "#f08c00"
+  },
+  "rs-s4": {
+   "arka": "rs",
+   "ad": "Sarı 4",
+   "deger": "4",
+   "renk": "#f08c00"
+  },
+  "rs-s5": {
+   "arka": "rs",
+   "ad": "Sarı 5",
+   "deger": "5",
+   "renk": "#f08c00"
+  },
+  "rs-s6": {
+   "arka": "rs",
+   "ad": "Sarı 6",
+   "deger": "6",
+   "renk": "#f08c00"
+  },
+  "rs-s7": {
+   "arka": "rs",
+   "ad": "Sarı 7",
+   "deger": "7",
+   "renk": "#f08c00"
+  },
+  "rs-s8": {
+   "arka": "rs",
+   "ad": "Sarı 8",
+   "deger": "8",
+   "renk": "#f08c00"
+  },
+  "rs-s9": {
+   "arka": "rs",
+   "ad": "Sarı 9",
+   "deger": "9",
+   "renk": "#f08c00"
+  },
+  "rs-s10": {
+   "arka": "rs",
+   "ad": "Sarı 10",
+   "deger": "10",
+   "renk": "#f08c00"
+  },
+  "rs-joker": {
+   "arka": "rs",
+   "ad": "Joker",
+   "alt": "Joker",
+   "simge": "★",
+   "renk": "#495057"
+  },
+  "ay-hastane": {
+   "arka": "ay-yer",
+   "ad": "Hastane",
+   "alt": "Yer",
+   "simge": "🏥",
+   "renk": "#c0504d"
+  },
+  "ay-okul": {
+   "arka": "ay-yer",
+   "ad": "Okul",
+   "alt": "Yer",
+   "simge": "🏫",
+   "renk": "#c28a2c"
+  },
+  "ay-uzay": {
+   "arka": "ay-yer",
+   "ad": "Uzay İstasyonu",
+   "alt": "Yer",
+   "simge": "🛰️",
+   "renk": "#3b4f8a"
+  },
+  "ay-korsan": {
+   "arka": "ay-yer",
+   "ad": "Korsan Gemisi",
+   "alt": "Yer",
+   "simge": "🏴‍☠️",
+   "renk": "#3a3a3a"
+  },
+  "ay-sahil": {
+   "arka": "ay-yer",
+   "ad": "Sahil",
+   "alt": "Yer",
+   "simge": "🏖️",
+   "renk": "#2f9bb3"
+  },
+  "ay-restoran": {
+   "arka": "ay-yer",
+   "ad": "Restoran",
+   "alt": "Yer",
+   "simge": "🍽️",
+   "renk": "#a0522d"
+  },
+  "ay-sinema": {
+   "arka": "ay-yer",
+   "ad": "Sinema",
+   "alt": "Yer",
+   "simge": "🎬",
+   "renk": "#6a3d9a"
+  },
+  "ay-hayvanat": {
+   "arka": "ay-yer",
+   "ad": "Hayvanat Bahçesi",
+   "alt": "Yer",
+   "simge": "🦁",
+   "renk": "#4f8a3b"
+  },
+  "ay-kayak": {
+   "arka": "ay-yer",
+   "ad": "Kayak Merkezi",
+   "alt": "Yer",
+   "simge": "⛷️",
+   "renk": "#4a90c2"
+  },
+  "ay-ucak": {
+   "arka": "ay-yer",
+   "ad": "Uçak",
+   "alt": "Yer",
+   "simge": "✈️",
+   "renk": "#5a6f8f"
+  },
+  "ay-banka": {
+   "arka": "ay-yer",
+   "ad": "Banka",
+   "alt": "Yer",
+   "simge": "🏦",
+   "renk": "#2e7d5b"
+  },
+  "ay-sirk": {
+   "arka": "ay-yer",
+   "ad": "Sirk",
+   "alt": "Yer",
+   "simge": "🎪",
+   "renk": "#c2185b"
+  },
+  "ay-denizalti": {
+   "arka": "ay-yer",
+   "ad": "Denizaltı",
+   "alt": "Yer",
+   "simge": "🐠",
+   "renk": "#1f5f7a"
+  },
+  "ay-karakol": {
+   "arka": "ay-yer",
+   "ad": "Polis Karakolu",
+   "alt": "Yer",
+   "simge": "🚓",
+   "renk": "#2c3e70"
+  },
+  "ay-dugun": {
+   "arka": "ay-yer",
+   "ad": "Düğün Salonu",
+   "alt": "Yer",
+   "simge": "💍",
+   "renk": "#b07aa1"
+  },
+  "ay-kutuphane": {
+   "arka": "ay-yer",
+   "ad": "Kütüphane",
+   "alt": "Yer",
+   "simge": "📚",
+   "renk": "#7a5230"
+  },
+  "ay-hamam": {
+   "arka": "ay-yer",
+   "ad": "Hamam",
+   "alt": "Yer",
+   "simge": "🧖",
+   "renk": "#5f8f8f"
+  },
+  "ay-pazar": {
+   "arka": "ay-yer",
+   "ad": "Semt Pazarı",
+   "alt": "Yer",
+   "simge": "🧺",
+   "renk": "#8a7a2c"
+  },
+  "ay-stadyum": {
+   "arka": "ay-yer",
+   "ad": "Futbol Stadı",
+   "alt": "Yer",
+   "simge": "⚽",
+   "renk": "#3d7a3d"
+  },
+  "ay-tren": {
+   "arka": "ay-yer",
+   "ad": "Gece Treni",
+   "alt": "Yer",
+   "simge": "🚆",
+   "renk": "#4a4a6a"
+  },
+  "ay-yabanci": {
+   "arka": "ay-rol",
+   "ad": "Yabancı",
+   "alt": "Rol",
+   "simge": "🕵️",
+   "renk": "#15161c"
+  },
+  "ay-r-hastane": {
+   "arka": "ay-rol",
+   "ad": "Hastane",
+   "alt": "Yer",
+   "simge": "🏥",
+   "renk": "#c0504d"
+  },
+  "ay-r-okul": {
+   "arka": "ay-rol",
+   "ad": "Okul",
+   "alt": "Yer",
+   "simge": "🏫",
+   "renk": "#c28a2c"
+  },
+  "ay-r-uzay": {
+   "arka": "ay-rol",
+   "ad": "Uzay İstasyonu",
+   "alt": "Yer",
+   "simge": "🛰️",
+   "renk": "#3b4f8a"
+  },
+  "ay-r-korsan": {
+   "arka": "ay-rol",
+   "ad": "Korsan Gemisi",
+   "alt": "Yer",
+   "simge": "🏴‍☠️",
+   "renk": "#3a3a3a"
+  },
+  "ay-r-sahil": {
+   "arka": "ay-rol",
+   "ad": "Sahil",
+   "alt": "Yer",
+   "simge": "🏖️",
+   "renk": "#2f9bb3"
+  },
+  "ay-r-restoran": {
+   "arka": "ay-rol",
+   "ad": "Restoran",
+   "alt": "Yer",
+   "simge": "🍽️",
+   "renk": "#a0522d"
+  },
+  "ay-r-sinema": {
+   "arka": "ay-rol",
+   "ad": "Sinema",
+   "alt": "Yer",
+   "simge": "🎬",
+   "renk": "#6a3d9a"
+  },
+  "ay-r-hayvanat": {
+   "arka": "ay-rol",
+   "ad": "Hayvanat Bahçesi",
+   "alt": "Yer",
+   "simge": "🦁",
+   "renk": "#4f8a3b"
+  },
+  "ay-r-kayak": {
+   "arka": "ay-rol",
+   "ad": "Kayak Merkezi",
+   "alt": "Yer",
+   "simge": "⛷️",
+   "renk": "#4a90c2"
+  },
+  "ay-r-ucak": {
+   "arka": "ay-rol",
+   "ad": "Uçak",
+   "alt": "Yer",
+   "simge": "✈️",
+   "renk": "#5a6f8f"
+  },
+  "ay-r-banka": {
+   "arka": "ay-rol",
+   "ad": "Banka",
+   "alt": "Yer",
+   "simge": "🏦",
+   "renk": "#2e7d5b"
+  },
+  "ay-r-sirk": {
+   "arka": "ay-rol",
+   "ad": "Sirk",
+   "alt": "Yer",
+   "simge": "🎪",
+   "renk": "#c2185b"
+  },
+  "ay-r-denizalti": {
+   "arka": "ay-rol",
+   "ad": "Denizaltı",
+   "alt": "Yer",
+   "simge": "🐠",
+   "renk": "#1f5f7a"
+  },
+  "ay-r-karakol": {
+   "arka": "ay-rol",
+   "ad": "Polis Karakolu",
+   "alt": "Yer",
+   "simge": "🚓",
+   "renk": "#2c3e70"
+  },
+  "ay-r-dugun": {
+   "arka": "ay-rol",
+   "ad": "Düğün Salonu",
+   "alt": "Yer",
+   "simge": "💍",
+   "renk": "#b07aa1"
+  },
+  "ay-r-kutuphane": {
+   "arka": "ay-rol",
+   "ad": "Kütüphane",
+   "alt": "Yer",
+   "simge": "📚",
+   "renk": "#7a5230"
+  },
+  "ay-r-hamam": {
+   "arka": "ay-rol",
+   "ad": "Hamam",
+   "alt": "Yer",
+   "simge": "🧖",
+   "renk": "#5f8f8f"
+  },
+  "ay-r-pazar": {
+   "arka": "ay-rol",
+   "ad": "Semt Pazarı",
+   "alt": "Yer",
+   "simge": "🧺",
+   "renk": "#8a7a2c"
+  },
+  "ay-r-stadyum": {
+   "arka": "ay-rol",
+   "ad": "Futbol Stadı",
+   "alt": "Yer",
+   "simge": "⚽",
+   "renk": "#3d7a3d"
+  },
+  "ay-r-tren": {
+   "arka": "ay-rol",
+   "ad": "Gece Treni",
+   "alt": "Yer",
+   "simge": "🚆",
+   "renk": "#4a4a6a"
+  },
+  "bm-giris": {
+   "arka": "bm-karo",
+   "ad": "Giriş",
+   "simge": "🔦",
+   "kenar": "1111",
+   "metin": "Başlangıç ve çıkış",
+   "renk": "#5d4c3b"
+  },
+  "bm-tunel": {
+   "arka": "bm-karo",
+   "ad": "Tünel",
+   "simge": "",
+   "kenar": "1010",
+   "metin": "",
+   "renk": "#5d4c3b"
+  },
+  "bm-donemec": {
+   "arka": "bm-karo",
+   "ad": "Dönemeç",
+   "simge": "",
+   "kenar": "1100",
+   "metin": "",
+   "renk": "#5d4c3b"
+  },
+  "bm-kavsak": {
+   "arka": "bm-karo",
+   "ad": "Kavşak",
+   "simge": "",
+   "kenar": "1110",
+   "metin": "",
+   "renk": "#5d4c3b"
+  },
+  "bm-oda": {
+   "arka": "bm-karo",
+   "ad": "Büyük Oda",
+   "simge": "",
+   "kenar": "1111",
+   "metin": "",
+   "renk": "#5d4c3b"
+  },
+  "bm-dar": {
+   "arka": "bm-karo",
+   "ad": "Dar Geçit",
+   "simge": "🪨",
+   "kenar": "1010",
+   "metin": "Girmek için zar 3+",
+   "renk": "#5d4c3b"
+  },
+  "bm-su": {
+   "arka": "bm-karo",
+   "ad": "Su Birikintisi",
+   "simge": "💧",
+   "kenar": "1111",
+   "metin": "Girerken zar 1–2: 1 can",
+   "renk": "#5d4c3b"
+  },
+  "bm-cokuk": {
+   "arka": "bm-karo",
+   "ad": "Çökük Tavan",
+   "simge": "⚠️",
+   "kenar": "1110",
+   "metin": "Göçükte burada 2 can",
+   "renk": "#5d4c3b"
+  },
+  "bm-kalintioda": {
+   "arka": "bm-karo",
+   "ad": "Kalıntı Odası",
+   "simge": "🏺",
+   "kenar": "1000",
+   "metin": "Açılınca 1 Kalıntı koy",
+   "renk": "#5d4c3b"
+  },
+  "bm-kamp": {
+   "arka": "bm-karo",
+   "ad": "Kamp Yeri",
+   "simge": "🔥",
+   "kenar": "1111",
+   "metin": "1 aksiyon: 1 can",
+   "renk": "#5d4c3b"
+  },
+  "bm-gol": {
+   "arka": "bm-karo",
+   "ad": "Yeraltı Gölü",
+   "simge": "🌊",
+   "kenar": "1111",
+   "metin": "Geçmek 2 aksiyon",
+   "renk": "#5d4c3b"
+  },
+  "bm-yarik": {
+   "arka": "bm-karo",
+   "ad": "Yarık",
+   "simge": "🕳️",
+   "kenar": "1010",
+   "metin": "Atlamak için zar 4+",
+   "renk": "#5d4c3b"
+  },
+  "bm-t-sessiz": {
+   "arka": "bm-tehlike",
+   "ad": "Sessizlik",
+   "alt": "Tehlike",
+   "simge": "🤫",
+   "metin": "Bir şey olmaz… şimdilik.",
+   "renk": "#5a2a24"
+  },
+  "bm-t-gocuk": {
+   "arka": "bm-tehlike",
+   "ad": "Göçük",
+   "alt": "Tehlike",
+   "simge": "🪨",
+   "metin": "Çökük Tavan’dakiler 2 can kaybeder. Sırası olan zar atar: 1–2 ise 1 can kaybeder.",
+   "renk": "#5a2a24"
+  },
+  "bm-t-su": {
+   "arka": "bm-tehlike",
+   "ad": "Su Yükseliyor",
+   "alt": "Tehlike",
+   "simge": "🌊",
+   "metin": "Su karolarındakiler 1 can kaybeder. Açıktaki 4. Su Yükseliyor’sa mağarayı su bastı: kaybettiniz.",
+   "renk": "#5a2a24"
+  },
+  "bm-t-uyanis": {
+   "arka": "bm-tehlike",
+   "ad": "Yaratık Uyanır",
+   "alt": "Tehlike",
+   "simge": "👁️",
+   "metin": "Bir yaratığı sırası olandan en uzak açık karoya koy. Yaratık kalmadıysa hepsi 1 karo yaklaşır.",
+   "renk": "#5a2a24"
+  },
+  "bm-t-av": {
+   "arka": "bm-tehlike",
+   "ad": "Av Vakti",
+   "alt": "Tehlike",
+   "simge": "🐾",
+   "metin": "Her yaratık en yakın kaşife 1 karo yaklaşır. Kaşifle aynı karodaki yaratık 1 can alır.",
+   "renk": "#5a2a24"
+  },
+  "bm-t-fener": {
+   "arka": "bm-tehlike",
+   "ad": "Fener Titrer",
+   "alt": "Tehlike",
+   "simge": "🕯️",
+   "metin": "Sırası olan oyuncu bir sonraki turunda 2 aksiyon yapar.",
+   "renk": "#5a2a24"
+  },
+  "bm-t-yanki": {
+   "arka": "bm-tehlike",
+   "ad": "Yankı",
+   "alt": "Tehlike",
+   "simge": "🦇",
+   "metin": "Karo destesinin üstündeki karoya bak; istersen desteyi karıştır.",
+   "renk": "#5a2a24"
+  },
+  "bm-r-rehber": {
+   "arka": "bm-rol",
+   "ad": "Rehber",
+   "alt": "Kaşif",
+   "simge": "🧭",
+   "metin": "Hareket aksiyonunda 2 karo ilerleyebilirsin.",
+   "renk": "#24445a"
+  },
+  "bm-r-hekim": {
+   "arka": "bm-rol",
+   "ad": "Hekim",
+   "alt": "Kaşif",
+   "simge": "🩹",
+   "metin": "1 aksiyon: aynı karodaki bir kaşife (sana da) 1 can ver.",
+   "renk": "#24445a"
+  },
+  "bm-r-dalgic": {
+   "arka": "bm-rol",
+   "ad": "Dalgıç",
+   "alt": "Kaşif",
+   "simge": "🤿",
+   "metin": "Su Birikintisi, Yeraltı Gölü ve Su Yükseliyor seni etkilemez.",
+   "renk": "#24445a"
+  },
+  "bm-r-kazici": {
+   "arka": "bm-rol",
+   "ad": "Kazıcı",
+   "alt": "Kaşif",
+   "simge": "⛏️",
+   "metin": "Dar Geçit ve Yarık zarlarına 2 eklersin.",
+   "renk": "#24445a"
+  },
+  "bm-r-isikci": {
+   "arka": "bm-rol",
+   "ad": "Işıkçı",
+   "alt": "Kaşif",
+   "simge": "🏮",
+   "metin": "Keşfederken 2 karo çek, birini koy, ötekini destenin üstüne geri koy.",
+   "renk": "#24445a"
+  },
+  "bm-r-avci": {
+   "arka": "bm-rol",
+   "ad": "Avcı",
+   "alt": "Kaşif",
+   "simge": "🏹",
+   "metin": "Kovma zarına 2 eklersin; kovduğun yaratık 2 karo uzaklaşır.",
+   "renk": "#24445a"
+  },
+  "bm-can": {
+   "arka": "bm-jeton",
+   "ad": "Can",
+   "simge": "❤️",
+   "renk": "#7a1f2b"
+  },
+  "bm-kalinti": {
+   "arka": "bm-jeton",
+   "ad": "Kalıntı",
+   "simge": "🏺",
+   "renk": "#b08a3e"
+  },
+  "yk-e-orman": {
+   "arka": "yk-eylem",
+   "ad": "Orman",
+   "alt": "Tek işçi",
+   "simge": "🌲",
+   "metin": "2 Odun al.",
+   "renk": "#2f6b3a"
+  },
+  "yk-e-ocak": {
+   "arka": "yk-eylem",
+   "ad": "Taş Ocağı",
+   "alt": "Tek işçi",
+   "simge": "🪨",
+   "metin": "1 Taş al.",
+   "renk": "#5d6168"
+  },
+  "yk-e-tarla": {
+   "arka": "yk-eylem",
+   "ad": "Tarla",
+   "alt": "Tek işçi",
+   "simge": "🌾",
+   "metin": "2 Buğday al.",
+   "renk": "#9a7b22"
+  },
+  "yk-e-kovan": {
+   "arka": "yk-eylem",
+   "ad": "Arı Kovanları",
+   "alt": "Tek işçi",
+   "simge": "🐝",
+   "metin": "1 Bal al.",
+   "renk": "#a8721a"
+  },
+  "yk-e-muhtar": {
+   "arka": "yk-eylem",
+   "ad": "Muhtarlık",
+   "alt": "Tek işçi",
+   "simge": "🏛️",
+   "metin": "İlk oyuncu ol, 1 kart çek ve 1 Buğday al.",
+   "renk": "#5a4a6b"
+  },
+  "yk-e-dere": {
+   "arka": "yk-eylem",
+   "ad": "Dere Kenarı",
+   "alt": "Herkese açık",
+   "simge": "💧",
+   "metin": "1 Odun ve 1 Buğday al.",
+   "renk": "#2e6f8e"
+  },
+  "yk-e-kahve": {
+   "arka": "yk-eylem",
+   "ad": "Kahvehane",
+   "alt": "Herkese açık",
+   "simge": "☕",
+   "metin": "2 kart çek.",
+   "renk": "#6b4a32"
+  },
+  "yk-e-pazar": {
+   "arka": "yk-eylem",
+   "ad": "Pazar",
+   "alt": "Herkese açık",
+   "simge": "⚖️",
+   "metin": "2 kaynak ver, 1 Taş ya da 1 Bal al. İki kez yapabilirsin.",
+   "renk": "#8e3b2e"
+  },
+  "yk-e-senlik": {
+   "arka": "yk-eylem",
+   "ad": "Şenlik",
+   "alt": "Tek işçi",
+   "simge": "🎉",
+   "metin": "3 kaynak ver, 3 puan al.",
+   "renk": "#8e2f5e"
+  },
+  "yk-e-usta": {
+   "arka": "yk-eylem",
+   "ad": "Usta Atölyesi",
+   "alt": "Tek işçi",
+   "simge": "🔨",
+   "metin": "Bir kart kur, bedelinden 1 kaynak eksik öde.",
+   "renk": "#4a5a6b"
+  },
+  "yk-m-ilk": {
+   "arka": "yk-mevsim",
+   "ad": "İlkbahar",
+   "simge": "🌸",
+   "metin": "Herkes 2 işçiyle oynar. Bitince Hasat.",
+   "renk": "#4a7a4a"
+  },
+  "yk-m-yaz": {
+   "arka": "yk-mevsim",
+   "ad": "Yaz",
+   "simge": "☀️",
+   "metin": "Herkes 1 işçi daha alır. Bitince Hasat.",
+   "renk": "#b8862a"
+  },
+  "yk-m-son": {
+   "arka": "yk-mevsim",
+   "ad": "Sonbahar",
+   "simge": "🍂",
+   "metin": "Herkes 1 işçi daha alır. Bitince Hasat.",
+   "renk": "#9a4a24"
+  },
+  "yk-m-kis": {
+   "arka": "yk-mevsim",
+   "ad": "Kış",
+   "simge": "❄️",
+   "metin": "Hasat yok. Bitince puanları sayın.",
+   "renk": "#3a5a7a"
+  },
+  "yk-odun": {
+   "arka": "yk-jeton",
+   "ad": "Odun",
+   "simge": "🪵",
+   "renk": "#7a4a24"
+  },
+  "yk-bugday": {
+   "arka": "yk-jeton",
+   "ad": "Buğday",
+   "simge": "🌾",
+   "renk": "#b08d2a"
+  },
+  "yk-tas": {
+   "arka": "yk-jeton",
+   "ad": "Taş",
+   "simge": "🪨",
+   "renk": "#6d727a"
+  },
+  "yk-bal": {
+   "arka": "yk-jeton",
+   "ad": "Bal",
+   "simge": "🍯",
+   "renk": "#c27c14"
+  },
+  "yk-puan1": {
+   "arka": "yk-jeton",
+   "ad": "Puan",
+   "simge": "",
+   "renk": "#2a6b8e",
+   "deger": 1
+  },
+  "yk-puan5": {
+   "arka": "yk-jeton",
+   "ad": "Puan",
+   "simge": "",
+   "renk": "#8e2a5a",
+   "deger": 5
+  },
+  "yk-k-degirmen": {
+   "arka": "yk-koy",
+   "ad": "Değirmen",
+   "alt": "Yapı",
+   "simge": "⚙️",
+   "ust": "2🪵 1🪨",
+   "puan": 2,
+   "metin": "Hasat: 1 Buğday al.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-hizar": {
+   "arka": "yk-koy",
+   "ad": "Hızar",
+   "alt": "Yapı",
+   "simge": "🪚",
+   "ust": "2🪵 1🌾",
+   "puan": 1,
+   "metin": "Hasat: 1 Odun al.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-arilik": {
+   "arka": "yk-koy",
+   "ad": "Arılık",
+   "alt": "Yapı",
+   "simge": "🐝",
+   "ust": "1🪵 1🌾",
+   "puan": 1,
+   "metin": "Hasat: 1 Bal al.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-firin": {
+   "arka": "yk-koy",
+   "ad": "Fırın",
+   "alt": "Yapı",
+   "simge": "🍞",
+   "ust": "1🪨 2🌾",
+   "puan": 2,
+   "metin": "Hasat: 2 Buğday verip 2 puan alabilirsin.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-ambar": {
+   "arka": "yk-koy",
+   "ad": "Ambar",
+   "alt": "Yapı",
+   "simge": "🏚️",
+   "ust": "3🪵",
+   "puan": 2,
+   "metin": "Kurunca: 3 kaynak al (Bal hariç).",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-cesme": {
+   "arka": "yk-koy",
+   "ad": "Çeşme",
+   "alt": "Yapı",
+   "simge": "⛲",
+   "ust": "2🪨",
+   "puan": 2,
+   "metin": "Dere Kenarı’nda 1 Buğday fazla al.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-kopru": {
+   "arka": "yk-koy",
+   "ad": "Köprü",
+   "alt": "Yapı",
+   "simge": "🌉",
+   "ust": "2🪵 2🪨",
+   "puan": 4,
+   "metin": "Yalnız puan.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-kule": {
+   "arka": "yk-koy",
+   "ad": "Saat Kulesi",
+   "alt": "Yapı",
+   "simge": "🕰️",
+   "ust": "3🪨 1🍯",
+   "puan": 5,
+   "metin": "Yalnız puan.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-han": {
+   "arka": "yk-koy",
+   "ad": "Han",
+   "alt": "Yapı",
+   "simge": "🏨",
+   "ust": "2🪵 1🪨 1🍯",
+   "puan": 3,
+   "metin": "Kahvehane’de 1 kart fazla çek.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-bagevi": {
+   "arka": "yk-koy",
+   "ad": "Bağ Evi",
+   "alt": "Yapı",
+   "simge": "🍇",
+   "ust": "1🪵 2🌾",
+   "puan": 2,
+   "metin": "Hasat: 1 kart çek.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-okul": {
+   "arka": "yk-koy",
+   "ad": "Okul",
+   "alt": "Yapı",
+   "simge": "🏫",
+   "ust": "2🪵 2🌾",
+   "puan": 2,
+   "metin": "Oyun sonu: her Köylü kartın 1 puan.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-konak": {
+   "arka": "yk-koy",
+   "ad": "Konak",
+   "alt": "Yapı",
+   "simge": "🏡",
+   "ust": "3🪵 2🪨",
+   "puan": 4,
+   "metin": "Oyun sonu: elindeki her 3 kaynak 1 puan.",
+   "renk": "#7a5a2e"
+  },
+  "yk-k-oduncu": {
+   "arka": "yk-koy",
+   "ad": "Oduncu",
+   "alt": "Köylü",
+   "simge": "🪓",
+   "ust": "1🌾",
+   "puan": 1,
+   "metin": "Orman’da 1 Odun fazla al.",
+   "renk": "#33557a"
+  },
+  "yk-k-tasci": {
+   "arka": "yk-koy",
+   "ad": "Taşçı",
+   "alt": "Köylü",
+   "simge": "⛏️",
+   "ust": "1🪵 1🌾",
+   "puan": 1,
+   "metin": "Taş Ocağı’nda 1 Taş fazla al.",
+   "renk": "#33557a"
+  },
+  "yk-k-arici": {
+   "arka": "yk-koy",
+   "ad": "Arıcı",
+   "alt": "Köylü",
+   "simge": "👒",
+   "ust": "1🌾",
+   "puan": 1,
+   "metin": "Arı Kovanları’nda 1 Bal fazla al.",
+   "renk": "#33557a"
+  },
+  "yk-k-coban": {
+   "arka": "yk-koy",
+   "ad": "Çoban",
+   "alt": "Köylü",
+   "simge": "🐑",
+   "ust": "2🌾",
+   "puan": 2,
+   "metin": "Hasat: 1 Buğday ya da 1 Odun al.",
+   "renk": "#33557a"
+  },
+  "yk-k-tuccar": {
+   "arka": "yk-koy",
+   "ad": "Tüccar",
+   "alt": "Köylü",
+   "simge": "💰",
+   "ust": "1🍯",
+   "puan": 1,
+   "metin": "Pazar’da 2 yerine 1 kaynak ver.",
+   "renk": "#33557a"
+  },
+  "yk-k-asci": {
+   "arka": "yk-koy",
+   "ad": "Aşçı",
+   "alt": "Köylü",
+   "simge": "🍲",
+   "ust": "2🌾",
+   "puan": 1,
+   "metin": "Kurunca: 2 Bal verip 5 puan alabilirsin.",
+   "renk": "#33557a"
+  },
+  "yk-k-ozan": {
+   "arka": "yk-koy",
+   "ad": "Ozan",
+   "alt": "Köylü",
+   "simge": "🪕",
+   "ust": "1🍯",
+   "puan": 2,
+   "metin": "Oyun sonu: her Yapı kartın 1 puan.",
+   "renk": "#33557a"
+  },
+  "yk-k-kahya": {
+   "arka": "yk-koy",
+   "ad": "Kâhya",
+   "alt": "Köylü",
+   "simge": "📜",
+   "ust": "2🌾 1🍯",
+   "puan": 3,
+   "metin": "Kurunca: 2 puan al.",
+   "renk": "#33557a"
+  },
+  "yk-k-gezgin": {
+   "arka": "yk-koy",
+   "ad": "Gezgin",
+   "alt": "Köylü",
+   "simge": "🎒",
+   "ust": "1🪵 1🌾",
+   "puan": 1,
+   "metin": "Kurunca: 2 kart çek.",
+   "renk": "#33557a"
+  },
+  "yk-k-usta": {
+   "arka": "yk-koy",
+   "ad": "Usta",
+   "alt": "Köylü",
+   "simge": "🧰",
+   "ust": "1🪵 1🪨",
+   "puan": 2,
+   "metin": "Kurduğun her Yapı 1 kaynak ucuz.",
+   "renk": "#33557a"
+  },
+  "yk-k-degirmenci": {
+   "arka": "yk-koy",
+   "ad": "Değirmenci",
+   "alt": "Köylü",
+   "simge": "🥖",
+   "ust": "2🌾",
+   "puan": 2,
+   "metin": "Değirmen’in varsa Hasat’ta 1 Buğday daha al.",
+   "renk": "#33557a"
+  },
+  "yk-k-bekci": {
+   "arka": "yk-koy",
+   "ad": "Bekçi",
+   "alt": "Köylü",
+   "simge": "🔔",
+   "ust": "1🪵",
+   "puan": 1,
+   "metin": "Her mevsim bir kez, dolu bir Tek işçi yerine sen de işçi koyabilirsin.",
+   "renk": "#33557a"
+  },
+  "kr-orman": {
+   "arka": "kr-arazi",
+   "ad": "Ormanlık",
+   "alt": "Kereste",
+   "simge": "🌲",
+   "renk": "#2f6b3a"
+  },
+  "kr-bag": {
+   "arka": "kr-arazi",
+   "ad": "Bağlar",
+   "alt": "Üzüm",
+   "simge": "🍇",
+   "renk": "#6b3a7a"
+  },
+  "kr-ocak": {
+   "arka": "kr-arazi",
+   "ad": "Taş Ocağı",
+   "alt": "Taş",
+   "simge": "🪨",
+   "renk": "#6d727a"
+  },
+  "kr-ova": {
+   "arka": "kr-arazi",
+   "ad": "Buğday Ovası",
+   "alt": "Buğday",
+   "simge": "🌾",
+   "renk": "#b08d2a"
+  },
+  "kr-tuzla": {
+   "arka": "kr-arazi",
+   "ad": "Tuzla",
+   "alt": "Tuz",
+   "simge": "🧂",
+   "renk": "#9aa4a8"
+  },
+  "kr-vaha": {
+   "arka": "kr-arazi",
+   "ad": "Vaha",
+   "alt": "+1 hareket",
+   "simge": "🌴",
+   "renk": "#2e8a7a"
+  },
+  "kr-pazar": {
+   "arka": "kr-arazi",
+   "ad": "Pazar Kasabası",
+   "alt": "Takas 2:1",
+   "simge": "🏘️",
+   "renk": "#8e5a3a"
+  },
+  "kr-baskent": {
+   "arka": "kr-arazi",
+   "ad": "Başkent",
+   "alt": "Takas 2:1",
+   "simge": "🏰",
+   "renk": "#8e2f2f"
+  },
+  "kr-s1": {
+   "arka": "kr-sayi",
+   "ad": "Sayı",
+   "deger": 1,
+   "renk": "#efe6cf",
+   "yazi": "#2a2420"
+  },
+  "kr-s2": {
+   "arka": "kr-sayi",
+   "ad": "Sayı",
+   "deger": 2,
+   "renk": "#efe6cf",
+   "yazi": "#2a2420"
+  },
+  "kr-s3": {
+   "arka": "kr-sayi",
+   "ad": "Sayı",
+   "deger": 3,
+   "renk": "#efe6cf",
+   "yazi": "#2a2420"
+  },
+  "kr-s4": {
+   "arka": "kr-sayi",
+   "ad": "Sayı",
+   "deger": 4,
+   "renk": "#efe6cf",
+   "yazi": "#2a2420"
+  },
+  "kr-s5": {
+   "arka": "kr-sayi",
+   "ad": "Sayı",
+   "deger": 5,
+   "renk": "#efe6cf",
+   "yazi": "#2a2420"
+  },
+  "kr-s6": {
+   "arka": "kr-sayi",
+   "ad": "Sayı",
+   "deger": 6,
+   "renk": "#efe6cf",
+   "yazi": "#2a2420"
+  },
+  "kr-kereste": {
+   "arka": "kr-jeton",
+   "ad": "Kereste",
+   "simge": "🪵",
+   "renk": "#7a4a24"
+  },
+  "kr-uzum": {
+   "arka": "kr-jeton",
+   "ad": "Üzüm",
+   "simge": "🍇",
+   "renk": "#6b3a7a"
+  },
+  "kr-tas": {
+   "arka": "kr-jeton",
+   "ad": "Taş",
+   "simge": "🪨",
+   "renk": "#6d727a"
+  },
+  "kr-bugday": {
+   "arka": "kr-jeton",
+   "ad": "Buğday",
+   "simge": "🌾",
+   "renk": "#b08d2a"
+  },
+  "kr-tuz": {
+   "arka": "kr-jeton",
+   "ad": "Tuz",
+   "simge": "🧂",
+   "renk": "#8a949a"
+  },
+  "kr-o01": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🍇 1🧂",
+   "puan": 3,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o02": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🪵 2🪨",
+   "puan": 3,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o03": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "3🌾 1🍇",
+   "puan": 3,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o04": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "1🪵 1🍇 1🪨 1🌾 1🧂",
+   "puan": 5,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o05": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "3🧂",
+   "puan": 4,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o06": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "4🪨",
+   "puan": 3,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o07": {
+   "arka": "kr-siparis",
+   "ad": "Başkent",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🍇 2🧂 1🪵",
+   "puan": 5,
+   "metin": "Kervanın Başkent’teyken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o08": {
+   "arka": "kr-siparis",
+   "ad": "Pazar Kasabası",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🌾",
+   "puan": 1,
+   "metin": "Kervanın bir Pazar Kasabası karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o09": {
+   "arka": "kr-siparis",
+   "ad": "Pazar Kasabası",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🪵 1🌾",
+   "puan": 2,
+   "metin": "Kervanın bir Pazar Kasabası karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o10": {
+   "arka": "kr-siparis",
+   "ad": "Pazar Kasabası",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🪨 1🧂",
+   "puan": 2,
+   "metin": "Kervanın bir Pazar Kasabası karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o11": {
+   "arka": "kr-siparis",
+   "ad": "Pazar Kasabası",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🍇 1🪵",
+   "puan": 2,
+   "metin": "Kervanın bir Pazar Kasabası karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o12": {
+   "arka": "kr-siparis",
+   "ad": "Pazar Kasabası",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "1🧂 1🍇 1🌾",
+   "puan": 2,
+   "metin": "Kervanın bir Pazar Kasabası karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o13": {
+   "arka": "kr-siparis",
+   "ad": "Vaha",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🌾 1🍇",
+   "puan": 3,
+   "metin": "Kervanın bir Vaha karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o14": {
+   "arka": "kr-siparis",
+   "ad": "Vaha",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "1🪵 1🪨 1🧂",
+   "puan": 3,
+   "metin": "Kervanın bir Vaha karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o15": {
+   "arka": "kr-siparis",
+   "ad": "Vaha",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "3🍇",
+   "puan": 3,
+   "metin": "Kervanın bir Vaha karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o16": {
+   "arka": "kr-siparis",
+   "ad": "Tuzla",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🌾 2🪵",
+   "puan": 3,
+   "metin": "Kervanın bir Tuzla karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o17": {
+   "arka": "kr-siparis",
+   "ad": "Taş Ocağı",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🌾 1🍇",
+   "puan": 2,
+   "metin": "Kervanın bir Taş Ocağı karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o18": {
+   "arka": "kr-siparis",
+   "ad": "Ormanlık",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🧂 1🌾",
+   "puan": 2,
+   "metin": "Kervanın bir Ormanlık karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o19": {
+   "arka": "kr-siparis",
+   "ad": "Bağlar",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "2🪨 1🪵",
+   "puan": 2,
+   "metin": "Kervanın bir Bağlar karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  },
+  "kr-o20": {
+   "arka": "kr-siparis",
+   "ad": "Buğday Ovası",
+   "alt": "Sipariş",
+   "simge": "📦",
+   "ust": "1🧂 2🪵",
+   "puan": 2,
+   "metin": "Kervanın bir Buğday Ovası karosundayken teslim et.",
+   "renk": "#6b4a2e"
+  }
+ },
+ "setler": [
+  {
+   "id": "kervan",
+   "ad": "Kervan Yolu",
+   "kisi": [
+    2,
+    4
+   ],
+   "aciklama": "Haritayı altıgen karolarla keşfet, hanlarından ürün topla, kervanınla siparişleri teslim et.",
+   "oyuncuYerleri": [
+    [
+     -72,
+     46
+    ],
+    [
+     58,
+     46
+    ],
+    [
+     58,
+     -50
+    ],
+    [
+     -72,
+     -50
+    ]
+   ],
+   "kurallar": [
+    "Amaç: 12 puana ilk ulaşan kazanır. Han 1, Kervansaray 2 puan; teslim edilen siparişler kartındaki kadar.",
+    "Kurulum: Sipariş destesinden 4 kart açın. Herkesin kervanı Başkent’te başlar; herkes Başkent’e komşu bir yere (keşfederek) bir Han koyar ve 1 Kereste, 1 Buğday alır.",
+    "Turun: 1) İki zar at. Sayı jetonu zarlardan birine eşit olan her karo, üstündeki her Han için sahibine 1 ürün verir (Kervansaray 2). Çift atarsan aynı sayıdaki karolar iki kat verir ve Eşkıya’yı istediğin karoya taşırsın; Eşkıya’nın karosu üretmez.",
+    "2) 3 hareket puanın var: komşu karoya geçmek 1 puan. Haritanın kenarına çıkmak Keşif’tir (1 puan): arazi destesinden karo çekip oraya koy; ürün veren karoya sayı destesinden bir jeton açıp koy. Vaha’dan geçerken 1 hareket kazanırsın.",
+    "3) Kervanının olduğu karoda: Han kur (1🪵 1🪨 1🌾; karoda en çok 2 Han), Han’ını Kervansaray yap (2🪨 1🧂 1🍇), Pazar Kasabası ya da Başkent’teysen yığınla 2 aynı ürünü 1 ürüne takas et, hedefi tutan açık bir siparişi teslim et (kartı önüne al, yerine yenisini aç).",
+    "Turundayken herkesle istediğin gibi takas yapabilirsin (konuşarak anlaşın).",
+    "Eşkıya’nın bulunduğu karoya giren kervan 1 ürününü yığına bırakır."
+   ],
+   "parcalar": [
+    {
+     "kart": "kr-baskent",
+     "x": 0,
+     "z": 0,
+     "acik": true
+    },
+    {
+     "ad": "Arazi",
+     "x": -82,
+     "z": -14,
+     "kartlar": [
+      [
+       "kr-orman",
+       5
+      ],
+      [
+       "kr-bag",
+       5
+      ],
+      [
+       "kr-ocak",
+       5
+      ],
+      [
+       "kr-ova",
+       5
+      ],
+      [
+       "kr-tuzla",
+       5
+      ],
+      [
+       "kr-vaha",
+       2
+      ],
+      [
+       "kr-pazar",
+       3
+      ]
+     ]
+    },
+    {
+     "ad": "Sayılar",
+     "x": -82,
+     "z": 4,
+     "kartlar": [
+      [
+       "kr-s1",
+       5
+      ],
+      [
+       "kr-s2",
+       5
+      ],
+      [
+       "kr-s3",
+       5
+      ],
+      [
+       "kr-s4",
+       5
+      ],
+      [
+       "kr-s5",
+       5
+      ],
+      [
+       "kr-s6",
+       5
+      ]
+     ]
+    },
+    {
+     "ad": "Siparişler",
+     "x": 82,
+     "z": -14,
+     "kartlar": [
+      [
+       "kr-o01",
+       1
+      ],
+      [
+       "kr-o02",
+       1
+      ],
+      [
+       "kr-o03",
+       1
+      ],
+      [
+       "kr-o04",
+       1
+      ],
+      [
+       "kr-o05",
+       1
+      ],
+      [
+       "kr-o06",
+       1
+      ],
+      [
+       "kr-o07",
+       1
+      ],
+      [
+       "kr-o08",
+       1
+      ],
+      [
+       "kr-o09",
+       1
+      ],
+      [
+       "kr-o10",
+       1
+      ],
+      [
+       "kr-o11",
+       1
+      ],
+      [
+       "kr-o12",
+       1
+      ],
+      [
+       "kr-o13",
+       1
+      ],
+      [
+       "kr-o14",
+       1
+      ],
+      [
+       "kr-o15",
+       1
+      ],
+      [
+       "kr-o16",
+       1
+      ],
+      [
+       "kr-o17",
+       1
+      ],
+      [
+       "kr-o18",
+       1
+      ],
+      [
+       "kr-o19",
+       1
+      ],
+      [
+       "kr-o20",
+       1
+      ]
+     ]
+    },
+    {
+     "ad": "Kereste",
+     "x": -24,
+     "z": -50,
+     "acik": true,
+     "kartlar": [
+      [
+       "kr-kereste",
+       20
+      ]
+     ]
+    },
+    {
+     "ad": "Üzüm",
+     "x": -12,
+     "z": -50,
+     "acik": true,
+     "kartlar": [
+      [
+       "kr-uzum",
+       20
+      ]
+     ]
+    },
+    {
+     "ad": "Taş",
+     "x": 0,
+     "z": -50,
+     "acik": true,
+     "kartlar": [
+      [
+       "kr-tas",
+       20
+      ]
+     ]
+    },
+    {
+     "ad": "Buğday",
+     "x": 12,
+     "z": -50,
+     "acik": true,
+     "kartlar": [
+      [
+       "kr-bugday",
+       20
+      ]
+     ]
+    },
+    {
+     "ad": "Tuz",
+     "x": 24,
+     "z": -50,
+     "acik": true,
+     "kartlar": [
+      [
+       "kr-tuz",
+       20
+      ]
+     ]
+    },
+    {
+     "figur": "canavar",
+     "renk": 10,
+     "x": 82,
+     "z": 10
+    },
+    {
+     "zar": 2,
+     "x": -84,
+     "z": 22
+    },
+    {
+     "figur": "piyon",
+     "oyuncu": true,
+     "x": 0,
+     "z": 0
+    },
+    {
+     "figur": "ev",
+     "oyuncu": true,
+     "adet": 5,
+     "x": 4,
+     "z": 0,
+     "ara": 3.2
+    },
+    {
+     "figur": "kale",
+     "oyuncu": true,
+     "adet": 2,
+     "x": 4,
+     "z": 5,
+     "ara": 3.6
+    }
+   ]
+  },
+  {
+   "id": "yayla",
+   "ad": "Yayla Köyü",
+   "kisi": [
+    2,
+    4
+   ],
+   "aciklama": "İşçi yerleştirme: dört mevsim boyunca kaynak topla, yapılar ve köylülerle kendi köyünü kur.",
+   "oyuncuYerleri": [
+    [
+     -66,
+     46
+    ],
+    [
+     56,
+     46
+    ],
+    [
+     56,
+     -50
+    ],
+    [
+     -72,
+     -50
+    ]
+   ],
+   "kurallar": [
+    "Amaç: Kış bitince en çok puanı toplamak (köyündeki kartların puanı + puan jetonları + oyun sonu kartları).",
+    "Kurulum: Köy destesini karıştırıp 5 kartı ortaya (Meydan) açın. Herkes 3 kart çeker ve 1 Odun, 1 Buğday alır. İşçilerinden ön sıradaki 2’si kullanılır; arkadaki 2’si Yaz ve Sonbahar’da gelir. Küp İlkbahar’da durur; krem piyon ilk oyuncunun önündedir.",
+    "Sıran gelince ikisinden birini yap: (a) Bir işçini boş bir eylem karosuna koy ve eylemi yap (“Tek işçi” karoda yalnız bir işçi olabilir, “Herkese açık” karoya herkes koyabilir); (b) Elinden ya da Meydan’dan bir kart kur: bedelini yığınlara öde, kartı önüne açık koy (Meydan’dan alınanın yerine desteden yenisi açılır).",
+    "İşçisi kalmayan ve kurmak istemeyen pas der. Herkes pas deyince mevsim biter: Hasat (köyündeki “Hasat:” kartlarını uygula), işçiler geri alınır, küp sonraki mevsime geçer. Yaz ve Sonbahar başında herkes bir işçi daha alır. Krem piyon soldaki oyuncuya geçer (Muhtarlık’a giden olduysa ona).",
+    "Köyünde en çok 12 kart olabilir. Elde en çok 8 kart tutulur.",
+    "Kış bitince oyun sona erer; eşitlikte köyünde daha çok kart olan kazanır."
+   ],
+   "parcalar": [
+    {
+     "kart": "yk-e-orman",
+     "x": -28,
+     "z": -20,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-ocak",
+     "x": -14,
+     "z": -20,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-tarla",
+     "x": 0,
+     "z": -20,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-kovan",
+     "x": 14,
+     "z": -20,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-muhtar",
+     "x": 28,
+     "z": -20,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-dere",
+     "x": -28,
+     "z": -7,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-kahve",
+     "x": -14,
+     "z": -7,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-pazar",
+     "x": 0,
+     "z": -7,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-senlik",
+     "x": 14,
+     "z": -7,
+     "acik": true
+    },
+    {
+     "kart": "yk-e-usta",
+     "x": 28,
+     "z": -7,
+     "acik": true
+    },
+    {
+     "kart": "yk-m-ilk",
+     "x": -52,
+     "z": -30.0,
+     "acik": true
+    },
+    {
+     "kart": "yk-m-yaz",
+     "x": -52,
+     "z": -20.5,
+     "acik": true
+    },
+    {
+     "kart": "yk-m-son",
+     "x": -52,
+     "z": -11.0,
+     "acik": true
+    },
+    {
+     "kart": "yk-m-kis",
+     "x": -52,
+     "z": -1.5,
+     "acik": true
+    },
+    {
+     "figur": "kup",
+     "renk": 13,
+     "x": -52,
+     "z": -30
+    },
+    {
+     "figur": "piyon",
+     "renk": 11,
+     "x": -52,
+     "z": 10
+    },
+    {
+     "ad": "Odun",
+     "x": -30.0,
+     "z": -38,
+     "acik": true,
+     "kartlar": [
+      [
+       "yk-odun",
+       30
+      ]
+     ]
+    },
+    {
+     "ad": "Buğday",
+     "x": -19.5,
+     "z": -38,
+     "acik": true,
+     "kartlar": [
+      [
+       "yk-bugday",
+       30
+      ]
+     ]
+    },
+    {
+     "ad": "Taş",
+     "x": -9.0,
+     "z": -38,
+     "acik": true,
+     "kartlar": [
+      [
+       "yk-tas",
+       20
+      ]
+     ]
+    },
+    {
+     "ad": "Bal",
+     "x": 1.5,
+     "z": -38,
+     "acik": true,
+     "kartlar": [
+      [
+       "yk-bal",
+       16
+      ]
+     ]
+    },
+    {
+     "ad": "Puan",
+     "x": 12.0,
+     "z": -38,
+     "acik": true,
+     "kartlar": [
+      [
+       "yk-puan1",
+       40
+      ]
+     ]
+    },
+    {
+     "ad": "Puan",
+     "x": 22.5,
+     "z": -38,
+     "acik": true,
+     "kartlar": [
+      [
+       "yk-puan5",
+       12
+      ]
+     ]
+    },
+    {
+     "ad": "Köy",
+     "x": 46,
+     "z": 12,
+     "kartlar": [
+      [
+       "yk-k-degirmen",
+       2
+      ],
+      [
+       "yk-k-hizar",
+       2
+      ],
+      [
+       "yk-k-arilik",
+       2
+      ],
+      [
+       "yk-k-firin",
+       2
+      ],
+      [
+       "yk-k-ambar",
+       2
+      ],
+      [
+       "yk-k-cesme",
+       2
+      ],
+      [
+       "yk-k-kopru",
+       2
+      ],
+      [
+       "yk-k-kule",
+       2
+      ],
+      [
+       "yk-k-han",
+       2
+      ],
+      [
+       "yk-k-bagevi",
+       2
+      ],
+      [
+       "yk-k-okul",
+       2
+      ],
+      [
+       "yk-k-konak",
+       2
+      ],
+      [
+       "yk-k-oduncu",
+       2
+      ],
+      [
+       "yk-k-tasci",
+       2
+      ],
+      [
+       "yk-k-arici",
+       2
+      ],
+      [
+       "yk-k-coban",
+       2
+      ],
+      [
+       "yk-k-tuccar",
+       2
+      ],
+      [
+       "yk-k-asci",
+       2
+      ],
+      [
+       "yk-k-ozan",
+       2
+      ],
+      [
+       "yk-k-kahya",
+       2
+      ],
+      [
+       "yk-k-gezgin",
+       2
+      ],
+      [
+       "yk-k-usta",
+       2
+      ],
+      [
+       "yk-k-degirmenci",
+       2
+      ],
+      [
+       "yk-k-bekci",
+       2
+      ]
+     ]
+    },
+    {
+     "figur": "isci",
+     "oyuncu": true,
+     "adet": 2,
+     "x": 0,
+     "z": 0,
+     "ara": 3.6
+    },
+    {
+     "figur": "isci",
+     "oyuncu": true,
+     "adet": 2,
+     "x": 0,
+     "z": 5,
+     "ara": 3.6
+    }
+   ]
+  },
+  {
+   "id": "magara",
+   "ad": "Batık Mağara",
+   "kisi": [
+    1,
+    5
+   ],
+   "aciklama": "Ortak oyun: mağarayı karo karo keşfedin, 3 kalıntıyı bulun ve su basmadan Giriş’e dönün.",
+   "oyuncuYerleri": [
+    [
+     -3,
+     -3
+    ],
+    [
+     3,
+     -3
+    ],
+    [
+     -3,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "kurallar": [
+    "Amaç (hep birlikte): 3 Kalıntı’yı bulup ayakta kalan bütün kaşiflerle Giriş’e dönmek.",
+    "Kurulum: Herkes bir Kaşif kartı seçer ve önüne 4 Can jetonu alır. Piyonlar Giriş’te başlar.",
+    "Turunda 3 aksiyon yaparsın: Hareket (açık geçitle bağlı komşu karoya), Keşif, Kalıntı al/ver (aynı karoda), Dinlen (Kamp Yeri’nde 1 can), Kov (aynı ya da komşu karodaki yaratık: zar 4+ ise 1 karo uzaklaşır), Kaldır (aynı karodaki baygın kaşif 1 canla kalkar).",
+    "Keşif: Bulunduğun karonun boş bir kenarında açık geçit varsa desteden karo çek ve geçitleri birleşecek biçimde döndürüp (Q/E) oraya koy. Karolar yanındaki karoya kendiliğinden oturur.",
+    "Kalıntı Odası açılınca üstüne 1 Kalıntı jetonu koyun. Kalıntıyı taşıyan, jetonu önünde tutar.",
+    "Her oyuncunun turu bitince: Tehlike destesinden 1 kart aç ve uygula. Açılan kartlar destenin yanında açık durur.",
+    "Canın 0 olursa baygınsın: aksiyon yapamazsın, biri seni Kaldırana kadar.",
+    "Kaybedersiniz: 4. Su Yükseliyor açılınca ya da herkes baygınsa.",
+    "Kolaylaştırmak için Kamp Yeri’nde Dinlen 2 can versin; zorlaştırmak için Tehlike destesinden 2 Sessizlik çıkarın."
+   ],
+   "parcalar": [
+    {
+     "kart": "bm-giris",
+     "x": 0,
+     "z": 0,
+     "acik": true
+    },
+    {
+     "ad": "Karolar",
+     "x": -80,
+     "z": -36,
+     "kartlar": [
+      [
+       "bm-tunel",
+       3
+      ],
+      [
+       "bm-donemec",
+       4
+      ],
+      [
+       "bm-kavsak",
+       4
+      ],
+      [
+       "bm-oda",
+       2
+      ],
+      [
+       "bm-dar",
+       2
+      ],
+      [
+       "bm-su",
+       2
+      ],
+      [
+       "bm-cokuk",
+       2
+      ],
+      [
+       "bm-kalintioda",
+       4
+      ],
+      [
+       "bm-kamp",
+       2
+      ],
+      [
+       "bm-gol",
+       1
+      ],
+      [
+       "bm-yarik",
+       2
+      ]
+     ]
+    },
+    {
+     "ad": "Tehlike",
+     "x": -80,
+     "z": -12,
+     "kartlar": [
+      [
+       "bm-t-sessiz",
+       6
+      ],
+      [
+       "bm-t-gocuk",
+       4
+      ],
+      [
+       "bm-t-su",
+       4
+      ],
+      [
+       "bm-t-uyanis",
+       4
+      ],
+      [
+       "bm-t-av",
+       3
+      ],
+      [
+       "bm-t-fener",
+       2
+      ],
+      [
+       "bm-t-yanki",
+       2
+      ]
+     ]
+    },
+    {
+     "kart": "bm-r-rehber",
+     "x": -20,
+     "z": -50,
+     "acik": true
+    },
+    {
+     "kart": "bm-r-hekim",
+     "x": -12,
+     "z": -50,
+     "acik": true
+    },
+    {
+     "kart": "bm-r-dalgic",
+     "x": -4,
+     "z": -50,
+     "acik": true
+    },
+    {
+     "kart": "bm-r-kazici",
+     "x": 4,
+     "z": -50,
+     "acik": true
+    },
+    {
+     "kart": "bm-r-isikci",
+     "x": 12,
+     "z": -50,
+     "acik": true
+    },
+    {
+     "kart": "bm-r-avci",
+     "x": 20,
+     "z": -50,
+     "acik": true
+    },
+    {
+     "ad": "Can",
+     "x": 80,
+     "z": -36,
+     "acik": true,
+     "kartlar": [
+      [
+       "bm-can",
+       22
+      ]
+     ]
+    },
+    {
+     "ad": "Kalıntı",
+     "x": 80,
+     "z": -22,
+     "acik": true,
+     "kartlar": [
+      [
+       "bm-kalinti",
+       4
+      ]
+     ]
+    },
+    {
+     "figur": "canavar",
+     "renk": 10,
+     "adet": 3,
+     "x": 72,
+     "z": 40,
+     "ara": 4.5
+    },
+    {
+     "figur": "piyon",
+     "oyuncu": true,
+     "x": 0,
+     "z": 0
+    },
+    {
+     "zar": 2,
+     "x": -82,
+     "z": 14
+    }
+   ]
+  },
+  {
+   "id": "meclis",
+   "ad": "Gizli Meclis",
+   "aciklama": "Gizli rol: roller, yasa destesi, oy kartları ve makamlar. Hainler aranızda; Gölge Lider’i bulun.",
+   "kisi": [
+    5,
+    10
+   ],
+   "parcalar": [
+    {
+     "ad": "Roller",
+     "x": -36,
+     "z": -12,
+     "kartlar": [
+      [
+       "mc-lider",
+       1
+      ],
+      [
+       "mc-hain",
+       {
+        "5": 1,
+        "6": 1,
+        "7": 2,
+        "8": 2,
+        "9": 3,
+        "10": 3
+       }
+      ],
+      [
+       "mc-sadik",
+       {
+        "5": 3,
+        "6": 4,
+        "7": 4,
+        "8": 5,
+        "9": 5,
+        "10": 6
+       }
+      ]
+     ]
+    },
+    {
+     "kart": "mc-uye-sadik",
+     "x": -27,
+     "z": 12,
+     "acik": true
+    },
+    {
+     "kart": "mc-uye-hain",
+     "x": -19,
+     "z": 12,
+     "acik": true
+    },
+    {
+     "ad": "Yasalar",
+     "x": 0,
+     "z": -12,
+     "kartlar": [
+      [
+       "mc-reform",
+       6
+      ],
+      [
+       "mc-baski",
+       11
+      ]
+     ]
+    },
+    {
+     "ad": "Evet",
+     "x": 22,
+     "z": -12,
+     "acik": true,
+     "kartlar": [
+      [
+       "mc-evet",
+       {
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10
+       }
+      ]
+     ]
+    },
+    {
+     "ad": "Hayır",
+     "x": 36,
+     "z": -12,
+     "acik": true,
+     "kartlar": [
+      [
+       "mc-hayir",
+       {
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10
+       }
+      ]
+     ]
+    },
+    {
+     "kart": "mc-baskan",
+     "x": -8,
+     "z": 12,
+     "acik": true
+    },
+    {
+     "kart": "mc-sansolye",
+     "x": 8,
+     "z": 12,
+     "acik": true
+    },
+    {
+     "figur": "kup",
+     "renk": 12,
+     "x": 22,
+     "z": 12
+    }
+   ],
+   "kurallar": [
+    "Amaç: Sadıklar 5 Reform çıkarınca ya da Gölge Lider’i saf dışı bırakınca kazanır. Hainler 6 Baskı çıkarınca ya da 3 Baskı’dan sonra Gölge Lider Şansölye seçilince kazanır.",
+    "Kurulum: Roller destesine sağ tıklayıp Dağıt ile herkese 1 kart verin; rolünü yalnız sen görürsün. Herkes birer Evet ve Hayır kartını eline alır (imleç üstündeyken H).",
+    "Hainler birbirini tanısın istiyorsanız bir kişi oynamayıp yönetir: rolleri o dağıtır ve bilir, sonra Perde’yi yalnız kendisi ve Hainler uyanıkken indirir. Yönetici yoksa Hainler birbirini bilmeden oynar.",
+    "Tur: Başkan kartı sırayla dolaşır. Başkan bir Şansölye önerir, herkes oyunu kapalı koyar (kartı seç, Alt ile masaya tıkla) ve birlikte açar. Çoğunluk Evet değilse gri küpü bir adım sağa kaydırın; art arda 3. rette destenin üstündeki yasa kendiliğinden çıkar.",
+    "Hükûmet seçilince Başkan 3 yasa çeker, birini kapalı atar, ikisini Şansölye’ye kapalı bırakır; Şansölye birini atar, ötekini açar. Reformları sola, Baskıları sağa dizin. Destede 3’ten az kart kalınca atılanları karıştırıp ekleyin.",
+    "3. Baskı’da Başkan birinin üyeliğini öğrenir: Perde’yi yalnız kendisi ve o kişi uyanıkken indirir; kişi kendi üyelik kartını işaret eder (P). Gölge Lider de Hain’dir.",
+    "4. ve 5. Baskı’da Başkan bir oyuncuyu saf dışı bırakır; o oyuncu yalnız Gölge Lider’se rolünü açar."
+   ]
+  },
+  {
+   "id": "vampir",
+   "ad": "Köylüler ve Vampirler",
+   "aciklama": "Gizli rol: köylü, vampir, doktor ve gözcü. Bir kişi anlatıcı olur; gece Perde ile iner.",
+   "kisi": [
+    5,
+    16
+   ],
+   "parcalar": [
+    {
+     "ad": "Roller",
+     "x": 0,
+     "z": 0,
+     "kartlar": [
+      [
+       "kv-vampir",
+       {
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "9": 2,
+        "10": 2,
+        "11": 2,
+        "12": 3,
+        "13": 3,
+        "14": 3,
+        "15": 3,
+        "16": 4
+       }
+      ],
+      [
+       "kv-doktor",
+       1
+      ],
+      [
+       "kv-gozcu",
+       1
+      ],
+      [
+       "kv-koylu",
+       {
+        "5": 2,
+        "6": 3,
+        "7": 4,
+        "8": 4,
+        "9": 5,
+        "10": 6,
+        "11": 7,
+        "12": 7,
+        "13": 8,
+        "14": 9,
+        "15": 10,
+        "16": 10
+       }
+      ]
+     ]
+    },
+    {
+     "figur": "piyon",
+     "oyuncu": true,
+     "x": 0,
+     "z": 0
+    }
+   ],
+   "anlatici": true,
+   "oyuncuYerleri": [
+    [
+     0.0,
+     30.0
+    ],
+    [
+     41.2,
+     13.4
+    ],
+    [
+     36.7,
+     -18.1
+    ],
+    [
+     -8.5,
+     -29.5
+    ],
+    [
+     -44.2,
+     -8.2
+    ],
+    [
+     -31.0,
+     22.2
+    ],
+    [
+     16.6,
+     28.0
+    ],
+    [
+     45.8,
+     2.8
+    ],
+    [
+     24.2,
+     -25.5
+    ],
+    [
+     -24.2,
+     -25.5
+    ],
+    [
+     -45.8,
+     2.8
+    ],
+    [
+     -16.6,
+     28.0
+    ],
+    [
+     31.0,
+     22.2
+    ],
+    [
+     44.2,
+     -8.2
+    ],
+    [
+     8.5,
+     -29.5
+    ],
+    [
+     -36.7,
+     -18.1
+    ],
+    [
+     -41.2,
+     13.4
+    ]
+   ],
+   "kurallar": [
+    "Amaç: Köylüler bütün Vampirleri bulunca, Vampirler sayıca Köylülere yetişince kazanır.",
+    "Anlatıcı oynamaz ve rol almaz; kişi sayısını seçerken onu saymayın. Her renk bir oyuncunun piyonudur (renkler köşedeki oyuncu listesinde); anlatıcı kendininkini kaldırır.",
+    "Roller: Anlatıcı Perde’yi yalnız kendisi uyanıkken indirir, Roller destesini eline çeker (imleç üstündeyken rakam tuşu), her piyonun önüne bir kart koyar ve kimin ne olduğunu not eder. Kartları kapatıp (F) Perde’yi kaldırır; herkes kendi kartını eline alır (H).",
+    "Gece: Anlatıcı Perde’yi sırayla değiştirir. Vampirler uyanır ve kurbanın piyonunu işaretler (P); Doktor uyanır ve koruyacağı piyonu işaretler; Gözcü uyanır, birini işaretler ve anlatıcı o kişinin Vampir olup olmadığını uyanıkken masada gösterir. Uyuyanlar masayı ve işaretleri görmez ama sesi duyar: gece konuşmayın.",
+    "Gündüz: Perde kalkar, anlatıcı geceyi anlatır. Tartışıp oylayın; en çok oyu alan elenir. Elenen kartını açar, piyonu kartının üstüne konur ve artık konuşmaz."
+   ]
+  },
+  {
+   "id": "yabanci",
+   "ad": "Aramızdaki Yabancı",
+   "aciklama": "Herkes aynı yeri görür, biri Yabancı. Sorular sorun, Yabancı’yı bulun; Yabancı yeri tahmin etsin.",
+   "kisi": [
+    3,
+    12
+   ],
+   "secim": {
+    "yer": [
+     "ay-r-hastane",
+     "ay-r-okul",
+     "ay-r-uzay",
+     "ay-r-korsan",
+     "ay-r-sahil",
+     "ay-r-restoran",
+     "ay-r-sinema",
+     "ay-r-hayvanat",
+     "ay-r-kayak",
+     "ay-r-ucak",
+     "ay-r-banka",
+     "ay-r-sirk",
+     "ay-r-denizalti",
+     "ay-r-karakol",
+     "ay-r-dugun",
+     "ay-r-kutuphane",
+     "ay-r-hamam",
+     "ay-r-pazar",
+     "ay-r-stadyum",
+     "ay-r-tren"
+    ]
+   },
+   "parcalar": [
+    {
+     "kart": "ay-hastane",
+     "x": -40.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-okul",
+     "x": -31.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-uzay",
+     "x": -22.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-korsan",
+     "x": -13.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-sahil",
+     "x": -4.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-restoran",
+     "x": 4.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-sinema",
+     "x": 13.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-hayvanat",
+     "x": 22.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-kayak",
+     "x": 31.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-ucak",
+     "x": 40.5,
+     "z": -15.0,
+     "acik": true
+    },
+    {
+     "kart": "ay-banka",
+     "x": -40.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-sirk",
+     "x": -31.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-denizalti",
+     "x": -22.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-karakol",
+     "x": -13.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-dugun",
+     "x": -4.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-kutuphane",
+     "x": 4.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-hamam",
+     "x": 13.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-pazar",
+     "x": 22.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-stadyum",
+     "x": 31.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "kart": "ay-tren",
+     "x": 40.5,
+     "z": -3.5,
+     "acik": true
+    },
+    {
+     "ad": "Roller",
+     "x": 0,
+     "z": 14,
+     "yeniTur": true,
+     "kartlar": [
+      [
+       "@yer",
+       {
+        "3": 2,
+        "4": 3,
+        "5": 4,
+        "6": 5,
+        "7": 6,
+        "8": 7,
+        "9": 8,
+        "10": 9,
+        "11": 10,
+        "12": 11
+       }
+      ],
+      [
+       "ay-yabanci",
+       1
+      ]
+     ]
+    }
+   ],
+   "kurallar": [
+    "Amaç: Aynı yerdeki oyuncular Yabancı’yı bulmaya, Yabancı yakalanmadan yeri anlamaya çalışır.",
+    "Kurulum: Roller destesine sağ tıklayıp Dağıt ile herkese 1 kart verin. Biri Yabancı’dır, ötekilerin hepsi aynı yeri görür. Olası yerler masada açık durur.",
+    "Sırayla: Biri seçtiği kişiye yerle ilgili bir soru sorar; cevap veren sıradaki soruyu sorar (kendisine sorana hemen geri soramaz). Yeri ele vermeden, bildiğini belli edin. 8 dakika oynayın.",
+    "Her oyuncu bir kez oylama isteyebilir: suçlanan dışında herkes onaylarsa suçlanan kartını açar. Yabancı’ysa ötekiler, değilse Yabancı kazanır.",
+    "Yabancı istediği an kartını açıp yeri söyleyebilir: doğruysa kazanır, yanlışsa kaybeder. Süre bitince yakalanmadıysa kazanır.",
+    "Yeni tur için Setler’de Yeni tur’a basın: eski roller toplanır, yeni yerle yeni deste gelir."
+   ]
+  },
+  {
+   "id": "renkli",
+   "ad": "Renkli Sayılar",
+   "aciklama": "4 renkte 1-10 arası sayı kartları (her birinden 2) ve 4 joker.",
+   "parcalar": [
+    {
+     "ad": "Renkli deste",
+     "x": 0,
+     "z": 0,
+     "kartlar": [
+      [
+       "rs-k1",
+       2
+      ],
+      [
+       "rs-k2",
+       2
+      ],
+      [
+       "rs-k3",
+       2
+      ],
+      [
+       "rs-k4",
+       2
+      ],
+      [
+       "rs-k5",
+       2
+      ],
+      [
+       "rs-k6",
+       2
+      ],
+      [
+       "rs-k7",
+       2
+      ],
+      [
+       "rs-k8",
+       2
+      ],
+      [
+       "rs-k9",
+       2
+      ],
+      [
+       "rs-k10",
+       2
+      ],
+      [
+       "rs-m1",
+       2
+      ],
+      [
+       "rs-m2",
+       2
+      ],
+      [
+       "rs-m3",
+       2
+      ],
+      [
+       "rs-m4",
+       2
+      ],
+      [
+       "rs-m5",
+       2
+      ],
+      [
+       "rs-m6",
+       2
+      ],
+      [
+       "rs-m7",
+       2
+      ],
+      [
+       "rs-m8",
+       2
+      ],
+      [
+       "rs-m9",
+       2
+      ],
+      [
+       "rs-m10",
+       2
+      ],
+      [
+       "rs-y1",
+       2
+      ],
+      [
+       "rs-y2",
+       2
+      ],
+      [
+       "rs-y3",
+       2
+      ],
+      [
+       "rs-y4",
+       2
+      ],
+      [
+       "rs-y5",
+       2
+      ],
+      [
+       "rs-y6",
+       2
+      ],
+      [
+       "rs-y7",
+       2
+      ],
+      [
+       "rs-y8",
+       2
+      ],
+      [
+       "rs-y9",
+       2
+      ],
+      [
+       "rs-y10",
+       2
+      ],
+      [
+       "rs-s1",
+       2
+      ],
+      [
+       "rs-s2",
+       2
+      ],
+      [
+       "rs-s3",
+       2
+      ],
+      [
+       "rs-s4",
+       2
+      ],
+      [
+       "rs-s5",
+       2
+      ],
+      [
+       "rs-s6",
+       2
+      ],
+      [
+       "rs-s7",
+       2
+      ],
+      [
+       "rs-s8",
+       2
+      ],
+      [
+       "rs-s9",
+       2
+      ],
+      [
+       "rs-s10",
+       2
+      ],
+      [
+       "rs-joker",
+       4
+      ]
+     ]
+    }
+   ],
+   "kurallar": [
+    "Bu desteyle istediğiniz oyunu oynayabilirsiniz; hazır bir oyun için 2–6 kişilik “Dizi ve Grup”:",
+    "Amaç: Elindeki kartları ilk bitirmek. Herkese 10 kart dağıtın (desteye sağ tık, Dağıt), bir kartı destenin yanına açın.",
+    "Sıranda desteden ya da açık karttan 1 kart çek. İstersen önüne en az 3 kartlık dizi (aynı renk, ardışık) ya da grup (aynı sayı, farklı renkler) aç ve masadaki dizi ve gruplara kart ekle. Sonra 1 kart at.",
+    "Joker istediğin kartın yerine geçer. Deste biterse atılanları karıştırıp yeniden kullanın.",
+    "Biri bitirince ötekiler ellerindeki sayıları ceza yazar (joker 20). Biri 100’ü geçince cezası en az olan kazanır."
+   ]
+  }
+ ],
+ "en": {
+  "Kırmızı": "Red",
+  "Mavi": "Blue",
+  "Yeşil": "Green",
+  "Sarı": "Yellow",
+  "Joker": "Joker",
+  "Rol": "Role",
+  "Sadık": "Loyal",
+  "Hain": "Traitor",
+  "Gölge Lider": "Shadow Leader",
+  "Reform": "Reform",
+  "Baskı": "Oppression",
+  "Evet": "Yes",
+  "Hayır": "No",
+  "Başkan": "President",
+  "Şansölye": "Chancellor",
+  "Üyelik": "Membership",
+  "Yasa": "Law",
+  "Oy": "Vote",
+  "Makam": "Office",
+  "Köylü": "Villager",
+  "Vampir": "Vampire",
+  "Doktor": "Doctor",
+  "Gözcü": "Seer",
+  "Hastane": "Hospital",
+  "Okul": "School",
+  "Uzay İstasyonu": "Space Station",
+  "Korsan Gemisi": "Pirate Ship",
+  "Sahil": "Beach",
+  "Restoran": "Restaurant",
+  "Sinema": "Cinema",
+  "Hayvanat Bahçesi": "Zoo",
+  "Kayak Merkezi": "Ski Resort",
+  "Uçak": "Airplane",
+  "Banka": "Bank",
+  "Sirk": "Circus",
+  "Denizaltı": "Submarine",
+  "Polis Karakolu": "Police Station",
+  "Düğün Salonu": "Wedding Hall",
+  "Kütüphane": "Library",
+  "Hamam": "Turkish Bath",
+  "Semt Pazarı": "Street Market",
+  "Futbol Stadı": "Football Stadium",
+  "Gece Treni": "Night Train",
+  "Yabancı": "Stranger",
+  "Yer": "Place",
+  "Giriş": "Entrance",
+  "Tünel": "Tunnel",
+  "Dönemeç": "Bend",
+  "Kavşak": "Junction",
+  "Büyük Oda": "Great Hall",
+  "Dar Geçit": "Narrow Passage",
+  "Su Birikintisi": "Pool",
+  "Çökük Tavan": "Broken Ceiling",
+  "Kalıntı Odası": "Relic Room",
+  "Kamp Yeri": "Camp",
+  "Yeraltı Gölü": "Underground Lake",
+  "Yarık": "Chasm",
+  "Sessizlik": "Silence",
+  "Göçük": "Cave-in",
+  "Su Yükseliyor": "Rising Water",
+  "Yaratık Uyanır": "Creature Wakes",
+  "Av Vakti": "Hunting Time",
+  "Fener Titrer": "Lantern Flickers",
+  "Yankı": "Echo",
+  "Rehber": "Guide",
+  "Hekim": "Medic",
+  "Dalgıç": "Diver",
+  "Kazıcı": "Digger",
+  "Işıkçı": "Lightkeeper",
+  "Avcı": "Hunter",
+  "Can": "Life",
+  "Kalıntı": "Relic",
+  "Tehlike": "Hazard",
+  "Kaşif": "Explorer",
+  "Başlangıç ve çıkış": "Start and exit",
+  "Girmek için zar 3+": "Roll 3+ to enter",
+  "Girerken zar 1–2: 1 can": "Entering, roll 1–2: lose 1 life",
+  "Göçükte burada 2 can": "Cave-in here costs 2 life",
+  "Açılınca 1 Kalıntı koy": "When revealed, add 1 Relic",
+  "1 aksiyon: 1 can": "1 action: gain 1 life",
+  "Geçmek 2 aksiyon": "2 actions to cross",
+  "Atlamak için zar 4+": "Roll 4+ to jump",
+  "Bir şey olmaz… şimdilik.": "Nothing happens… for now.",
+  "Çökük Tavan’dakiler 2 can kaybeder. Sırası olan zar atar: 1–2 ise 1 can kaybeder.": "Everyone on a Broken Ceiling loses 2 life. The current player rolls: on 1–2 they lose 1 life.",
+  "Su karolarındakiler 1 can kaybeder. Açıktaki 4. Su Yükseliyor’sa mağarayı su bastı: kaybettiniz.": "Everyone on a water tile loses 1 life. If this is the 4th Rising Water, the cave floods: you lose.",
+  "Bir yaratığı sırası olandan en uzak açık karoya koy. Yaratık kalmadıysa hepsi 1 karo yaklaşır.": "Put a creature on the open tile farthest from the current player. If none are left, all move 1 tile closer.",
+  "Her yaratık en yakın kaşife 1 karo yaklaşır. Kaşifle aynı karodaki yaratık 1 can alır.": "Each creature moves 1 tile toward the nearest explorer. A creature on an explorer’s tile takes 1 life.",
+  "Sırası olan oyuncu bir sonraki turunda 2 aksiyon yapar.": "The current player takes only 2 actions on their next turn.",
+  "Karo destesinin üstündeki karoya bak; istersen desteyi karıştır.": "Look at the top tile of the tile stack; shuffle the stack if you like.",
+  "Hareket aksiyonunda 2 karo ilerleyebilirsin.": "You may move 2 tiles with one Move action.",
+  "1 aksiyon: aynı karodaki bir kaşife (sana da) 1 can ver.": "1 action: give 1 life to an explorer on your tile (or yourself).",
+  "Su Birikintisi, Yeraltı Gölü ve Su Yükseliyor seni etkilemez.": "Pool, Underground Lake and Rising Water don’t affect you.",
+  "Dar Geçit ve Yarık zarlarına 2 eklersin.": "Add 2 to Narrow Passage and Chasm rolls.",
+  "Keşfederken 2 karo çek, birini koy, ötekini destenin üstüne geri koy.": "When exploring draw 2 tiles, place one and put the other back on top.",
+  "Kovma zarına 2 eklersin; kovduğun yaratık 2 karo uzaklaşır.": "Add 2 to Scare rolls; the creature moves 2 tiles away.",
+  "Orman": "Forest",
+  "Taş Ocağı": "Quarry",
+  "Tarla": "Field",
+  "Arı Kovanları": "Beehives",
+  "Muhtarlık": "Town Hall",
+  "Dere Kenarı": "Stream Bank",
+  "Kahvehane": "Coffeehouse",
+  "Pazar": "Market",
+  "Şenlik": "Festival",
+  "Usta Atölyesi": "Master’s Workshop",
+  "İlkbahar": "Spring",
+  "Yaz": "Summer",
+  "Sonbahar": "Autumn",
+  "Kış": "Winter",
+  "Odun": "Wood",
+  "Buğday": "Wheat",
+  "Taş": "Stone",
+  "Bal": "Honey",
+  "Puan": "Points",
+  "Değirmen": "Mill",
+  "Hızar": "Sawmill",
+  "Arılık": "Apiary",
+  "Fırın": "Bakery",
+  "Ambar": "Barn",
+  "Çeşme": "Fountain",
+  "Köprü": "Bridge",
+  "Saat Kulesi": "Clock Tower",
+  "Han": "Inn",
+  "Bağ Evi": "Vineyard House",
+  "Konak": "Mansion",
+  "Oduncu": "Woodcutter",
+  "Taşçı": "Stonemason",
+  "Arıcı": "Beekeeper",
+  "Çoban": "Shepherd",
+  "Tüccar": "Merchant",
+  "Aşçı": "Cook",
+  "Ozan": "Bard",
+  "Kâhya": "Steward",
+  "Gezgin": "Traveller",
+  "Usta": "Master",
+  "Değirmenci": "Miller",
+  "Bekçi": "Watchman",
+  "Tek işçi": "Single worker",
+  "Herkese açık": "Open to all",
+  "Yapı": "Building",
+  "2 Odun al.": "Take 2 Wood.",
+  "1 Taş al.": "Take 1 Stone.",
+  "2 Buğday al.": "Take 2 Wheat.",
+  "1 Bal al.": "Take 1 Honey.",
+  "İlk oyuncu ol, 1 kart çek ve 1 Buğday al.": "Become first player, draw 1 card and take 1 Wheat.",
+  "1 Odun ve 1 Buğday al.": "Take 1 Wood and 1 Wheat.",
+  "2 kart çek.": "Draw 2 cards.",
+  "2 kaynak ver, 1 Taş ya da 1 Bal al. İki kez yapabilirsin.": "Pay 2 resources, take 1 Stone or 1 Honey. Up to twice.",
+  "3 kaynak ver, 3 puan al.": "Pay 3 resources, take 3 points.",
+  "Bir kart kur, bedelinden 1 kaynak eksik öde.": "Build a card for 1 resource less.",
+  "Herkes 2 işçiyle oynar. Bitince Hasat.": "Everyone plays 2 workers. Then Harvest.",
+  "Herkes 1 işçi daha alır. Bitince Hasat.": "Everyone gains 1 worker. Then Harvest.",
+  "Hasat yok. Bitince puanları sayın.": "No Harvest. Then count points.",
+  "Hasat: 1 Buğday al.": "Harvest: take 1 Wheat.",
+  "Hasat: 1 Odun al.": "Harvest: take 1 Wood.",
+  "Hasat: 1 Bal al.": "Harvest: take 1 Honey.",
+  "Hasat: 2 Buğday verip 2 puan alabilirsin.": "Harvest: you may pay 2 Wheat for 2 points.",
+  "Kurunca: 3 kaynak al (Bal hariç).": "When built: take 3 resources (not Honey).",
+  "Dere Kenarı’nda 1 Buğday fazla al.": "Take 1 extra Wheat at the Stream Bank.",
+  "Yalnız puan.": "Points only.",
+  "Kahvehane’de 1 kart fazla çek.": "Draw 1 extra card at the Coffeehouse.",
+  "Hasat: 1 kart çek.": "Harvest: draw 1 card.",
+  "Oyun sonu: her Köylü kartın 1 puan.": "Game end: 1 point per Villager card you have.",
+  "Oyun sonu: elindeki her 3 kaynak 1 puan.": "Game end: 1 point per 3 resources you have.",
+  "Orman’da 1 Odun fazla al.": "Take 1 extra Wood at the Forest.",
+  "Taş Ocağı’nda 1 Taş fazla al.": "Take 1 extra Stone at the Quarry.",
+  "Arı Kovanları’nda 1 Bal fazla al.": "Take 1 extra Honey at the Beehives.",
+  "Hasat: 1 Buğday ya da 1 Odun al.": "Harvest: take 1 Wheat or 1 Wood.",
+  "Pazar’da 2 yerine 1 kaynak ver.": "Pay 1 resource instead of 2 at the Market.",
+  "Kurunca: 2 Bal verip 5 puan alabilirsin.": "When built: you may pay 2 Honey for 5 points.",
+  "Oyun sonu: her Yapı kartın 1 puan.": "Game end: 1 point per Building card you have.",
+  "Kurunca: 2 puan al.": "When built: take 2 points.",
+  "Kurunca: 2 kart çek.": "When built: draw 2 cards.",
+  "Kurduğun her Yapı 1 kaynak ucuz.": "Each Building you build costs 1 resource less.",
+  "Değirmen’in varsa Hasat’ta 1 Buğday daha al.": "If you have the Mill, take 1 more Wheat at Harvest.",
+  "Her mevsim bir kez, dolu bir Tek işçi yerine sen de işçi koyabilirsin.": "Once per season you may place a worker on an occupied Single worker tile.",
+  "Ormanlık": "Woodland",
+  "Bağlar": "Vineyards",
+  "Buğday Ovası": "Wheat Plain",
+  "Tuzla": "Salt Flats",
+  "Vaha": "Oasis",
+  "Pazar Kasabası": "Market Town",
+  "Başkent": "Capital",
+  "Sayı": "Number",
+  "Kereste": "Timber",
+  "Üzüm": "Grapes",
+  "Tuz": "Salt",
+  "+1 hareket": "+1 move",
+  "Takas 2:1": "Trade 2:1",
+  "Sipariş": "Order",
+  "Kervanın Başkent’teyken teslim et.": "Deliver with your caravan in the Capital.",
+  "Kervanın bir Pazar Kasabası karosundayken teslim et.": "Deliver with your caravan on a Market Town tile.",
+  "Kervanın bir Vaha karosundayken teslim et.": "Deliver with your caravan on an Oasis tile.",
+  "Kervanın bir Tuzla karosundayken teslim et.": "Deliver with your caravan on a Salt Flats tile.",
+  "Kervanın bir Taş Ocağı karosundayken teslim et.": "Deliver with your caravan on a Quarry tile.",
+  "Kervanın bir Ormanlık karosundayken teslim et.": "Deliver with your caravan on a Woodland tile.",
+  "Kervanın bir Bağlar karosundayken teslim et.": "Deliver with your caravan on a Vineyards tile.",
+  "Kervanın bir Buğday Ovası karosundayken teslim et.": "Deliver with your caravan on a Wheat Plain tile.",
+  "ROL": "ROLE",
+  "ÜYELİK": "MEMBER",
+  "YASA": "LAW",
+  "OY": "VOTE",
+  "MAKAM": "OFFICE",
+  "KÖY": "VILLAGE",
+  "RENKLİ": "COLORS",
+  "GİZLİ": "SECRET",
+  "YER": "PLACE",
+  "MAĞARA": "CAVE",
+  "TEHLİKE": "HAZARD",
+  "KAŞİF": "EXPLORER",
+  "EYLEM": "ACTION",
+  "MEVSİM": "SEASON",
+  "YAYLA": "HIGHLAND",
+  "ARAZİ": "LAND",
+  "SİPARİŞ": "ORDER"
+ }
+}
