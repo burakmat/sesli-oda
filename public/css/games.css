@@ -4068,6 +4068,9 @@ html.yz-open, html.yz-open body { overflow: hidden; }
 .masa-el-not > span { display: inline-block; padding: 3px 10px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); }
 .masa-hud .masa-ipucu { position: absolute; z-index: 4; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--accent-contrast); font-size: 12px; white-space: nowrap; pointer-events: none; transform: translate(14px, 14px); box-shadow: 0 2px 8px rgb(0 0 0 / .35); }
 .masa-hud .masa-ipucu[hidden] { display: none; }
+.masa-hud .masa-sayac { position: absolute; z-index: 4; padding: 1px 7px; border-radius: 999px; background: rgb(0 0 0 / .72); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; transform: translate(14px, 14px); box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+.masa-hud .masa-sayac.ustte { transform: translate(14px, calc(-100% - 6px)); }
+.masa-hud .masa-sayac[hidden] { display: none; }
 .masa-hayalet { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) rotate(-6deg); margin: 0; border: 0; background: none; box-shadow: none; opacity: .92; }
 .masa-kilit-etiket { color: var(--danger); font-size: 13px; }
 .masa-figur-secici { flex-direction: column; gap: 8px; width: max-content; max-width: min(330px, calc(100vw - 32px)); }

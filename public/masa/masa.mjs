@@ -17,6 +17,7 @@ let kontrol = null;
 let durum = { surum: 0, kilit: false, bilesenler: [] };
 const yerelKonum = new Map(); // id -> [x, z] (kendi sürüklediğim parça)
 const tutulan = new Map();    // id -> tutan adı
+let secili = [];              // çoklu seçim (Cmd/Ctrl + tık): benim rengimde çerçevelenir
 let kam = { ...HAZIR.koltugum };
 let kamIlk = true; // ilk açılışta durum gelince masadakiler çerçevelenir
 let cizimIstegi = 0;
@@ -94,7 +95,7 @@ function ciz() {
   cizim.guncelle({ masa: s.masa });
   for (const [id, by] of tutulan) cizim.kaldir(id, !!by);
   const renkler = d.renkler || {};
-  cizim.cerceveler(cerceveler({ masa: s.masa, tutulan, yerel: yerelKonum.keys(), ben, renkler }));
+  cizim.cerceveler(cerceveler({ masa: s.masa, tutulan, yerel: [...yerelKonum.keys(), ...secili], ben, renkler }));
   hud.el(s.el);
   hud.durum(d);
   cizim.etiketler(elEtiketleri(s.eller, renkler));
@@ -158,12 +159,19 @@ function dokundu(m) {
   const renk = oyuncuRengi(durum.renkler, m.by);
   if (renk) kurulum.cizim.dokun(m.idler, renk);
 }
+// Başkasının taşıdığı parça { id, x, z } ya da birlikte taşıdığı grup { idler: [{ id, x, z }] }.
 function tasindi(m) {
-  if (!m || typeof m.id !== 'string' || yerelKonum.has(m.id)) return;
-  const i = durum.bilesenler.findIndex((b) => b.id === m.id);
-  if (i < 0) return;
-  const bilesenler = durum.bilesenler.slice();
-  bilesenler[i] = { ...bilesenler[i], x: m.x, z: m.z };
+  if (!m) return;
+  const liste = Array.isArray(m.idler) ? m.idler : [m];
+  let bilesenler = null;
+  for (const o of liste) {
+    if (!o || typeof o.id !== 'string' || yerelKonum.has(o.id) || !Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
+    const i = durum.bilesenler.findIndex((b) => b.id === o.id);
+    if (i < 0) continue;
+    bilesenler ||= durum.bilesenler.slice();
+    bilesenler[i] = { ...bilesenler[i], x: o.x, z: o.z };
+  }
+  if (!bilesenler) return;
   durum = { ...durum, bilesenler };
   planla();
 }
@@ -284,6 +292,7 @@ export async function ac(kap, secenek) {
   kurulum.secenek = secenek;
   kameraKoy(dar() ? hazirAl('ustten') : kam);
   kontrol?.coz();
+  secili = [];
   kontrol = bagla(kurulum.canvas, {
     cizim: kurulum.cizim,
     ag: kurulum.ag,
@@ -294,6 +303,10 @@ export async function ac(kap, secenek) {
     oturanlar: secenek.oturanlar,
     bul: (id) => durum.bilesenler.find((b) => b.id === id) || null,
     isaret: isaretYap,
+    secildi(idler) {
+      secili = idler;
+      planla();
+    },
     yerel(id, x, z) {
       if (x === null || x === undefined) yerelKonum.delete(id); else yerelKonum.set(id, [x, z]);
       planla();
@@ -329,6 +342,7 @@ export function kapat() {
   kontrol = null;
   yerelKonum.clear();
   tutulan.clear();
+  secili = [];
   durum = { surum: 0, kilit: false, bilesenler: [] }; // eski odanın masası/eli bir daha görünmesin
   window.removeEventListener('resize', boyutDegisti);
   window.removeEventListener('orientationchange', boyutDegisti);

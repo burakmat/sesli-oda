@@ -1,6 +1,6 @@
 // Masa HTML üst katmanı: araç çubuğu, bileşen menüsü, dağıt penceresi, el istakası.
 // Kullanıcıdan gelen hiçbir metin innerHTML'e girmez; hepsi textContent ile yazılır.
-import { HAZIR } from './kamera.mjs';
+import { HAZIR, MASA } from './kamera.mjs';
 import { atlas, setAtlas, yuzResmi, yuzUv } from './bilesen/yuzler.mjs';
 import { masadakiSet, setBicim, setKarti, setListesi, setSurum } from './bilesen/setler.mjs';
 import { OYUNCU_RENKLERI } from './oyuncu.mjs';
@@ -332,9 +332,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (!b) return [];
     const sil = ['Sil', () => islem({ tur: 'sil', id })];
     const yuz = b.tur === 'deste' ? (b.acik ? b.ust : null) : (b.acik ? b.kod : null);
-    const { bicim, boy } = setBicim(yuz || null, yuz ? undefined : b.arka);
-    // Biçimli parçanın yanına açılan kart: masada üst üste binmesin diye boyuna göre uzaklık.
-    const yan = bicim === 'kart' ? 9 : boy + 2;
+    const { bicim } = setBicim(yuz || null, yuz ? undefined : b.arka);
     const dondur = bicim === 'yuvarlak' ? [] : [['Döndür', () => islem({ tur: 'dondur', id, yon: 1 })]];
     const bak = ['Yakından bak', () => yakin(id)];
     switch (b.tur) {
@@ -343,7 +341,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         ['Çevir', () => islem({ tur: 'cevir', id })],
         ['Karıştır', () => islem({ tur: 'karistir', id })],
         ['Bir kart çek (ele)', () => islem({ tur: 'cek', id, hedef: 'el' })],
-        ['Masaya aç', () => islem({ tur: 'cek', id, hedef: { x: (b.x || 0) + yan, z: b.z || 0, acik: true } })],
+        ['Masaya aç', () => masayaAc(id)],
         ['Dağıt…', () => dagitAc(id)],
         ...dondur,
         ...(b.acik ? [bak] : []),
@@ -355,6 +353,24 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       case 'pul': return [sil];
       default: return [];
     }
+  }
+
+  // Destenin üstten `adet` kartını destenin yanına yan yana açık koyar. Sıra masanın sağ kenarını aşacaksa sola açılır;
+  // iki yana da sığmıyorsa yeri geniş olan yana (taşan kartlar sunucuda kenara kırpılır).
+  function masayaAc(id, adet = 1) {
+    const b = durumSon.bilesenler.find((x) => x.id === id) || bul(id);
+    if (!b || b.tur !== 'deste') return Promise.resolve(null);
+    const yuz = b.acik ? b.ust : null;
+    const { bicim, boy } = setBicim(yuz || null, yuz ? undefined : b.arka);
+    // Biçimli parçanın yanına açılan kart: masada üst üste binmesin diye boyuna göre uzaklık.
+    const yan = bicim === 'kart' ? 9 : boy + 2;
+    const n = Math.max(1, Math.min(adet, Number.isInteger(b.adet) ? b.adet : adet));
+    const x = b.x || 0;
+    const sagaSigar = x + yan * n <= MASA.x, solaSigar = x - yan * n >= -MASA.x;
+    const yon = sagaSigar || (!solaSigar && MASA.x - x >= x + MASA.x) ? 1 : -1;
+    const hedef = { x: x + yon * yan, z: b.z || 0, acik: true };
+    if (adet > 1) hedef.aralik = yon * yan;
+    return islem({ tur: 'cek', id, hedef, adet });
   }
 
   function menu(id, x, y) {
@@ -653,6 +669,10 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   elNot.hidden = true;
   const ipucuEt = h('div', 'masa-ipucu', undefined, { 'aria-hidden': 'true' });
   ipucuEt.hidden = true;
+  // Kart sayısı göstergesi: imleç masadaki bir kartın ya da destenin üstündeyken yanında kaç kart olduğunu söyler.
+  const sayacEt = h('div', 'masa-sayac', undefined, { 'aria-hidden': 'true' });
+  sayacEt.hidden = true;
+  let sonSayac = null; // { id, x, y }
   let sonIpucu = null; // { x, y, hedef: 'masa' | 'deste' | null, alt }
   let hayalet = null;
   let yenile = false; // sürükleme sırasında gelen güncelleme sürükleme bitince çizilir
@@ -696,6 +716,23 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     ipucuEt.style.left = (o.x - r.left) + 'px';
     ipucuEt.style.top = (o.y - r.top) + 'px';
     ipucuEt.hidden = false;
+  }
+  // Sayı durumdan okunur: imleç dururken biri kart çekerse ya da deste biterse gösterge de güncellenir.
+  const SAYAC_AD = { kart: 'kart', kare: 'karo', altigen: 'karo', yuvarlak: 'jeton' };
+  function sayacCiz() {
+    const o = sonSayac;
+    const b = o ? (durumSon.bilesenler || []).find((x) => x.id === o.id) : null;
+    const n = !b ? 0 : b.tur === 'deste' ? b.adet : b.tur === 'kart' && !b.sahip ? 1 : 0;
+    if (!Number.isInteger(n) || n < 1) { sayacEt.hidden = true; return; }
+    const yuz = b.tur === 'deste' ? (b.acik ? b.ust : null) : (b.acik ? b.kod : null);
+    const ad = SAYAC_AD[setBicim(yuz || null, yuz ? undefined : b.arka).bicim] || 'kart';
+    sayacEt.textContent = `${n} ${ad}`;
+    const r = kap.getBoundingClientRect();
+    sayacEt.style.left = (o.x - r.left) + 'px';
+    sayacEt.style.top = (o.y - r.top) + 'px';
+    // Elde seçili kartın ipucu imlecin altında; gösterge o zaman üstte durur.
+    sayacEt.classList.toggle('ustte', !ipucuEt.hidden);
+    sayacEt.hidden = false;
   }
   const altDegisti = (e) => {
     if (e.key !== 'Alt' || !sonIpucu) return;
@@ -820,6 +857,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     basili = 0;
     sonIpucu = null;
     ipucuEt.hidden = true;
+    sonSayac = null;
+    sayacEt.hidden = true;
     if (yenile) { yenile = false; elCiz(); }
   }
   function sifirla() {
@@ -864,7 +903,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   // Masadakiler: kim hangi renkte (kontrol ettiği parçanın çerçevesi bu renk).
   const oyuncuKutu = h('ul', 'masa-oyuncular', undefined, { 'aria-label': 'Masadakiler' });
   let oyuncuAnahtar = '';
-  kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt, ortu);
+  kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt, sayacEt, ortu);
 
   // Boş masa: ilk gelene ne yapabileceğini söyler; ilk parçayla kaybolur.
   const bos = h('div', 'masa-bos', undefined, { role: 'group', 'aria-label': 'Masa boş' });
@@ -891,6 +930,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   const hud = {
     toast,
     menu,
+    masayaAc,
     kisayollar,
     kisayollarKapat: () => { kisayollarKapat(true); kurallarKapat(true); },
     yakin,
@@ -903,6 +943,11 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     ipucu(o) {
       sonIpucu = o && typeof o === 'object' ? o : null;
       ipucuCiz();
+      if (sonSayac) sayacCiz();
+    },
+    sayac(o) {
+      sonSayac = o && typeof o === 'object' && typeof o.id === 'string' ? o : null;
+      sayacCiz();
     },
     sifirla,
     el(liste) {
@@ -933,6 +978,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       yonetim.hidden = !yonetici();
       if (menuAcik && !menuAcik.isConnected) menuAcik = null;
       perdeCiz(durumSon.perde || null);
+      if (sonSayac) sayacCiz();
       const uyuyor = !!(durumSon.perde && durumSon.perde.uyuyor);
       const bilesenler = durumSon.bilesenler || [];
       // renkler yalnız sunucu görünümünde var: durum gelmeden (dolu masada) karşılama yanıp sönmesin.
