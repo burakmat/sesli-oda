@@ -8,7 +8,7 @@ const { setKartiMi, arkaOf, bicimOf, boyOf, setParcalari, turKartlari, FIGURLER,
 
 // KART: masadaki bütün kartlar (destelerde, masada, ellerde). Kart yalnız ekle() ile doğar; birleşme sayıyı değiştirmez,
 // bu yüzden sınır yalnız orada bakılır ve hiçbir deste bundan büyük olamaz.
-const LIMIT = { BILESEN: 300, KART: 2000, RESIM: 20, CEK: 10, ZAR_ADET: 6, ZAR_TOPLU: 20 };
+const LIMIT = { BILESEN: 300, KART: 2000, RESIM: 20, CEK: 10, ARALIK: 30, ZAR_ADET: 6, ZAR_TOPLU: 20 };
 const MASA = { x: 100, z: 60 }; // konum aralığı [-x, x] × [-z, z]
 const YAPISMA = 6;
 const YOK = { error: 'Bu parça bulunamadı.' };
@@ -192,37 +192,56 @@ function tasi(st, ad, id, x, z) {
   return {};
 }
 
-// Bırakılan kart/deste, merkezi YAPISMA içindeki aynı biçimli en yakın destenin üstüne girer (jeton jeton
-// yığınına, karo karo yığınına; jeton karo yığınının yanına bırakılınca birleşmez).
-function birak(st, ad, id, x, z) {
+// Bırakılan kart/deste, yakınındaki aynı biçimli en yakın destenin ya da masadaki tek kartın üstüne girer (jeton jeton
+// yığınına, karo karo yığınına; jeton karo yığınının yanına bırakılınca birleşmez). Tek kartın üstüne bırakılınca
+// ikisi bir deste olur. haric: başkalarının tuttuğu parçaların kimlikleri (havadaki parçayla birleşilmez).
+function birak(st, ad, id, x, z, haric) {
   const b = masada(st, id);
   if (!b) return { ...YOK };
   const yer = kirp(x, z);
   if (!yer) return { error: 'Geçersiz konum.' };
   [b.x, b.z] = yer;
   if (b.tur !== 'kart' && b.tur !== 'deste') return {};
-  const hedef = birlesecek(st, b);
+  const hedef = birlesecek(st, b, haric);
   if (!hedef) {
     if (b.tur === 'kart') karoYapistir(st, b);
     return {};
   }
-  if (b.tur === 'kart') hedef.kartlar.push(b.kod);
-  else hedef.kartlar.push(...b.kartlar);
-  st.items.splice(st.items.indexOf(b), 1);
-  return { birlesti: hedef.id };
+  return { birlesti: katil(st, b, hedef) };
+}
+
+// b'yi (kart ya da deste) hedefin üstüne katar ve b'yi masadan kaldırır; dönüş birleşilen destenin kimliği. Hedef tek
+// kartsa onun yerinde (dizideki sırası, konumu, açısı, yüzü) yeni bir deste doğar: hedef altta, b üstte.
+function katil(st, b, hedef) {
+  const kartlar = b.tur === 'kart' ? [b.kod] : b.kartlar;
+  const i = st.items.indexOf(b);
+  if (i >= 0) st.items.splice(i, 1);
+  if (hedef.tur === 'deste') {
+    hedef.kartlar.push(...kartlar);
+    return hedef.id;
+  }
+  const d = { id: 'b' + st.seq++, tur: 'deste', kartlar: [hedef.kod, ...kartlar], x: hedef.x, z: hedef.z, aci: hedef.aci || 0, acik: hedef.acik };
+  st.items.splice(st.items.indexOf(hedef), 1, d);
+  return d.id;
 }
 
 const ustBicim = (b) => bicimOf(b.tur === 'kart' ? b.kod : b.kartlar.at(-1));
 
-// Masadaki kart/destenin (b) birleşeceği deste: merkezi YAPISMA içinde, aynı biçimli ve aynı yüzlü en yakın deste;
-// yoksa null. Yüzü farklı olan birleşmez: kapalı kart açık destenin üstünde görünür olurdu.
-function birlesecek(st, b) {
+// Masadaki tek parçanın üstüne bırakılınca birleşme uzaklığı: iskambil kartında destedeki gibi YAPISMA; karo ve
+// jetonda boyun yarısı (yan yana dizilen karolar, yan yana konan jetonlar yığılmasın).
+const tekYapisma = (kod) => (bicimOf(kod) === 'kart' ? YAPISMA : Math.min(YAPISMA, boyOf(kod) / 2));
+
+// Masadaki kart/destenin (b) birleşeceği parça: merkezi yakınında (deste YAPISMA, tek kart tekYapisma), aynı biçimli
+// ve aynı yüzlü en yakın deste ya da masadaki tek kart; yoksa null. Yüzü farklı olan birleşmez: kapalı kart açık
+// destenin üstünde görünür olurdu. haric'teki (başkasının tuttuğu) parçalar sayılmaz.
+function birlesecek(st, b, haric) {
   const bicim = ustBicim(b);
   let hedef = null, en = Infinity;
   for (const d of st.items) {
-    if (d.tur !== 'deste' || d === b || ustBicim(d) !== bicim) continue;
+    const tek = d.tur === 'kart' && !d.sahip;
+    if ((d.tur !== 'deste' && !tek) || d === b || (haric && haric.has(d.id)) || ustBicim(d) !== bicim) continue;
     const m = Math.hypot(d.x - b.x, d.z - b.z);
-    if (m <= YAPISMA && m < en) { hedef = d; en = m; }
+    if (m <= (tek ? tekYapisma(d.kod) : YAPISMA) && m < en) { hedef = d; en = m; }
   }
   return hedef && hedef.acik === b.acik ? hedef : null;
 }
@@ -294,8 +313,9 @@ function karistir(st, ad, id, rnd = Math.random) {
   return {};
 }
 
-// Desteden `adet` (1..10) kart; deste daha azsa kalanların hepsi. Masaya yalnız tek kart çekilir; hedef.acik true ise
-// açık (kart açılarak) konur, yoksa destenin yüzüyle.
+// Desteden `adet` (1..10) kart; deste daha azsa kalanların hepsi. hedef.acik true ise açık (kart açılarak) konur, yoksa
+// destenin yüzüyle. Masaya birden çok kart yan yana konur: ilki (hedef.x, hedef.z), sonrakiler hedef.aralik kadar
+// x yönünde kayarak (eksi: sola); aralık verilmeden masaya tek kart çekilir.
 // Dönüş her zaman { idler } (çekilen kartların yeni kimlikleri, çekilme sırasıyla).
 function cek(st, ad, desteId, hedef, adet = 1) {
   const d = masada(st, desteId);
@@ -303,9 +323,14 @@ function cek(st, ad, desteId, hedef, adet = 1) {
   if (!Number.isInteger(adet) || adet < 1 || adet > LIMIT.CEK) return { error: `Kart sayısı 1 ile ${LIMIT.CEK} arasında olmalı.` };
   if (!d.kartlar.length) return { error: 'Deste boş.' };
   let yer = [0, 0];
+  let aralik = 0;
   const ac = hedef !== 'el' && !!hedef && hedef.acik === true;
   if (hedef !== 'el') {
-    if (adet > 1) return { error: 'Masaya tek kart çekilir.' };
+    if (adet > 1) {
+      aralik = hedef && hedef.aralik;
+      if (aralik === undefined) return { error: 'Masaya tek kart çekilir.' };
+      if (typeof aralik !== 'number' || !Number.isFinite(aralik) || aralik === 0 || Math.abs(aralik) > LIMIT.ARALIK) return { error: 'Geçersiz aralık.' };
+    }
     yer = kirp(hedef && hedef.x, hedef && hedef.z);
     if (!yer) return { error: 'Geçersiz konum.' };
   }
@@ -317,7 +342,8 @@ function cek(st, ad, desteId, hedef, adet = 1) {
   for (let i = 0; i < n; i++) {
     const kod = d.kartlar.pop();
     const id = 'b' + st.seq++;
-    st.items.push({ id, tur: 'kart', kod, x: yer[0], z: yer[1], aci: 0, acik: el ? false : ac || d.acik, sahip: el ? ad : null });
+    const [x, z] = el ? yer : kirp(yer[0] + i * aralik, yer[1]);
+    st.items.push({ id, tur: 'kart', kod, x, z, aci: 0, acik: el ? false : ac || d.acik, sahip: el ? ad : null });
     idler.push(id);
   }
   if (!d.kartlar.length) st.items.splice(st.items.indexOf(d), 1);
@@ -365,8 +391,8 @@ function elineAl(st, ad, id) {
   return {};
 }
 
-// Dönüş { id } (yeni kimlik) ya da desteye girdiyse { birlesti: desteId }.
-function masayaKoy(st, ad, id, x, z, acik) {
+// Dönüş { id } (yeni kimlik) ya da desteye (ya da tek kartla yeni desteye) girdiyse { birlesti: desteId }.
+function masayaKoy(st, ad, id, x, z, acik, haric) {
   const b = typeof id === 'string' ? bul(st, id) : null;
   if (!b || b.tur !== 'kart' || b.sahip !== ad) return { ...YOK };
   const yer = kirp(x, z);
@@ -374,13 +400,10 @@ function masayaKoy(st, ad, id, x, z, acik) {
   [b.x, b.z] = yer;
   b.acik = acik === true;
   b.sahip = null;
-  // Aynı biçimli, aynı yüzlü bir destenin üstüne bırakılan kart desteye girer (ödenen jeton yığınına döner).
-  const hedef = birlesecek(st, b);
+  // Aynı biçimli, aynı yüzlü bir destenin ya da tek kartın üstüne bırakılan kart ona katılır (ödenen jeton yığınına döner).
+  const hedef = birlesecek(st, b, haric);
+  if (hedef) return { birlesti: katil(st, b, hedef) };
   st.items.splice(st.items.indexOf(b), 1);
-  if (hedef) {
-    hedef.kartlar.push(b.kod);
-    return { birlesti: hedef.id };
-  }
   karoYapistir(st, b);
   b.id = 'b' + st.seq++; // yeni kimlik: elden çıkan kart, önceki görünür kimliğiyle eşleştirilemesin
   // Yeni konum: dizideki eski yeri de iz bırakmasın; yeni oynanan her kart gibi sona gider.
