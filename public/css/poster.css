@@ -375,6 +375,9 @@
 .lobby-screen .room-empty .cat-art { width: clamp(128px, 22svh, 220px); }
 .lobby-screen .room-empty-title { font: 400 28px/1.2 var(--poster-font); letter-spacing: -.035em; }
 .lobby-screen .room-empty { padding-block: 32px; }
+.lobby-screen .room-grid > li.room-promo { border-radius: 20px; border-color: #ffffff26; }
+.lobby-screen .room-promo-title { font: 400 22px/1.2 var(--poster-font); letter-spacing: -.035em; }
+.lobby-screen .room-promo-go { border-radius: 14px; padding-inline: 20px; }
 .lobby-screen .dialog { border: 1px solid var(--border); }
 
 @media (min-width: 760px) {

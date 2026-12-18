@@ -227,7 +227,9 @@ function tickLevels() {
 function renderPeopleCount() {
   const max = curRoom?.max || 10;
   const n = [...peers.values()].filter((p) => !p.admin).length + (account?.admin ? 0 : 1);
-  $('people-count').textContent = `${n}/${curRoom?.mergedWith ? 2 * max : max}`;
+  const limit = curRoom?.mergedWith ? 2 * max : max;
+  $('people-count').textContent = `${n}/${limit}`;
+  $('invite-seat').hidden = n >= limit; // dolu odaya çağırmanın anlamı yok
 }
 
 // İsimden sabit bir renk: herkes her yerde (liste, sohbet) aynı renkte görünür.
@@ -306,6 +308,7 @@ function personRow(name, isSelf) {
   li.prepend(makeAvatar(name));
   li.querySelector('.p-label').textContent = isSelf ? `${name} (sen)` : name;
   li.dataset.name = name;
+  markNew(li);
   $('people').append(li);
   // Oynatıcının altındaki kişi sırası: avatar, ad, konuşma halkası, sessiz ve kayıt rozetleri.
   // Basınca Odadakiler açılır ve bu kişinin satırı (ses ayarı) öne gelir.
@@ -322,7 +325,8 @@ function personRow(name, isSelf) {
   li.mini.title = isSelf ? `${name} (sen)` : `${name}: ses ayarı`;
   li.mini.setAttribute('aria-label', li.mini.title);
   li.mini.onclick = () => focusPerson(li);
-  $('avatar-strip').append(li.mini);
+  markNew(li.mini);
+  $('invite-seat').before(li.mini); // davet koltuğu hep sonda kalır
   if (isSelf) selfRow = li;
   return li;
 }
@@ -946,9 +950,13 @@ async function setupMic() {
     const dest = audioCtx.createMediaStreamDestination();
     micSource = audioCtx.createMediaStreamSource(localStream);
     micSource.connect(gateNode).connect(dest);
+    // Ölçüm saniyede ~20 kez gelir: çubuk yalnız eşik kutusu açıkken ve ölçekle (yerleşim hesaplatmadan) çizilir.
+    const meterPop = $('gate-pop');
+    const meterFill = $('meter-fill');
     gateNode.port.onmessage = ({ data }) => {
-      $('meter-fill').style.width = `${meterPct(data.db)}%`;
-      $('meter-fill').classList.toggle('open', data.open);
+      if (!meterPop.matches(':popover-open')) return;
+      meterFill.style.transform = `scaleX(${meterPct(data.db) / 100})`;
+      meterFill.classList.toggle('open', data.open);
     };
     sendStream = dest.stream;
     renderGate();
@@ -1253,6 +1261,7 @@ for (const pop of document.querySelectorAll('.pop')) {
     // Aşağıda yer yoksa düğmenin üstünde açılır.
     const below = btn.bottom + 6 + pop.offsetHeight <= innerHeight - 16;
     pop.style.top = `${below ? btn.bottom + 6 : Math.max(16, btn.top - 6 - pop.offsetHeight)}px`;
+    pop.dataset.side = below ? 'bottom' : 'top'; // açılış hareketi düğmenin olduğu kenardan (base.css .pop)
     pop.style.left = `${Math.max(16, Math.min(btn.left, innerWidth - width - 16))}px`;
   });
 }
@@ -5458,7 +5467,18 @@ function appendLinkified(el, text) {
 
 const CHAT_GROUP_MS = 5 * 60 * 1000;
 
-function renderChatMessage({ from, name, text, image, ts, system }) {
+// live: sohbete şimdi düşen mesaj (girişteki geçmiş değil); yalnız o bir kez belirerek gelir (.is-new).
+function markNew(el) {
+  el.classList.add('is-new');
+  const done = (e) => {
+    if (e.target !== el) return; // içindeki öğelerin animasyonu (avatar halkası, rozetler) yukarı kabarır
+    el.classList.remove('is-new');
+    el.removeEventListener('animationend', done);
+  };
+  el.addEventListener('animationend', done);
+}
+
+function renderChatMessage({ from, name, text, image, ts, system }, live = false) {
   const list = $('chat-list');
   const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
 
@@ -5467,6 +5487,7 @@ function renderChatMessage({ from, name, text, image, ts, system }) {
     li.className = 'chat-system';
     const time = new Date(ts).toLocaleTimeString(I18N.locale, { hour: '2-digit', minute: '2-digit' });
     li.append(text, ` · ${time}`); // saat ayrı düğüm: sistem mesajı dil sözlüğünden çevrilebilsin
+    if (live) markNew(li);
     list.append(li);
     $('chat-empty').hidden = true;
     if (nearBottom) list.scrollTop = list.scrollHeight;
@@ -5534,6 +5555,7 @@ function renderChatMessage({ from, name, text, image, ts, system }) {
     content.append(add);
   }
 
+  if (live) markNew(li);
   list.append(li);
   $('chat-empty').hidden = true;
   if (nearBottom || from === selfId) list.scrollTop = list.scrollHeight;
@@ -5616,7 +5638,7 @@ chatBox.addEventListener('drop', (e) => {
 });
 
 socket.on('chat', (msg) => {
-  renderChatMessage(msg);
+  renderChatMessage(msg, true);
   if (!msg.system && msg.from !== selfId && !chatVisible()) setUnread(true);
   if (!audioCtx || msg.from === selfId) return;
   if (!msg.system) Sfx.ping(audioCtx, sfxBus);
@@ -7945,11 +7967,15 @@ $('avatar-remove').onclick = $('profile-remove').onclick = async () => {
   renderAccount();
 };
 
+// Sayı ancak birkaç kişi varken gösterilir: ilk kez gelen birine "0 kişi çevrimiçi" boş bir yer gibi görünür.
+// Altında satır boş kalır (poster.css .join-status:has(#room-status:empty) yerini korur, sayfa kaymaz).
+const ONLINE_MIN = 3;
 fetch('/status')
   .then((r) => r.json())
   .then(({ online }) => {
+    if (online < ONLINE_MIN) return;
     $('room-status').textContent = `${online} kişi çevrimiçi`;
-    $('room-status').parentElement.classList.toggle('is-live', online > 0);
+    $('room-status').parentElement.classList.add('is-live');
   })
   .catch(() => {});
 
@@ -8116,7 +8142,7 @@ function applyJoin(res) {
   renderRecBanner();
   $('chat-list').replaceChildren();
   $('chat-empty').hidden = false;
-  res.chat.forEach(renderChatMessage);
+  for (const msg of res.chat) renderChatMessage(msg);
   mergeHistory([...loadLocalHistory(), ...res.history]);
   setCustomSfx(res.customSfx);
   profiles = res.profiles;
@@ -8761,13 +8787,39 @@ $('merge-prompt').addEventListener('cancel', (e) => {
 
 const inviteLink = () => `${location.origin}/oda/${roomId}`;
 
-$('copy-link').onclick = async () => {
+async function copyInvite() {
   try {
     await navigator.clipboard.writeText(inviteLink());
-    toast('Davet linki kopyalandı');
+    return true;
   } catch {
-    toast(inviteLink());
+    toast(inviteLink()); // pano izni yoksa link görünür, elle kopyalanır
+    return false;
   }
+}
+
+$('copy-link').onclick = async () => {
+  if (await copyInvite()) toast('Davet linki kopyalandı');
+};
+
+// Kişi sırasının sonundaki boş koltuk: telefonda paylaşım sayfası açılır (WhatsApp vb.), öteki yerde link kopyalanır
+// ve koltuğun yazısı bir an "Kopyalandı" olur (geri bildirim basılan yerde; üstteki bildirim uzakta kalırdı).
+let inviteSeatTimer = 0;
+$('invite-seat').onclick = async () => {
+  const seat = $('invite-seat');
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: 'agalar.app', text: I18N.t(`${curRoom?.name || 'agalar'} odasına gel`), url: inviteLink() });
+    } catch {} // vazgeçildi
+    return;
+  }
+  if (!(await copyInvite())) return;
+  seat.classList.add('is-done');
+  seat.querySelector('.person-name').textContent = 'Kopyalandı'; // sayfa çevirisi (i18n.js) yazıyı İngilizceye çevirir
+  clearTimeout(inviteSeatTimer);
+  inviteSeatTimer = setTimeout(() => {
+    seat.classList.remove('is-done');
+    seat.querySelector('.person-name').textContent = 'Davet et';
+  }, 1800);
 };
 
 // Çıkış sesi bitsin diye listeyi kısa bir beklemeden sonra aç.

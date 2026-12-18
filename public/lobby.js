@@ -161,7 +161,7 @@ window.Lobby = (() => {
   function faces(users) {
     const box = el('span', 'room-faces');
     if (!users.length) {
-      box.append(el('span', 'room-faces-none', 'Kimse yok'));
+      box.append(el('span', 'room-faces-none', 'İlk sen gir')); // boş oda bir çağrı, "kimse yok" değil
       return box;
     }
     for (const name of users.slice(0, MAX_FACES)) box.append(makeAvatar(name));
@@ -252,7 +252,7 @@ window.Lobby = (() => {
     }
     const people = rooms.reduce((n, r) => n + r.users.length, 0);
     $('lobby-summary').textContent = rooms.length
-      ? `${rooms.length} oda · ${people ? `${people} kişi içeride` : 'şu an kimse yok'}`
+      ? `${rooms.length} oda · ${people ? `${people} kişi içeride` : 'ilk gelen sen ol'}`
       : '';
   }
 
@@ -309,9 +309,34 @@ window.Lobby = (() => {
     }
     list.hidden = !list.childElementCount;
     $('room-no-match').hidden = !rooms.length || !list.hidden;
+    if (rooms.length && rooms.length <= PROMO_MAX_ROOMS && filter === 'all' && !query) list.append(promoItem());
     list.classList.toggle('single-room', rooms.length === 1);
     if (focused) list.querySelector(`.${focused.cls}[data-id="${CSS.escape(focused.id)}"]`)?.focus();
     renderSummary();
+  }
+  // Az oda varken listenin altında tam genişlikte "kendi odan" şeridi: sayfanın geri kalanı boş kalmaz, bir sonraki
+  // adım görünür. Başlıktaki Oda iste / Oda aç düğmesine basar; ikisi de gizliyse (üyenin bekleyen isteği var)
+  // şerit de gizlenir (poster.css, :has ile; istek durumu değişince liste yeniden çizilmeden).
+  const PROMO_MAX_ROOMS = 3;
+  function promoItem() {
+    const li = el('li', 'room-promo');
+    const art = el('span', 'cat-art cat-music room-promo-art');
+    art.setAttribute('aria-hidden', 'true');
+    const text = el('span', 'room-promo-text');
+    text.append(
+      el('strong', 'room-promo-title', isAdmin() ? 'Yeni bir oda aç' : 'Kendi odan olsun'),
+      el('span', 'room-promo-sub', isAdmin()
+        ? 'Adını, temasını ve sahibini seç; arkadaşlar listede görüp tek tıkla girer.'
+        : 'Adını, şifresini ve temasını sen seç; onaylanınca arkadaşlarını davet et.'),
+    );
+    const go = el('button', 'btn btn-primary room-promo-go');
+    go.type = 'button';
+    go.setAttribute('aria-haspopup', 'dialog');
+    go.innerHTML = icon('plus');
+    go.append(isAdmin() ? 'Oda aç' : 'Oda iste');
+    go.onclick = () => $(isAdmin() ? 'create-open' : 'request-open').click();
+    li.append(art, text, go);
+    return li;
   }
   // İskelet kart: gerçek kartın iskeleti (önizleme şeridi, ad ve sahibi, yüzler ve eylem), aynı dış ölçü
   function skeletonCard() {

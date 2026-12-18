@@ -141,6 +141,8 @@
 /* Sıfırlama */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Dokunmatikte tarayıcının gri dokunma kutusu yok: basılı durumu denetimlerin kendi :active biçimi gösterir */
+:where(button, a, summary, label, select, [role=button], [tabindex]) { -webkit-tap-highlight-color: transparent; }
 
 /* Temel tipografi */
 body {
@@ -538,14 +540,25 @@ button.round { border-radius: var(--radius-pill); }
 .avatar-md { width: 32px; height: 32px; font-size: 14px; }
 .avatar-lg { width: 48px; height: 48px; font-size: 20px; }
 /* Konuşurken --live halka (eski: satırdaki .speaking). Halka ile avatar arasındaki boşluk avatarın durduğu
-   yüzeyin rengidir: --avatar-gap (varsayılan --surface). */
+   yüzeyin rengidir: --avatar-gap (varsayılan --surface).
+   Dalga ayrı bir katmandır (::after) ve yalnız transform + opacity oynatır: box-shadow'u oynatmak her karede
+   yeniden boyama ister, konuşan her kişi için iki avatarda (kişi sırası + Odadakiler) sürekli çalışırdı. */
 .avatar.is-speaking, .speaking .avatar {
+  position: relative;
   box-shadow: 0 0 0 2px var(--avatar-gap, var(--surface)), 0 0 0 4px var(--live);
+}
+.avatar.is-speaking::after, .speaking .avatar::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--live);
+  border-radius: var(--radius-round);
+  pointer-events: none;
   animation: speak-pulse 1.2s var(--ease) infinite;
 }
 @keyframes speak-pulse {
-  0% { box-shadow: 0 0 0 2px var(--avatar-gap, var(--surface)), 0 0 0 4px var(--live), 0 0 0 4px var(--live-soft); }
-  100% { box-shadow: 0 0 0 2px var(--avatar-gap, var(--surface)), 0 0 0 4px var(--live), 0 0 0 10px transparent; }
+  from { opacity: .6; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.25); }
 }
 
 /* ---------- Liste satırları: .list / .list-row (eski .people-list) ---------- */
@@ -629,8 +642,12 @@ button.round { border-radius: var(--radius-pill); }
   padding: var(--space-3);
   box-shadow: var(--shadow-2);
 }
+/* Açan düğmeden büyür: düğmenin altında açılınca üst kenardan, üstünde açılınca alt kenardan
+   (app.js kutuyu yerleştirirken data-side yazar). */
+.pop { transform-origin: top left; --pop-from: -4px; }
+.pop[data-side=top] { transform-origin: bottom left; --pop-from: 4px; }
 .pop:popover-open { animation: pop-in var(--dur-fast) var(--ease); }
-@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(var(--pop-from)) scale(.97); } }
 .pop h2 { margin: 0 0 var(--space-3); }
 
 /* ---------- Pencere: .dialog (bütün <dialog>'lar; eski geçici adı .room-pass) ---------- */
@@ -654,6 +671,18 @@ dialog[open] { animation: dialog-in var(--dur) var(--ease); }
 dialog::backdrop { background: var(--overlay); }
 dialog[open]::backdrop { animation: fade-in var(--dur) var(--ease); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+/* Kapanış: pencere ve açılır kutu birden kaybolmaz, kısa bir solmayla gider (açılıştan hızlı: sistem yanıt
+   veriyor, kullanıcı karar vermiyor). Üst katmandan çıkışı geciktirebilen tarayıcılarda (overlay) yapılır;
+   ötekilerinde kapanış eskisi gibi anlık kalır, yarım kalan bir geçiş görünmez. */
+@supports (overlay: auto) {
+  dialog, .pop, dialog::backdrop {
+    transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease),
+      overlay var(--dur-fast) allow-discrete, display var(--dur-fast) allow-discrete;
+  }
+  dialog:not([open]) { display: none; opacity: 0; transform: translateY(4px) scale(.98); }
+  .pop:not(:popover-open) { opacity: 0; transform: scale(.97); }
+  dialog:not([open])::backdrop { opacity: 0; }
+}
 .dialog-head { display: flex; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-4); }
 .dialog-title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--text); letter-spacing: -.01em; text-transform: none; }
 .dialog-close { margin: -6px -8px 0 0; }
