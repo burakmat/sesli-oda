@@ -300,6 +300,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
     }
     if (b.id && b.masa) {
       if (!coklu.has(b.id)) cokluBitir(); // seçim dışındaki parçaya basmak seçimi bırakır
+      ipucu(null);
       olay({ tur: 'bas', id: b.id, x: b.masa[0], z: b.masa[1] });
       if (e.pointerType !== 'mouse') {
         uzunBasma = { id: b.id, x: e.clientX, y: e.clientY, sayac: setTimeout(() => {
@@ -372,7 +373,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
       const hedef = el ? (uyar ? b.id : null) : b.id;
       if (hedef !== ustteki) cizim.vurgula(hedef);
       ustteki = hedef;
-      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, hedef: uyar ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
+      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, ...(!el && b.id ? { id: b.id } : {}), hedef: uyar ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
       // Dokunmatikte üzerine gelme yok: gösterge yalnız fare ve kalemle.
       sayac(b.id && e.pointerType !== 'touch' && !dokunuslar.size && !fare ? { id: b.id, x: e.clientX, y: e.clientY } : null);
       return;

@@ -87,14 +87,14 @@ magara = {
     ],
     'parcalar': [
         {'kart': 'bm-giris', 'x': 0, 'z': 0, 'acik': True},
-        {'ad': 'Karolar', 'x': -80, 'z': -36, 'kartlar': [['bm-' + i, n] for i, *_, n in karolar if n]},
-        {'ad': 'Tehlike', 'x': -80, 'z': -12, 'kartlar': [['bm-t-' + i, n] for i, _, _, _, n in tehlikeler]},
-        *[{'kart': 'bm-r-' + i, 'x': -20 + j * 8, 'z': -50, 'acik': True} for j, (i, *_) in enumerate(roller)],
-        {'ad': 'Can', 'x': 80, 'z': -36, 'acik': True, 'kartlar': [['bm-can', 22]]},
-        {'ad': 'Kalıntı', 'x': 80, 'z': -22, 'acik': True, 'kartlar': [['bm-kalinti', 4]]},
-        {'figur': 'canavar', 'renk': 10, 'adet': 3, 'x': 72, 'z': 40, 'ara': 4.5},
+        {'ad': 'Karolar', 'x': -30, 'z': -11, 'kartlar': [['bm-' + i, n] for i, *_, n in karolar if n]},
+        {'ad': 'Tehlike', 'x': -30, 'z': 4, 'kartlar': [['bm-t-' + i, n] for i, _, _, _, n in tehlikeler]},
+        *[{'kart': 'bm-r-' + i, 'x': -20 + j * 8, 'z': -25, 'acik': True} for j, (i, *_) in enumerate(roller)],
+        {'ad': 'Can', 'x': 30, 'z': -10, 'acik': True, 'kartlar': [['bm-can', 22]]},
+        {'ad': 'Kalıntı', 'x': 30, 'z': 0, 'acik': True, 'kartlar': [['bm-kalinti', 4]]},
+        {'figur': 'canavar', 'renk': 10, 'adet': 3, 'x': 25.5, 'z': 12, 'ara': 4.5},
         {'figur': 'piyon', 'oyuncu': True, 'x': 0, 'z': 0},
-        {'zar': 2, 'x': -82, 'z': 14},
+        {'zar': 2, 'x': -32, 'z': 15},
     ],
 }
 
@@ -168,7 +168,7 @@ for i, ad, tur, simge, bedel, puan, metin in koy:
 yayla = {
     'id': 'yayla', 'ad': 'Yayla Köyü', 'kisi': [2, 4],
     'aciklama': 'İşçi yerleştirme: dört mevsim boyunca kaynak topla, yapılar ve köylülerle kendi köyünü kur.',
-    'oyuncuYerleri': [[-66, 46], [56, 46], [56, -50], [-72, -50]],
+    'oyuncuYerleri': [[-40, 19], [36, 19], [24, 19], [-28, 19]],
     'kurallar': [
         'Amaç: Kış bitince en çok puanı toplamak (köyündeki kartların puanı + puan jetonları + oyun sonu kartları).',
         'Kurulum: Köy destesini karıştırıp 5 kartı ortaya (Meydan) açın. Herkes 3 kart çeker ve 1 Odun, 1 Buğday alır. İşçilerinden ön sıradaki 2’si kullanılır; arkadaki 2’si Yaz ve Sonbahar’da gelir. Küp İlkbahar’da durur; krem piyon ilk oyuncunun önündedir.',
@@ -178,12 +178,12 @@ yayla = {
         'Kış bitince oyun sona erer; eşitlikte köyünde daha çok kart olan kazanır.',
     ],
     'parcalar': [
-        *[{'kart': 'yk-e-' + i, 'x': -28 + (j % 5) * 14, 'z': -20 + (j // 5) * 13, 'acik': True} for j, (i, *_) in enumerate(eylemler)],
-        *[{'kart': 'yk-m-' + i, 'x': -52, 'z': -30 + j * 9.5, 'acik': True} for j, (i, *_) in enumerate(mevsimler)],
-        {'figur': 'kup', 'renk': 13, 'x': -52, 'z': -30},
-        {'figur': 'piyon', 'renk': 11, 'x': -52, 'z': 10},
-        *[{'ad': ad, 'x': -30 + j * 10.5, 'z': -38, 'acik': True, 'kartlar': [['yk-' + i, n]]} for j, (i, ad, _, _, _, n) in enumerate(jetonlar)],
-        {'ad': 'Köy', 'x': 46, 'z': 12, 'kartlar': [['yk-k-' + i, 2] for i, *_ in koy]},
+        *[{'kart': 'yk-e-' + i, 'x': -25 + (j % 5) * 12.5, 'z': -10 + (j // 5) * 12.5, 'acik': True} for j, (i, *_) in enumerate(eylemler)],
+        *[{'kart': 'yk-m-' + i, 'x': -38, 'z': -16 + j * 9.5, 'acik': True} for j, (i, *_) in enumerate(mevsimler)],
+        {'figur': 'kup', 'renk': 13, 'x': -38, 'z': -16},
+        {'figur': 'piyon', 'renk': 11, 'x': 38, 'z': -4},
+        *[{'ad': ad, 'x': -20 + j * 8, 'z': -21, 'acik': True, 'kartlar': [['yk-' + i, n]]} for j, (i, ad, _, _, _, n) in enumerate(jetonlar)],
+        {'ad': 'Köy', 'x': 38, 'z': 7, 'kartlar': [['yk-k-' + i, 2] for i, *_ in koy]},
         {'figur': 'isci', 'oyuncu': True, 'adet': 2, 'x': 0, 'z': 0, 'ara': 3.6},
         {'figur': 'isci', 'oyuncu': True, 'adet': 2, 'x': 0, 'z': 5, 'ara': 3.6},
     ],
@@ -230,7 +230,7 @@ for j, (hedef, bedel, puan) in enumerate(siparisler):
 kervan = {
     'id': 'kervan', 'ad': 'Kervan Yolu', 'kisi': [2, 4],
     'aciklama': 'Haritayı altıgen karolarla keşfet, hanlarından ürün topla, kervanınla siparişleri teslim et.',
-    'oyuncuYerleri': [[-72, 46], [58, 46], [58, -50], [-72, -50]],
+    'oyuncuYerleri': [[-42, 20], [26, 20], [26, -27], [-42, -27]],
     'kurallar': [
         'Amaç: 12 puana ilk ulaşan kazanır. Han 1, Kervansaray 2 puan; teslim edilen siparişler kartındaki kadar.',
         'Kurulum: Sipariş destesinden 4 kart açın. Herkesin kervanı Başkent’te başlar; herkes Başkent’e komşu bir yere (keşfederek) bir Han koyar ve 1 Kereste, 1 Buğday alır.',
@@ -242,15 +242,15 @@ kervan = {
     ],
     'parcalar': [
         {'kart': 'kr-baskent', 'x': 0, 'z': 0, 'acik': True},
-        {'ad': 'Arazi', 'x': -82, 'z': -14, 'kartlar': [['kr-' + i, n] for i, *_, n in araziler if n]},
-        {'ad': 'Sayılar', 'x': -82, 'z': 4, 'kartlar': [['kr-s%d' % n, 5] for n in range(1, 7)]},
-        {'ad': 'Siparişler', 'x': 82, 'z': -14, 'kartlar': [['kr-o%02d' % (j + 1), 1] for j in range(len(siparisler))]},
-        *[{'ad': ad, 'x': -24 + j * 12, 'z': -50, 'acik': True, 'kartlar': [['kr-' + i, 20]]} for j, (i, ad, _, _) in enumerate(urunler)],
-        {'figur': 'canavar', 'renk': 10, 'x': 82, 'z': 10},
-        {'zar': 2, 'x': -84, 'z': 22},
+        {'ad': 'Arazi', 'x': -36, 'z': -8, 'kartlar': [['kr-' + i, n] for i, *_, n in araziler if n]},
+        {'ad': 'Sayılar', 'x': -36, 'z': 4, 'kartlar': [['kr-s%d' % n, 5] for n in range(1, 7)]},
+        {'ad': 'Siparişler', 'x': 36, 'z': -8, 'kartlar': [['kr-o%02d' % (j + 1), 1] for j in range(len(siparisler))]},
+        *[{'ad': ad, 'x': -16 + j * 8, 'z': -27, 'acik': True, 'kartlar': [['kr-' + i, 20]]} for j, (i, ad, _, _) in enumerate(urunler)],
+        {'figur': 'canavar', 'renk': 10, 'x': 36, 'z': 6},
+        {'zar': 2, 'x': -38.25, 'z': 12},
         {'figur': 'piyon', 'oyuncu': True, 'x': 0, 'z': 0},
-        {'figur': 'ev', 'oyuncu': True, 'adet': 5, 'x': 4, 'z': 0, 'ara': 3.2},
-        {'figur': 'kale', 'oyuncu': True, 'adet': 2, 'x': 4, 'z': 5, 'ara': 3.6},
+        {'figur': 'ev', 'oyuncu': True, 'adet': 5, 'x': 4, 'z': 0, 'ara': 4, 'sutun': 3},
+        {'figur': 'kale', 'oyuncu': True, 'adet': 2, 'x': 12, 'z': 4, 'ara': 4},
     ],
 }
 

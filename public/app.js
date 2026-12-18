@@ -8913,7 +8913,7 @@ const GAME_INFO = {
   kelime: { hue: 265, group: 'Birlikte', desc: 'Biri anlatır, diğerleri bilir', players: '2–6 kişi' },
   kodadi: { hue: 15, group: 'Birlikte', desc: 'Takımına tek kelimelik ipucu ver, gizli ajanları bul', players: '2–10 kişi' },
   yapboz: { hue: 18, group: 'Birlikte', desc: 'Aynı yapbozu odayla birlikte çöz', players: 'Herkes' },
-  masa: { hue: 160, group: 'Birlikte', desc: 'Kart, zar ve pullarla serbest masa', players: 'Herkes' },
+  masa: { hue: 160, group: 'Birlikte', desc: '7 kutu oyunu ve serbest masa', players: 'Herkes' },
   tier: { hue: 35, group: 'Birlikte', desc: 'Birlikte sıralama listeleri', players: 'Herkes' },
   oner: { hue: 90, group: 'Diğer', desc: 'Eklenmesini istediğin oyunu anlat' },
 };
