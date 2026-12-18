@@ -1,5 +1,6 @@
 // Kart yüzü/arka yüz doku atlası. uv() saftır (Node'da test edilir); atlas() yalnız tarayıcıda çağrılır.
 // Set kartları (setler.mjs) ikinci atlastadır: setAtlas(); yuzUv() hangi atlas ve hücre olduğunu söyler.
+import { resimCiz } from './sanat.mjs';
 import { setArkasi, setBicim, setDili, setHucresi, setHucreSayisi, setHucreleri, setKarti } from './setler.mjs';
 // Düzen: 8 sütun x 7 satır = 56 hücre; 0 = arka yüz, 1-2 = joker, 3..54 = S, H, D, C x 2..14.
 export const ATLAS = 2048;
@@ -219,50 +220,51 @@ function rozet(g, x, y, r, renk, metin, yazi = '#2a2010') {
   sigdir(g, String(metin), x, y + 1, r * 1.6, r * 1.15);
 }
 
-// Metinli kart (bedel, puan, etki): üstte tür, solda bedel, sağda puan, ortada simge ve ad, altta etki paneli.
+// Sıra köy baskısındaki soldan sağa, yukarıdan aşağıya 24 hücreyi izler.
+const KOY = ['degirmen', 'hizar', 'arilik', 'firin', 'ambar', 'cesme', 'kopru', 'kule', 'han', 'bagevi', 'okul', 'konak',
+  'oduncu', 'tasci', 'arici', 'coban', 'tuccar', 'asci', 'ozan', 'kahya', 'gezgin', 'usta', 'degirmenci', 'bekci'];
+// Sipariş kartlarının hedefi, aynı adı taşıyan arazinin çizimiyle gösterilir.
+const HEDEFLER = ['baskent', 'pazar', 'vaha', 'tuzla', 'ocak', 'orman', 'bag', 'ova'];
+
 function zenginKartCiz(g, c) {
-  const yazi = c.yazi || '#ffffff';
-  g.fillStyle = c.renk || '#444';
-  g.fillRect(0, 0, KW, KH);
-  g.strokeStyle = 'rgba(255,255,255,.5)';
-  g.lineWidth = 4;
-  yuvarlak(g, 12, 12, KW - 24, KH - 24, 14);
-  g.stroke();
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = yazi;
-  if (c.alt) {
-    g.globalAlpha = 0.8;
-    sigdir(g, c.alt.toLocaleUpperCase(setDili()), KW / 2, 36, 130, 20);
-    g.globalAlpha = 1;
-  }
-  if (c.puan !== undefined) rozet(g, KW - 44, 44, 25, '#f0c75e', c.puan);
+  const tehlike = c.arka === 'bm-tehlike';
+  if (c.arka === 'yk-koy') {
+    fon(g, c.renk, KOY.indexOf(c.id.slice(5)), 230, 'koy');
+  } else if (c.arka === 'kr-siparis') {
+    const hedef = HEDEFLER.find((k) => setKarti('kr-' + k)?.ad === c.ad);
+    fon(g, c.renk, ARAZI['kr-' + hedef], 230, 'karo');
+  } else fon(g, c.renk, tehlike ? 15 : ROL[c.id], 230, 'rol');
+  g.fillStyle = '#fff1d2';
+  g.fillRect(0, 218, KW, KH - 218);
+  g.fillStyle = c.renk || '#10131c';
+  g.fillRect(0, 0, KW, 46);
+  g.fillStyle = '#fff9ea';
+  if (c.alt) sigdir(g, c.alt.toLocaleUpperCase(setDili()), c.puan ? 101 : 125, 29, 152, 22);
+  if (c.puan !== undefined) rozet(g, KW - 42, 40, 25, '#ffda78', c.puan);
   if (c.ust) {
-    g.fillStyle = 'rgba(0,0,0,.32)';
-    yuvarlak(g, 26, 58, KW - 52, 40, 12);
+    g.fillStyle = '#10131ce8';
+    yuvarlak(g, 16, 134, KW - 32, 36, 12);
     g.fill();
-    g.fillStyle = yazi;
-    sigdir(g, c.ust, KW / 2, 79, KW - 64, 26, false);
+    g.fillStyle = '#fff';
+    sigdir(g, c.ust, 125, 154, KW - 44, 26, false);
   }
-  if (c.simge) {
-    g.font = '70px sans-serif';
-    g.fillText(c.simge, KW / 2, c.ust ? 142 : 120);
+  if (tehlike && c.simge) {
+    g.font = '58px sans-serif';
+    g.fillText(c.simge, 125, 117);
   }
-  g.fillStyle = yazi;
-  sigdir(g, c.ad || '', KW / 2, c.ust ? 196 : 180, KW - 44, 32);
-  if (c.metin) {
-    g.fillStyle = 'rgba(250,246,236,.92)';
-    yuvarlak(g, 22, 218, KW - 44, KH - 240, 12);
-    g.fill();
-    g.fillStyle = '#24201a';
-    metinYaz(g, c.metin, KW / 2, 218 + (KH - 240) / 2, KW - 64, 20, 4);
-  }
+  g.fillStyle = '#fff9ea';
+  sigdir(g, c.ad || '', 125, 195, KW - 36, 33);
+  g.fillStyle = '#24201a';
+  metinYaz(g, c.metin, 125, 278, KW - 38, 21, 5);
+  cerceve(g, KH);
 }
 
 // Mağara karosu: kaya zemin, açık kenarlara giden geçitler (kenar: üst, sağ, alt, sol için '1'/'0'), ortada oda.
 function magaraCiz(g, c) {
-  g.fillStyle = '#231d18';
+  g.fillStyle = '#0c1c32';
   g.fillRect(0, 0, KW, KW);
+  g.globalAlpha = 0.48;
+  resimCiz(g, 2, 0, 0, KW, KW);
   g.globalAlpha = 0.18;
   for (let i = 0; i < 90; i++) {
     const x = (i * 97) % KW, y = (i * 53 + (i % 7) * 31) % KW;
@@ -272,14 +274,14 @@ function magaraCiz(g, c) {
   g.globalAlpha = 1;
   const k = String(c.kenar || '0000');
   const m = KW / 2, w = 84;
-  g.fillStyle = c.renk || '#5d4c3b';
+  g.fillStyle = '#2a808c';
   if (k[0] === '1') g.fillRect(m - w / 2, 0, w, m);
   if (k[1] === '1') g.fillRect(m, m - w / 2, m, w);
   if (k[2] === '1') g.fillRect(m - w / 2, m, w, m);
   if (k[3] === '1') g.fillRect(0, m - w / 2, m, w);
   g.beginPath(); g.arc(m, m, 66, 0, Math.PI * 2); g.fill();
   // Geçit ağızları: kenarda açık renk şerit (karolar birleşirken eşleşme kolay görünsün).
-  g.fillStyle = '#e8c98a';
+  g.fillStyle = '#a2fbf0';
   if (k[0] === '1') g.fillRect(m - w / 2, 0, w, 6);
   if (k[1] === '1') g.fillRect(KW - 6, m - w / 2, 6, w);
   if (k[2] === '1') g.fillRect(m - w / 2, KW - 6, w, 6);
@@ -290,86 +292,104 @@ function magaraCiz(g, c) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   if (c.simge) { g.font = '58px sans-serif'; g.fillText(c.simge, m, m - 14); }
-  g.fillStyle = 'rgba(20,16,12,.78)';
+  g.fillStyle = '#0e1a29ed';
   yuvarlak(g, 40, c.simge ? 150 : 104, KW - 80, c.metin ? 58 : 34, 10);
   g.fill();
   g.fillStyle = '#f4e6c8';
   sigdir(g, c.ad || '', m, c.simge ? 167 : 121, KW - 96, 22);
-  if (c.metin) { g.fillStyle = '#e8c98a'; metinYaz(g, c.metin, m, c.simge ? 192 : 146, KW - 92, 15, 2); }
+  if (c.metin) { g.fillStyle = '#a2fbf0'; metinYaz(g, c.metin, m, c.simge ? 192 : 146, KW - 92, 15, 2); }
 }
 
-// Kare karo (eylem/mevsim): renkli zemin, üstte tür, simge, ad, altta etki.
-function kareCiz(g, c) {
-  if (c.kenar) return magaraCiz(g, c);
-  const yazi = c.yazi || '#ffffff';
-  g.fillStyle = c.renk || '#444';
-  g.fillRect(0, 0, KW, KW);
-  g.strokeStyle = 'rgba(255,255,255,.45)';
-  g.lineWidth = 4;
-  yuvarlak(g, 10, 10, KW - 20, KW - 20, 14);
-  g.stroke();
+// Görseller çeviriden bağımsız kimliklere bağlı. Rol ve yer aynı sahneyi paylaşır.
+const ARAZI = {
+  'kr-orman': 0, 'kr-ocak': 1, 'kr-ova': 2, 'kr-bag': 10, 'kr-tuzla': 11, 'kr-vaha': 12, 'kr-pazar': 7, 'kr-baskent': 13,
+  'yk-e-orman': 0, 'yk-e-ocak': 1, 'yk-e-tarla': 2, 'yk-e-kovan': 3, 'yk-e-muhtar': 4, 'yk-e-dere': 5,
+  'yk-e-kahve': 6, 'yk-e-pazar': 7, 'yk-e-senlik': 8, 'yk-e-usta': 9,
+  'yk-m-ilk': 15, 'yk-m-yaz': 2, 'yk-m-son': 10, 'yk-m-kis': 14,
+};
+const YERLER = ['hastane', 'okul', 'uzay', 'korsan', 'sahil', 'restoran', 'sinema', 'hayvanat', 'kayak', 'ucak',
+  'banka', 'sirk', 'denizalti', 'karakol', 'dugun', 'kutuphane', 'hamam', 'pazar', 'stadyum', 'tren'];
+const ROL = {
+  'kv-koylu': 0, 'kv-vampir': 1, 'kv-doktor': 2, 'kv-gozcu': 3,
+  'mc-sadik': 4, 'mc-hain': 5, 'mc-lider': 6, 'ay-yabanci': 7,
+  'bm-r-rehber': 8, 'bm-r-hekim': 9, 'bm-r-dalgic': 10, 'bm-r-kazici': 11, 'bm-r-isikci': 12, 'bm-r-avci': 13,
+};
+const SET_KAPAK = { mc: 3, kv: 4, ay: 5, bm: 2, yk: 1, kr: 0, rs: 6 };
+
+function fon(g, renk, i, boy, tur) {
+  g.fillStyle = renk || '#34354c';
+  g.fillRect(0, 0, KW, boy);
+  resimCiz(g, i, 0, 0, KW, boy, tur);
+  const golge = g.createLinearGradient(0, 0, 0, boy);
+  golge.addColorStop(0, '#0d101844');
+  golge.addColorStop(0.38, '#0d101800');
+  golge.addColorStop(0.78, '#0d1018eb');
+  golge.addColorStop(1, '#0a0e16');
+  g.fillStyle = golge;
+  g.fillRect(0, 0, KW, boy);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = yazi;
-  if (c.alt) { g.globalAlpha = 0.85; sigdir(g, c.alt.toLocaleUpperCase(setDili()), KW / 2, 30, KW - 50, 18); g.globalAlpha = 1; }
-  if (c.simge) { g.font = '56px sans-serif'; g.fillText(c.simge, KW / 2, 82); }
-  sigdir(g, c.ad || '', KW / 2, 136, KW - 40, 30);
-  if (c.metin) {
-    g.fillStyle = 'rgba(0,0,0,.28)';
-    yuvarlak(g, 18, 158, KW - 36, 76, 10);
-    g.fill();
-    g.fillStyle = yazi;
-    metinYaz(g, c.metin, KW / 2, 196, KW - 50, 20, 3);
-  }
+}
+
+function serit(g, metin, renk, y = 33) {
+  if (!metin) return;
+  g.fillStyle = renk;
+  yuvarlak(g, 32, y - 18, KW - 64, 36, 18);
+  g.fill();
+  g.fillStyle = '#fffdf1';
+  sigdir(g, metin.toLocaleUpperCase(setDili()), KW / 2, y + 1, KW - 78, 20);
+}
+
+function cerceve(g, boy, renk = '#ffdf97') {
+  g.lineWidth = 4;
+  g.strokeStyle = renk;
+  yuvarlak(g, 8, 8, KW - 16, boy - 16, 13);
+  g.stroke();
+}
+
+// Açık eylem ve mevsim karoları. Kısa metinlerde daha büyük punto.
+function kareCiz(g, c) {
+  if (c.kenar) return magaraCiz(g, c);
+  fon(g, c.renk, ARAZI[c.id], KW, 'karo');
+  serit(g, c.alt, '#15212ad9');
+  g.fillStyle = '#fff9e9';
+  sigdir(g, c.ad || '', 125, 144, 216, 34);
+  g.fillStyle = '#fff0ce';
+  metinYaz(g, c.metin, 125, 201, 213, 23, 3);
+  cerceve(g, KW, '#fff0cd');
 }
 
 function altigenCiz(g, c) {
-  const m = KW / 2;
   g.save();
-  altigenYol(g, m, m, m - 1);
+  altigenYol(g, 125, 125, 125);
   g.clip();
-  g.fillStyle = c.renk || '#555';
-  g.fillRect(0, 0, KW, KW);
-  // Hafif doku: rastgele benekler (deterministik).
-  g.globalAlpha = 0.14;
-  for (let i = 0; i < 70; i++) {
-    g.fillStyle = i % 2 ? '#ffffff' : '#000000';
-    g.beginPath(); g.arc((i * 89) % KW, (i * 61 + (i % 5) * 23) % KW, 3 + (i % 4) * 2, 0, Math.PI * 2); g.fill();
-  }
-  g.globalAlpha = 1;
-  g.restore();
-  g.strokeStyle = 'rgba(255,255,255,.55)';
-  g.lineWidth = 5;
-  altigenYol(g, m, m, m - 8);
+  fon(g, c.renk, ARAZI[c.id], KW, 'karo');
+  g.fillStyle = '#fffbef';
+  sigdir(g, c.ad || '', 125, 150, 180, 34);
+  g.fillStyle = '#ffdc88';
+  if (c.alt) sigdir(g, c.alt, 125, 182, 146, 23);
+  g.strokeStyle = '#ffde91';
+  g.lineWidth = 6;
+  altigenYol(g, 125, 125, 115);
   g.stroke();
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  if (c.simge) { g.font = '66px sans-serif'; g.fillText(c.simge, m, 92); }
-  g.fillStyle = c.yazi || '#ffffff';
-  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 4;
-  sigdir(g, c.ad || '', m, 156, 170, 26);
-  if (c.alt) { g.globalAlpha = 0.9; sigdir(g, c.alt, m, 186, 150, 19, false); g.globalAlpha = 1; }
-  g.shadowBlur = 0;
+  g.restore();
 }
 
 function yuvarlakCiz(g, c) {
   const m = KW / 2;
+  const kagit = c.yazi || '#fffbe7';
   g.fillStyle = c.renk || '#555';
-  g.beginPath(); g.arc(m, m, m - 1, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.6)';
-  g.lineWidth = 8;
-  g.beginPath(); g.arc(m, m, m - 16, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(m, m, m, 0, Math.PI * 2); g.fill();
+  for (const [r, kalinlik] of [[114, 10], [95, 3]]) {
+    g.strokeStyle = kagit;
+    g.lineWidth = kalinlik;
+    g.beginPath(); g.arc(m, m, r, 0, Math.PI * 2); g.stroke();
+  }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = c.yazi || '#ffffff';
-  if (c.deger !== undefined) {
-    g.font = 'bold 130px sans-serif';
-    g.fillText(String(c.deger), m, m + 6);
-    if (c.simge) { g.font = '40px sans-serif'; g.fillText(c.simge, m, 52); }
-  } else if (c.simge) {
-    g.font = '118px sans-serif';
-    g.fillText(c.simge, m, m + 6);
-  }
+  g.fillStyle = kagit;
+  g.font = 'bold 144px sans-serif';
+  g.fillText(c.deger ?? c.simge ?? '', m, m + 8, 172);
 }
 
 function setYuzCiz(g, c) {
@@ -377,91 +397,67 @@ function setYuzCiz(g, c) {
   if (c.__bicim === 'altigen') return altigenCiz(g, c);
   if (c.__bicim === 'yuvarlak') return yuvarlakCiz(g, c);
   if (c.metin !== undefined || c.ust !== undefined || c.puan !== undefined) return zenginKartCiz(g, c);
-  const yazi = c.yazi || '#ffffff';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
   if (c.deger !== undefined) {
-    // Sayı kartı: kağıt zemin, renkli kenar, ortada büyük sayı, köşelerde küçük sayı.
-    g.fillStyle = '#f6f3ea';
+    g.fillStyle = c.renk;
     g.fillRect(0, 0, KW, KH);
-    g.strokeStyle = c.renk;
-    g.lineWidth = 14;
-    yuvarlak(g, 14, 14, KW - 28, KH - 28, 16);
-    g.stroke();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.strokeStyle = '#ffffff30';
+    for (let i = 0; i < 8; i++) {
+      g.beginPath();
+      g.ellipse(125, 175, 76 + i * 15, 115 + i * 16, 0.56, 0, 2 * Math.PI);
+      g.stroke();
+    }
+    g.fillStyle = '#fff7df';
+    g.beginPath(); g.arc(125, 175, 89, 0, 2 * Math.PI); g.fill();
     g.fillStyle = c.renk;
-    yuvarlak(g, 46, 74, KW - 92, KH - 148, 60);
-    g.fill();
-    g.fillStyle = '#ffffff';
-    g.font = 'bold 120px sans-serif';
-    g.fillText(c.deger, KW / 2, KH / 2 + 6);
-    g.fillStyle = c.renk;
-    g.font = 'bold 44px sans-serif';
-    g.fillText(c.deger, 46, 48);
-    g.save();
-    g.translate(KW, KH);
-    g.rotate(Math.PI);
-    g.fillText(c.deger, 46, 48);
-    g.restore();
+    sigdir(g, String(c.deger), 125, 182, 144, 148);
+    for (let i = 0; i < 2; i++) {
+      g.fillStyle = '#fff7df';
+      sigdir(g, String(c.deger), 49, 49, 60, 48);
+      g.translate(KW, KH); g.rotate(Math.PI);
+    }
+    cerceve(g, KH, '#fff7df');
     return;
   }
-  g.fillStyle = c.renk || '#444';
-  g.fillRect(0, 0, KW, KH);
-  g.strokeStyle = 'rgba(255,255,255,.55)';
-  g.lineWidth = 4;
-  yuvarlak(g, 14, 14, KW - 28, KH - 28, 14);
-  g.stroke();
-  g.fillStyle = yazi;
-  if (c.alt) {
-    g.globalAlpha = 0.8;
-    g.font = 'bold 24px sans-serif';
-    g.fillText(c.alt.toLocaleUpperCase(setDili()), KW / 2, 46);
-    g.globalAlpha = 1;
+  const yer = YERLER.indexOf(c.id.replace(/^ay-(r-)?/, ''));
+  const rol = ROL[c.id];
+  const resimli = yer >= 0 || rol !== undefined;
+  fon(g, c.renk, yer >= 0 ? yer : rol, KH, yer >= 0 ? 'yer' : 'rol');
+  serit(g, c.alt, '#10131cdb');
+  if (!resimli && c.simge) {
+    g.font = '108px sans-serif';
+    g.fillStyle = '#fff7da';
+    g.fillText(c.simge, 125, 164);
   }
-  if (c.simge) {
-    g.font = '118px sans-serif';
-    g.fillText(c.simge, KW / 2, KH / 2 - 6);
-    // Köşe simgesi: elde kartlar üst üste binince görünen sol şeritte kart tanınsın.
-    g.font = '40px sans-serif';
-    g.fillText(c.simge, 44, 92);
-  }
-  sigdir(g, c.ad || '', KW / 2, KH - 56, KW - 40, 40);
+  g.fillStyle = '#fff7e3';
+  sigdir(g, c.ad || '', 125, 287, KW - 34, 44);
+  cerceve(g, KH);
 }
 
 function setArkaCiz(g, a) {
-  const bicim = a.bicim && a.bicim !== 'kart' ? a.bicim : null;
-  if (!bicim) {
-    arkaCiz(g, { arka: a.renk || '#222', vurgu: a.vurgu || '#ccc' });
-  } else {
-    g.save();
-    bicimYolu(g, bicim);
-    g.clip();
-    g.fillStyle = a.renk || '#222';
-    g.fillRect(0, 0, KW, KW);
-    g.strokeStyle = a.vurgu || '#ccc';
-    g.globalAlpha = 0.35;
-    g.lineWidth = 2;
-    g.beginPath();
-    for (let i = -KW; i < KW * 2; i += 28) { g.moveTo(i, 0); g.lineTo(i + KW, KW); }
-    g.stroke();
-    g.globalAlpha = 1;
+  const bicim = a.bicim || 'kart';
+  const boy = bicim === 'kart' ? KH : KW;
+  g.save();
+  if (bicim !== 'kart') { bicimYolu(g, bicim); g.clip(); }
+  if (bicim === 'yuvarlak') {
+    yuvarlakCiz(g, { renk: a.renk, deger: a.yazi || '✦', yazi: a.vurgu });
     g.restore();
-    g.strokeStyle = a.vurgu || '#ccc';
-    g.lineWidth = 7;
-    if (bicim === 'altigen') altigenYol(g, KW / 2, KW / 2, KW / 2 - 12);
-    else if (bicim === 'yuvarlak') { g.beginPath(); g.arc(KW / 2, KW / 2, KW / 2 - 14, 0, Math.PI * 2); }
-    else yuvarlak(g, 12, 12, KW - 24, KW - 24, 12);
-    g.stroke();
+    return;
   }
+  const tehlike = a.id === 'bm-tehlike';
+  fon(g, a.renk, tehlike ? 15 : SET_KAPAK[a.id.split('-')[0]], boy, tehlike ? 'rol' : 'kapak');
+  g.strokeStyle = a.vurgu;
+  g.lineWidth = 6;
+  if (bicim === 'altigen') { altigenYol(g, 125, 125, 116); g.stroke(); }
+  else cerceve(g, boy, a.vurgu);
   if (a.yazi) {
-    const y = bicim ? KW / 2 : KH / 2 + 87;
-    g.fillStyle = a.renk || '#222';
-    yuvarlak(g, 40, y - 25, KW - 80, 50, 12);
-    g.fill();
-    g.fillStyle = a.vurgu || '#ccc';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    sigdir(g, a.yazi, KW / 2, y, KW - 100, bicim === 'yuvarlak' ? 40 : 30);
+    g.fillStyle = a.renk;
+    g.fillRect(0, boy * .61, KW, 62);
+    g.fillStyle = '#ffedae';
+    sigdir(g, a.yazi, 125, boy * .61 + 32, bicim === 'altigen' ? 132 : 206, 41);
   }
+  g.restore();
 }
 
 // Hücre çizimi: kart için biçim bilgisi eklenir (setYuzCiz biçimi okur).

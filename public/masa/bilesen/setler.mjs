@@ -56,8 +56,8 @@ export function setleriYukle(veri) {
   cevrilmis = new Map();
   if (veri && typeof veri === 'object') {
     if (veri.en && typeof veri.en === 'object') k.en = veri.en;
-    for (const [ad, a] of Object.entries(veri.arkalar || {})) if (a && typeof a === 'object') k.arkalar.set(ad, a);
-    for (const [ad, c] of Object.entries(veri.kartlar || {})) if (c && typeof c === 'object' && k.arkalar.has(c.arka)) k.kartlar.set(ad, c);
+    for (const [ad, a] of Object.entries(veri.arkalar || {})) if (a && typeof a === 'object') k.arkalar.set(ad, { ...a, id: ad });
+    for (const [ad, c] of Object.entries(veri.kartlar || {})) if (c && typeof c === 'object' && k.arkalar.has(c.arka)) k.kartlar.set(ad, { ...c, id: ad });
     for (const s of Array.isArray(veri.setler) ? veri.setler : []) {
       if (!s || typeof s.id !== 'string' || typeof s.ad !== 'string') continue;
       k.setler.push({
@@ -144,6 +144,7 @@ export function setHucresi({ kod, arka } = {}) {
 export const setHucreSayisi = () => kayit.hucre.size;
 // Atlas sürümü: paket etkinleşince artar (atlas yeniden çizilmeli, uv'ler yeniden hesaplanmalı).
 export const setSurum = () => kayit.surum;
+export function setResmiGeldi() { kayit.surum++; }
 export const aktifPaketler = () => [...kayit.aktif];
 // Atlas çizimi için sırayla: [{ arka } | { kart, bicim }] (yalnız etkin paketler).
 export function setHucreleri() {
