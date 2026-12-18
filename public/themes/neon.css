@@ -413,6 +413,8 @@
     & .person .avatar { width: 36px; height: 36px; font-size: 13px; outline: 2px solid #C084FC; outline-offset: 0; }
     & button.person:hover .avatar { outline-color: #22D3EE; }
     & .person-label { display: none; }
+    & .invite-face { width: 36px; height: 36px; }
+    & .invite-face .ic { width: 16px; height: 16px; }
     & .people-head {
       grid-area: 1 / 1 / -1 / 2;
       align-self: end;

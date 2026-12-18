@@ -253,6 +253,7 @@ body::after {
 .person:nth-child(even) .person-face::before { background-image: url('kis/bere-2.svg'); }
 .person:nth-child(even) .person-face::after { background-image: url('kis/hirka-2.svg'); }
 .person-rec, .person-mic, .person-mod { z-index: 2; }
+.invite-face { margin-bottom: 16px; } /* davet koltuğu kişilerin hırka payıyla aynı hizada */
 :root .people-row { padding-top: 24px; } /* berenin taşan üstü kırpılmasın (telefonda satır yatay kayar) */
 
 /* Masaüstünde Odadakiler sağ sütunun tepesinde, sohbetin üstünde durur (sabit yükseklik; kalabalıksa kendi içinde

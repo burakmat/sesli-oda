@@ -196,11 +196,12 @@ button.topbar-now:hover:where(:not(:disabled)) { background: var(--surface-3); b
 }
 /* Çalıyor göstergesi: üç küçük çubuk (duraklatılınca durur) */
 .now-eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 14px; flex-shrink: 0; }
-.now-eq i { flex: 1; height: 40%; border-radius: var(--radius-pill); background: var(--accent); }
+.now-eq i { flex: 1; height: 100%; border-radius: var(--radius-pill); background: var(--accent); transform: scaleY(.4); transform-origin: bottom; }
+/* Boy değil ölçek oynar: çubuk çalarken sürekli döner, height her karede yerleşim hesaplatırdı */
 .topbar-now.is-playing .now-eq i { animation: eq .9s ease-in-out infinite alternate; }
 .topbar-now.is-playing .now-eq i:nth-child(2) { animation-delay: -.3s; }
 .topbar-now.is-playing .now-eq i:nth-child(3) { animation-delay: -.6s; }
-@keyframes eq { from { height: 25%; } to { height: 100%; } }
+@keyframes eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 
 /* Mikrofon + ses eşiği: tek hap, ikisi de tek dokunuş uzakta; kapalı mikrofon dolu tehlike rengi */
 .mic-group {
@@ -637,6 +638,29 @@ button.person:active:not(:disabled) { transform: none; }
 .person-label { display: flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; min-width: 0; font-size: 12px; font-weight: 600; line-height: 16px; }
 .person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .person.speaking .person-name { color: var(--live); }
+/* Davet koltuğu: kişi sırasının sonunda boş, kesik çizgili bir yer. Basınca link kopyalanır, artı işareti onaya
+   döner (ikisi üst üste durur; yalnız opacity + transform oynar). Odada tek başına olan, çağıracağı yeri burada görür. */
+.invite-face {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-round);
+  color: var(--muted);
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.invite-face .ic { grid-area: 1 / 1; width: 20px; height: 20px; stroke-width: 2.25; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), filter var(--dur) var(--ease); }
+.invite-face .ic-done, .person-invite.is-done .ic-plus { opacity: 0; transform: scale(.5); filter: blur(2px); }
+.person-invite.is-done .ic-done { opacity: 1; transform: none; filter: none; }
+.person-invite .person-name { color: var(--muted); transition: color var(--dur-fast) var(--ease); }
+.person-invite.is-done .invite-face { border-style: solid; border-color: var(--live); color: var(--live); background: var(--live-soft); }
+.person-invite.is-done .person-name { color: var(--live); }
+@media (hover: hover) and (pointer: fine) {
+  button.person-invite:hover:where(:not(:disabled)) .invite-face { border-color: var(--accent); color: var(--accent); }
+  button.person-invite:hover:where(:not(:disabled)) .person-name { color: var(--text); }
+}
+button.person-invite:active:not(:disabled) .invite-face { transform: scale(.94); }
 .person-you { flex-shrink: 0; padding: 0 5px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; line-height: 15px; }
 
 /* Odadakiler kutusu: kişi başına ses ayarı */
@@ -795,7 +819,8 @@ button.send .ic { width: 18px; height: 18px; margin-left: -2px; }
 
 /* ---------- Açılır kutular ---------- */
 .now-pop { width: min(320px, calc(100vw - 32px)); }
-.now-pop:popover-open { display: grid; gap: var(--space-3); }
+.now-pop { gap: var(--space-3); } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+.now-pop:popover-open { display: grid; }
 .now-pop-title { font-family: var(--font-display); font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .now-pop-controls { display: flex; align-items: center; gap: var(--space-2); }
 .now-pop-controls .vol { flex: 1; min-width: 0; margin-left: var(--space-1); }
@@ -804,7 +829,8 @@ button.send .ic { width: 18px; height: 18px; margin-left: -2px; }
 .now-pop-room { justify-self: end; }
 
 .settings-pop { width: min(340px, calc(100vw - 32px)); padding: var(--space-2); }
-.settings-pop:popover-open { display: grid; gap: var(--space-2); }
+.settings-pop { gap: var(--space-2); } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+.settings-pop:popover-open { display: grid; }
 .settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) var(--space-2); border-bottom: var(--border-w) solid var(--border); }
 .settings .check { color: var(--text); }
 .settings .field-inline { color: var(--text); font-weight: 400; }
@@ -830,7 +856,8 @@ button.send .ic { width: 18px; height: 18px; margin-left: -2px; }
 .usage p { margin: var(--space-1) 0 0; }
 
 .speed-pop { width: min(260px, calc(100vw - 32px)); padding: var(--space-3); }
-.speed-pop:popover-open { display: grid; gap: 10px; }
+.speed-pop { gap: 10px; } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+.speed-pop:popover-open { display: grid; }
 .speed-pop p { margin: 0; }
 .speed-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .speed-opt { height: 36px; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -855,7 +882,8 @@ button.ctl.speed-btn { width: auto; min-width: 40px; padding: 0 8px; }
 }
 #fq-btn[aria-pressed="true"] { color: var(--accent); }
 .fq-pop { width: min(300px, calc(100vw - 32px)); padding: var(--space-3); overflow-y: auto; }
-.fq-pop:popover-open { display: grid; gap: 8px; }
+.fq-pop { gap: 8px; } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+.fq-pop:popover-open { display: grid; }
 .fq-pop p { margin: 0; }
 .fq-list { display: grid; gap: 4px; }
 .fq-list .fq-option { justify-content: flex-start; min-height: 40px; }
@@ -867,7 +895,8 @@ button.ctl.speed-btn { width: auto; min-width: 40px; padding: 0 8px; }
 button.ctl.sub-btn { width: auto; min-width: 40px; padding: 0 8px; font-weight: 700; font-size: 12px; letter-spacing: .04em; }
 button.ctl.sub-btn[aria-pressed="true"] { color: var(--accent); }
 .sub-pop { width: min(280px, calc(100vw - 32px)); padding: var(--space-3); }
-.sub-pop:popover-open { display: grid; gap: 10px; }
+.sub-pop { gap: 10px; } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+.sub-pop:popover-open { display: grid; }
 .sub-pop p { margin: 0; }
 .sub-pop .field-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text); }
 .sub-pop select { max-width: 160px; }
@@ -902,7 +931,8 @@ button.ctl.sub-btn[aria-pressed="true"] { color: var(--accent); }
 .speed-label { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .sfx-pop { width: min(340px, calc(100vw - 32px)); padding: var(--space-3); }
-.sfx-pop:popover-open { display: grid; gap: 10px; }
+.sfx-pop { gap: 10px; } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+.sfx-pop:popover-open { display: grid; }
 .sfx { display: flex; gap: 6px; flex-wrap: wrap; }
 .sfx-custom:empty { display: none; }
 .sfx-btn { width: 42px; height: 42px; padding: 0; font-size: 20px; border-radius: var(--radius-pill); }
@@ -930,7 +960,8 @@ button.ctl.sub-btn[aria-pressed="true"] { color: var(--accent); }
 .sfx-note { margin: 0; }
 
 #rec-pop { display: none; }
-#rec-pop:popover-open { display: grid; gap: 10px; }
+#rec-pop { gap: 10px; } /* kapanırken de aynı aralık (base.css .pop kapanışı) */
+#rec-pop:popover-open { display: grid; }
 #rec-pop p { margin: 0; }
 
 .gate-pop { width: min(300px, calc(100vw - 32px)); }
@@ -938,7 +969,8 @@ button.ctl.sub-btn[aria-pressed="true"] { color: var(--accent); }
 .mic-settings p { margin: 0; }
 .mic-label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
 .meter { position: relative; height: 8px; background: var(--surface-2); border-radius: var(--radius-pill); overflow: hidden; }
-.meter-fill { height: 100%; width: 0; background: var(--border-strong); transition: width .05s linear; }
+/* Dolgu genişlik değil ölçekle (app.js transform yazar): ölçüm saniyede onlarca kez gelir, yerleşim hesaplatmaz */
+.meter-fill { height: 100%; width: 100%; background: var(--border-strong); transform: scaleX(0); transform-origin: left; }
 .meter-fill.open { background: var(--live); }
 .meter-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
 
@@ -961,8 +993,8 @@ button.ctl.sub-btn[aria-pressed="true"] { color: var(--accent); }
 #screen-video { display: block; width: 100%; max-height: min(70vh, calc(100dvh - var(--topbar-h) - 160px)); background: var(--bg); }
 
 /* ---------- Oda ayarları penceresi: başlık, bölümler (Tema, Şifre, Birleştirme, Yönetim), alt eylem ---------- */
-dialog.room-settings { width: min(480px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
-dialog.room-settings[open] { display: flex; flex-direction: column; }
+dialog.room-settings { width: min(480px, calc(100vw - 32px)); padding: 0; overflow: hidden; flex-direction: column; }
+dialog.room-settings[open] { display: flex; }
 .room-settings > .dialog-head { flex-shrink: 0; align-items: center; margin: 0; padding: var(--space-5) var(--space-5) var(--space-4); border-bottom: var(--border-w) solid var(--border); }
 .room-settings .dialog-close { margin: -4px -8px 0 0; align-self: flex-start; }
 .rs-emblem { display: contents; }
@@ -1082,8 +1114,8 @@ dialog.room-settings[open] { display: flex; flex-direction: column; }
 .room-settings > .dialog-actions { flex-shrink: 0; margin: 0; padding: var(--space-3) var(--space-5); border-top: var(--border-w) solid var(--border); }
 
 /* ---------- Birleşme isteği penceresi: iki oda, kim istedi, uyarı, kalan süre, Kabul / Reddet ---------- */
-dialog.merge-dialog { width: min(420px, calc(100vw - 32px)); text-align: center; }
-dialog.merge-dialog[open] { display: grid; gap: var(--space-3); }
+dialog.merge-dialog { width: min(420px, calc(100vw - 32px)); text-align: center; gap: var(--space-3); }
+dialog.merge-dialog[open] { display: grid; }
 .merge-rooms { display: flex; align-items: flex-start; justify-content: center; gap: var(--space-3); margin: var(--space-1) 0 var(--space-2); }
 .merge-room { display: grid; justify-items: center; gap: var(--space-2); width: 120px; min-width: 0; }
 .merge-room .room-emblem { width: 56px; height: 56px; font-size: 24px; border-radius: var(--radius-l); }
@@ -1297,7 +1329,9 @@ dialog.merge-dialog[open] { display: grid; gap: var(--space-3); }
   button.tabbar-btn:hover:where(:not(:disabled)) { background: none; color: var(--text); }
   button.tabbar-btn:active:not(:disabled) { transform: none; }
   button.tabbar-btn:focus-visible { outline-offset: -4px; border-radius: var(--radius-m); }
-  .tabbar-btn .ic { width: 22px; height: 22px; padding: 4px 16px; box-sizing: content-box; border-radius: var(--radius-pill); transition: background var(--dur-fast) var(--ease); }
+  .tabbar-btn .ic { width: 22px; height: 22px; padding: 4px 16px; box-sizing: content-box; border-radius: var(--radius-pill); transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+  /* Basınca ikon hapı hafifçe içe göçer: sekme değişimi anlıktır (günde onlarca kez), dokunuşun duyulduğunu bu söyler */
+  button.tabbar-btn:active:not(:disabled) .ic { transform: scale(.9); }
   .tabbar-btn.active { color: var(--text); }
   .tabbar-btn.active .ic { background: var(--accent-soft); color: var(--accent); }
   .tabbar-btn .unread-dot { position: absolute; top: 7px; left: calc(50% + 12px); box-shadow: 0 0 0 2px var(--surface); }
@@ -1320,20 +1354,24 @@ dialog.merge-dialog[open] { display: grid; gap: var(--space-3); }
   .quick-emojis button { width: 40px; height: 40px; }
 }
 
-/* Odaya girince üst çubuk iner, bölümler sırayla yükselir */
-.room .topbar { animation: drop .45s cubic-bezier(.2, .8, .2, 1) backwards; }
-.room .layout > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
-.room .layout > :nth-child(1) { animation-delay: .1s; }
-.room .layout > :nth-child(2) { animation-delay: .2s; }
+/* Odaya girince üst çubuk iner, bölümler sırayla yükselir. Kısa tutulur: oda her girişte görülür, giriş
+   bitmeden kişi zaten bir şeye basmak ister. */
+.room .topbar { animation: drop .35s var(--ease) backwards; }
+.room .layout > * { animation: rise .4s var(--ease) backwards; }
+.room .layout > :nth-child(1) { animation-delay: 50ms; }
+.room .layout > :nth-child(2) { animation-delay: 110ms; }
 
-/* Sekme ve sayfa değişimleri */
-#queue-view, #history-view, #videos-view, #games, #game-tier, #game-timing, #tier-home, #tier-edit { animation: rise-sm .3s ease-out; }
+/* Sekme ve sayfa değişimleri: kısa ve hızlı başlayan bir yükselme (günde onlarca kez görülür) */
+#queue-view, #history-view, #videos-view, #games, #radio, #game-tier, #game-timing, #tier-home, #tier-edit { animation: rise-sm .22s var(--ease); }
 
-/* Yeni gelenler: kişiler, sohbet mesajları */
-.people-list li { animation: rise-sm .3s ease-out; }
-.person { animation: pop .4s cubic-bezier(.3, 1.4, .5, 1) backwards; }
-.chat-list > li { animation: rise-sm .25s ease-out; }
-.chat-msg.mine { animation-name: fade-in; }
+/* Yeni gelenler: kişiler, sohbet mesajları. Yalnız yeni eklenen satır oynar (app.js .is-new verir, oynayınca
+   kaldırır): yoksa sohbet ya da Odadakiler gizlenip yeniden göründükçe (telefonda Sohbet sekmesi, Sıra ↔ Sohbet)
+   bütün satırlar baştan oynardı. */
+.people-list li.is-new:not(.is-focus) { animation: rise-sm .22s var(--ease); }
+.person.is-new { animation: person-in .35s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+@keyframes person-in { from { opacity: 0; transform: scale(.8); } }
+.chat-list > li.is-new { animation: rise-sm .2s var(--ease); }
+.chat-msg.mine.is-new { animation-name: fade-in; }
 
 /* ---------- Amuda kalkan eşek (public/esek.js) ---------- */
 .esek-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; align-content: center; gap: 6px;
@@ -1419,7 +1457,7 @@ button.account-chip:active:not(:disabled) { transform: none; background: var(--s
 /* Oda kartları ızgarası: satırdaki kartlar aynı boyda */
 .room-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 @media (min-width: 760px) { .room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1200px) { .room-grid:has(> li:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .room-grid:has(> li:nth-child(3):not(.room-promo)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .room-grid > li { display: flex; min-width: 0; }
 
 /* Oda kartı: kartın tamamı tek düğme. Üstte tema resmi (köşelerde rozetler), altında ad +
@@ -1446,8 +1484,10 @@ button.room-card {
 button.room-card:hover:where(:not(:disabled, [aria-disabled=true])) {
   background: var(--surface);
   border-color: var(--border-strong);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-2);
+}
+/* Kalkma yalnız gerçek imleçte: dokunmatikte :hover dokunuştan sonra takılı kalır, kart havada asılı görünürdü */
+@media (hover: hover) and (pointer: fine) {
+  button.room-card:hover:where(:not(:disabled, [aria-disabled=true])) { transform: translateY(-2px); box-shadow: var(--shadow-2); }
 }
 button.room-card:active:not(:disabled) { transform: none; }
 button.room-card:active:where(:not(:disabled, [aria-disabled=true])) { border-color: var(--accent); }
@@ -1470,10 +1510,12 @@ button.room-card.is-full { cursor: not-allowed; }
   right: var(--space-3);
   transition: transform var(--dur) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.room-grid > li:has(> button.room-card:hover:where(:not(:disabled, [aria-disabled=true]))) .room-manage,
-.room-grid > li:has(> .room-manage:hover) > button.room-card:where(:not(:disabled)) { transform: translateY(-2px); }
-.room-grid > li:has(> .room-manage:hover) > button.room-card:where(:not(:disabled)) { border-color: var(--border-strong); box-shadow: var(--shadow-2); }
-.room-grid > li:has(> .room-manage:hover) .room-manage { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .room-grid > li:has(> button.room-card:hover:where(:not(:disabled, [aria-disabled=true]))) .room-manage,
+  .room-grid > li:has(> .room-manage:hover) > button.room-card:where(:not(:disabled)) { transform: translateY(-2px); }
+  .room-grid > li:has(> .room-manage:hover) > button.room-card:where(:not(:disabled)) { border-color: var(--border-strong); box-shadow: var(--shadow-2); }
+  .room-grid > li:has(> .room-manage:hover) .room-manage { transform: translateY(-2px); }
+}
 .room-grid { --pv-h: clamp(152px, 48cqi, 300px); }
 
 /* Liste yüklenirken (lobby.js skeletonCard): gerçek kartla aynı iskelet ve dış ölçü, üstünden sakin bir parıltı geçer.
@@ -1633,6 +1675,31 @@ button.room-card.is-busy .room-go {
   color: var(--accent-contrast);
 }
 .room-card.is-full .room-go { background: transparent; color: var(--muted); }
+
+/* Az oda varken listenin altındaki "kendi odan" şeridi (lobby.js promoItem): ızgaranın bütün sütunlarını kaplar.
+   Başlıkta istek/açma düğmesi yoksa (üyenin bekleyen isteği var) şerit de yok. */
+.room-grid > li.room-promo {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-w) dashed var(--border-strong);
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+#lobby-rooms:has(#request-open[hidden]):has(#create-open[hidden]) .room-promo { display: none; }
+.room-promo-art { width: 76px; flex-shrink: 0; }
+.room-promo-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.room-promo-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.room-promo-sub { color: var(--muted); font-size: 14px; }
+.room-promo-go { flex-shrink: 0; }
+@media (max-width: 559px) {
+  .room-grid > li.room-promo { flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); }
+  .room-promo-art { width: 56px; }
+  .room-promo-text { flex-basis: calc(100% - 56px - var(--space-3)); }
+  .room-promo-go { width: 100%; }
+}
 
 /* Boş liste: başlık + üç adım şeridi (w2g) + eylem */
 .room-empty {
