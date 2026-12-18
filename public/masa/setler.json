@@ -1700,20 +1700,20 @@
    "aciklama": "Haritayı altıgen karolarla keşfet, hanlarından ürün topla, kervanınla siparişleri teslim et.",
    "oyuncuYerleri": [
     [
-     -72,
-     46
+     -42,
+     20
     ],
     [
-     58,
-     46
+     26,
+     20
     ],
     [
-     58,
-     -50
+     26,
+     -27
     ],
     [
-     -72,
-     -50
+     -42,
+     -27
     ]
    ],
    "kurallar": [
@@ -1734,8 +1734,8 @@
     },
     {
      "ad": "Arazi",
-     "x": -82,
-     "z": -14,
+     "x": -36,
+     "z": -8,
      "kartlar": [
       [
        "kr-orman",
@@ -1769,7 +1769,7 @@
     },
     {
      "ad": "Sayılar",
-     "x": -82,
+     "x": -36,
      "z": 4,
      "kartlar": [
       [
@@ -1800,8 +1800,8 @@
     },
     {
      "ad": "Siparişler",
-     "x": 82,
-     "z": -14,
+     "x": 36,
+     "z": -8,
      "kartlar": [
       [
        "kr-o01",
@@ -1887,8 +1887,8 @@
     },
     {
      "ad": "Kereste",
-     "x": -24,
-     "z": -50,
+     "x": -16,
+     "z": -27,
      "acik": true,
      "kartlar": [
       [
@@ -1899,8 +1899,8 @@
     },
     {
      "ad": "Üzüm",
-     "x": -12,
-     "z": -50,
+     "x": -8,
+     "z": -27,
      "acik": true,
      "kartlar": [
       [
@@ -1912,7 +1912,7 @@
     {
      "ad": "Taş",
      "x": 0,
-     "z": -50,
+     "z": -27,
      "acik": true,
      "kartlar": [
       [
@@ -1923,8 +1923,8 @@
     },
     {
      "ad": "Buğday",
-     "x": 12,
-     "z": -50,
+     "x": 8,
+     "z": -27,
      "acik": true,
      "kartlar": [
       [
@@ -1935,8 +1935,8 @@
     },
     {
      "ad": "Tuz",
-     "x": 24,
-     "z": -50,
+     "x": 16,
+     "z": -27,
      "acik": true,
      "kartlar": [
       [
@@ -1948,13 +1948,13 @@
     {
      "figur": "canavar",
      "renk": 10,
-     "x": 82,
-     "z": 10
+     "x": 36,
+     "z": 6
     },
     {
      "zar": 2,
-     "x": -84,
-     "z": 22
+     "x": -38.25,
+     "z": 12
     },
     {
      "figur": "piyon",
@@ -1968,15 +1968,16 @@
      "adet": 5,
      "x": 4,
      "z": 0,
-     "ara": 3.2
+     "ara": 4,
+     "sutun": 3
     },
     {
      "figur": "kale",
      "oyuncu": true,
      "adet": 2,
-     "x": 4,
-     "z": 5,
-     "ara": 3.6
+     "x": 12,
+     "z": 4,
+     "ara": 4
     }
    ]
   },
@@ -1990,20 +1991,20 @@
    "aciklama": "İşçi yerleştirme: dört mevsim boyunca kaynak topla, yapılar ve köylülerle kendi köyünü kur.",
    "oyuncuYerleri": [
     [
-     -66,
-     46
+     -40,
+     19
     ],
     [
-     56,
-     46
+     36,
+     19
     ],
     [
-     56,
-     -50
+     24,
+     19
     ],
     [
-     -72,
-     -50
+     -28,
+     19
     ]
    ],
    "kurallar": [
@@ -2017,104 +2018,104 @@
    "parcalar": [
     {
      "kart": "yk-e-orman",
-     "x": -28,
-     "z": -20,
+     "x": -25.0,
+     "z": -10.0,
      "acik": true
     },
     {
      "kart": "yk-e-ocak",
-     "x": -14,
-     "z": -20,
+     "x": -12.5,
+     "z": -10.0,
      "acik": true
     },
     {
      "kart": "yk-e-tarla",
-     "x": 0,
-     "z": -20,
+     "x": 0.0,
+     "z": -10.0,
      "acik": true
     },
     {
      "kart": "yk-e-kovan",
-     "x": 14,
-     "z": -20,
+     "x": 12.5,
+     "z": -10.0,
      "acik": true
     },
     {
      "kart": "yk-e-muhtar",
-     "x": 28,
-     "z": -20,
+     "x": 25.0,
+     "z": -10.0,
      "acik": true
     },
     {
      "kart": "yk-e-dere",
-     "x": -28,
-     "z": -7,
+     "x": -25.0,
+     "z": 2.5,
      "acik": true
     },
     {
      "kart": "yk-e-kahve",
-     "x": -14,
-     "z": -7,
+     "x": -12.5,
+     "z": 2.5,
      "acik": true
     },
     {
      "kart": "yk-e-pazar",
-     "x": 0,
-     "z": -7,
+     "x": 0.0,
+     "z": 2.5,
      "acik": true
     },
     {
      "kart": "yk-e-senlik",
-     "x": 14,
-     "z": -7,
+     "x": 12.5,
+     "z": 2.5,
      "acik": true
     },
     {
      "kart": "yk-e-usta",
-     "x": 28,
-     "z": -7,
+     "x": 25.0,
+     "z": 2.5,
      "acik": true
     },
     {
      "kart": "yk-m-ilk",
-     "x": -52,
-     "z": -30.0,
+     "x": -38,
+     "z": -16.0,
      "acik": true
     },
     {
      "kart": "yk-m-yaz",
-     "x": -52,
-     "z": -20.5,
+     "x": -38,
+     "z": -6.5,
      "acik": true
     },
     {
      "kart": "yk-m-son",
-     "x": -52,
-     "z": -11.0,
+     "x": -38,
+     "z": 3.0,
      "acik": true
     },
     {
      "kart": "yk-m-kis",
-     "x": -52,
-     "z": -1.5,
+     "x": -38,
+     "z": 12.5,
      "acik": true
     },
     {
      "figur": "kup",
      "renk": 13,
-     "x": -52,
-     "z": -30
+     "x": -38,
+     "z": -16
     },
     {
      "figur": "piyon",
      "renk": 11,
-     "x": -52,
-     "z": 10
+     "x": 38,
+     "z": -4
     },
     {
      "ad": "Odun",
-     "x": -30.0,
-     "z": -38,
+     "x": -20,
+     "z": -21,
      "acik": true,
      "kartlar": [
       [
@@ -2125,8 +2126,8 @@
     },
     {
      "ad": "Buğday",
-     "x": -19.5,
-     "z": -38,
+     "x": -12,
+     "z": -21,
      "acik": true,
      "kartlar": [
       [
@@ -2137,8 +2138,8 @@
     },
     {
      "ad": "Taş",
-     "x": -9.0,
-     "z": -38,
+     "x": -4,
+     "z": -21,
      "acik": true,
      "kartlar": [
       [
@@ -2149,8 +2150,8 @@
     },
     {
      "ad": "Bal",
-     "x": 1.5,
-     "z": -38,
+     "x": 4,
+     "z": -21,
      "acik": true,
      "kartlar": [
       [
@@ -2161,8 +2162,8 @@
     },
     {
      "ad": "Puan",
-     "x": 12.0,
-     "z": -38,
+     "x": 12,
+     "z": -21,
      "acik": true,
      "kartlar": [
       [
@@ -2173,8 +2174,8 @@
     },
     {
      "ad": "Puan",
-     "x": 22.5,
-     "z": -38,
+     "x": 20,
+     "z": -21,
      "acik": true,
      "kartlar": [
       [
@@ -2185,8 +2186,8 @@
     },
     {
      "ad": "Köy",
-     "x": 46,
-     "z": 12,
+     "x": 38,
+     "z": 7,
      "kartlar": [
       [
        "yk-k-degirmen",
@@ -2354,8 +2355,8 @@
     },
     {
      "ad": "Karolar",
-     "x": -80,
-     "z": -36,
+     "x": -30,
+     "z": -11,
      "kartlar": [
       [
        "bm-tunel",
@@ -2405,8 +2406,8 @@
     },
     {
      "ad": "Tehlike",
-     "x": -80,
-     "z": -12,
+     "x": -30,
+     "z": 4,
      "kartlar": [
       [
        "bm-t-sessiz",
@@ -2441,43 +2442,43 @@
     {
      "kart": "bm-r-rehber",
      "x": -20,
-     "z": -50,
+     "z": -25,
      "acik": true
     },
     {
      "kart": "bm-r-hekim",
      "x": -12,
-     "z": -50,
+     "z": -25,
      "acik": true
     },
     {
      "kart": "bm-r-dalgic",
      "x": -4,
-     "z": -50,
+     "z": -25,
      "acik": true
     },
     {
      "kart": "bm-r-kazici",
      "x": 4,
-     "z": -50,
+     "z": -25,
      "acik": true
     },
     {
      "kart": "bm-r-isikci",
      "x": 12,
-     "z": -50,
+     "z": -25,
      "acik": true
     },
     {
      "kart": "bm-r-avci",
      "x": 20,
-     "z": -50,
+     "z": -25,
      "acik": true
     },
     {
      "ad": "Can",
-     "x": 80,
-     "z": -36,
+     "x": 30,
+     "z": -10,
      "acik": true,
      "kartlar": [
       [
@@ -2488,8 +2489,8 @@
     },
     {
      "ad": "Kalıntı",
-     "x": 80,
-     "z": -22,
+     "x": 30,
+     "z": 0,
      "acik": true,
      "kartlar": [
       [
@@ -2502,8 +2503,8 @@
      "figur": "canavar",
      "renk": 10,
      "adet": 3,
-     "x": 72,
-     "z": 40,
+     "x": 25.5,
+     "z": 12,
      "ara": 4.5
     },
     {
@@ -2514,8 +2515,8 @@
     },
     {
      "zar": 2,
-     "x": -82,
-     "z": 14
+     "x": -32,
+     "z": 15
     }
    ]
   },

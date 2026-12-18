@@ -78,13 +78,13 @@ test('fark: aynı liste boş sonuç; eklenen, silinen, değişen', async () => {
 
 test('kamera: sinirla, HAZIR, yaklas, kaydir, dondur', async () => {
   const k = await yukle('kamera');
-  assert.deepEqual(k.sinirla({ uzaklik: 9999, egim: 5, hedef: [999, -999], yon: 400 }), { uzaklik: 220, egim: 25, hedef: [100, -60], yon: 40 });
+  assert.deepEqual(k.sinirla({ uzaklik: 9999, egim: 5, hedef: [999, -999], yon: 400 }), { uzaklik: 380, egim: 25, hedef: [100, -60], yon: 40 });
   assert.equal(k.sinirla({ uzaklik: 1, egim: 99, hedef: [0, 0], yon: -10 }).yon, 350);
   assert.deepEqual(k.MASA, { x: 100, z: 60 });
   for (const h of Object.values(k.HAZIR)) assert.deepEqual(k.sinirla(h), h);
   const u = k.HAZIR.ustten;
   assert.ok(k.yaklas(u, 2).uzaklik < u.uzaklik);
-  assert.equal(k.yaklas(u, 1e-9).uzaklik, 220);
+  assert.equal(k.yaklas(u, 1e-9).uzaklik, 380);
   assert.equal(k.yaklas(u, 1e9).uzaklik, 40);
   assert.equal(u.uzaklik, 95); // girdi değişmez
   const g = k.kaydir(u, 100, 0);
@@ -1049,4 +1049,35 @@ test('set kartları: yazıları sitenin diliyle çizilir, her yazının İngiliz
     assert.equal(st.setSurum(), ayni);
   } finally { st.kartDiliSec('tr'); }
   assert.equal(kartAdi({ k: 'mc-hain' }), 'Hain');
+});
+
+test('hazır oyunlar: dik telefon ekranında ilk dizilimin iki kenarı da görünür', async () => {
+  const { hazirKamera } = await yukle('kamera');
+  const { setParcalari, VERI, boyOf } = require('../games/masa/setler');
+  const oran = 268 / 630;
+  for (const st of VERI.setler) {
+    const { parcalar } = setParcalari(st.id, st.kisi?.[1]);
+    const konumlar = parcalar.map((p) => {
+      const kart = p.kod || p.kodlar?.[0];
+      return { ...p, yarim: kart ? Math.max(4.4, boyOf(kart) * 0.55) : 2 };
+    });
+    const k = hazirKamera('ustten', { parcalar: konumlar, oran, kenar: { ust: 0.09, alt: 0.09 } });
+    for (const p of konumlar) {
+      const derinlik = k.uzaklik - (p.z + p.yarim - k.hedef[1]) * Math.cos(k.egim * Math.PI / 180);
+      assert.ok(Math.abs(p.x - k.hedef[0]) + p.yarim < derinlik * oran * Math.tan(Math.PI / 8), st.id);
+    }
+  }
+});
+
+test('kart ve arka yüz görsellerinin kimliği dil değişince korunur', async () => {
+  const st = await yukle('bilesen/setler');
+  const veri = require('../public/masa/setler.json');
+  st.setleriYukle(veri);
+  try {
+    for (const dil of ['tr', 'en']) {
+      st.kartDiliSec(dil);
+      for (const k of Object.keys(veri.kartlar)) assert.equal(st.setKarti(k).id, k);
+      for (const k of Object.keys(veri.arkalar)) assert.equal(st.setArkasi(k).id, k);
+    }
+  } finally { st.kartDiliSec('tr'); }
 });

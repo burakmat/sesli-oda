@@ -243,6 +243,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
       return;
     }
     if (b.id && b.masa) {
+      ipucu(null);
       olay({ tur: 'bas', id: b.id, x: b.masa[0], z: b.masa[1] });
       if (e.pointerType !== 'mouse') {
         uzunBasma = { id: b.id, x: e.clientX, y: e.clientY, sayac: setTimeout(() => {
@@ -315,7 +316,7 @@ export function bagla(canvas, { cizim, ag, hud, kameraAl, kameraKoy, kameraHazir
       const hedef = el ? (uyar ? b.id : null) : b.id;
       if (hedef !== ustteki) cizim.vurgula(hedef);
       ustteki = hedef;
-      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, hedef: uyar ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
+      if (!dokunuslar.size) ipucu({ x: e.clientX, y: e.clientY, ...(!el && b.id ? { id: b.id } : {}), hedef: uyar ? 'deste' : masaUstu(b.masa) ? 'masa' : null, alt: !!e.altKey });
       return;
     }
     if (b.masa) olay({ tur: 'hareket', x: b.masa[0], z: b.masa[1] });

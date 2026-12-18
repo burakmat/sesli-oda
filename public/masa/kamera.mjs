@@ -13,7 +13,7 @@ export const HAZIR = {
 // Parça kendi yarı boyunu (p.yarim) verirse o kullanılır (ör. 12 birimlik karo).
 const YARIM = { kart: 4.4, deste: 4.4, pul: 2.2, zar: 1, tahta: 25, figur: 2 };
 const PAY = 8;              // çerçeve kenarında bırakılan boşluk (birim)
-const USTTEN_ARALIK = [55, 220]; // üst sınır sinirla() ile aynı
+const USTTEN_ARALIK = [55, 380]; // uzun telefon ekranında geniş bir setin iki ucu da görünür
 const YARI_FOV = (22.5 * Math.PI) / 180; // cizim.mjs FOV 45 (dikey)
 
 // Hazır açı: 'ustten' masadaki parçaları ve başkalarının ellerini ekrana sığdırır, ötekiler sabittir.
@@ -61,7 +61,7 @@ export function sinirla(k) {
   const yon = sayi(k.yon, 0);
   return {
     hedef: [kisit(sayi(hedef[0], 0), -MASA.x, MASA.x), kisit(sayi(hedef[1], 0), -MASA.z, MASA.z)],
-    uzaklik: kisit(sayi(k.uzaklik, 170), 40, 220),
+    uzaklik: kisit(sayi(k.uzaklik, 170), 40, USTTEN_ARALIK[1]),
     egim: kisit(sayi(k.egim, 80), 25, 80),
     yon: ((yon % 360) + 360) % 360,
   };

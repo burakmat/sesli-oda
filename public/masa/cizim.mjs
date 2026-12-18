@@ -1,6 +1,7 @@
 // Masa çizim katmanı (three.js): sahne, istek üzerine çizim, animasyonlar, ışın testi.
 // Boşta kare çizilmez: yalnız guncelle/kamera/animasyon/kalite değişince requestAnimationFrame istenir.
 import * as THREE from '/vendor/three.module.min.js';
+import { KAPAK, resimCiz } from './bilesen/sanat.mjs';
 import { fark } from './fark.mjs';
 import { HAZIR, MASA, sinirla } from './kamera.mjs';
 import { atlas, setAtlas, yuzUv } from './bilesen/yuzler.mjs';
@@ -25,11 +26,11 @@ const KALITELER = {
   duz: { oran: 1, aa: false, golge: false, duz: true },
 };
 // Figür renkleri: 0..9 oyuncu paleti (oyuncu.mjs), 10..13 nötr (siyah, beyaz, gri, kahve). Sunucu FIGUR_RENK = 14.
-const FIGUR_RENK = [...OYUNCU_RENKLERI.map((r) => parseInt(r.slice(1), 16)), 0x2b2b30, 0xefefe8, 0x8a8f98, 0x8b5a2b];
+const FIGUR_RENK = [...OYUNCU_RENKLERI.map((r) => parseInt(r.slice(1), 16)), 0x494861, 0xefefe8, 0x8a8f98, 0x8b5a2b];
 // Figür ölçüleri: r taban yarıçapı (isabet/çerçeve), h boy. Geometriler tabanı y=0'da kurulur.
 const FIGUR = {
-  piyon: { r: 1.1, h: 3.1 }, isci: { r: 1.3, h: 2.8 }, ev: { r: 1.2, h: 2.3 }, kale: { r: 1.3, h: 2.9 },
-  yol: { r: 2.3, h: 0.9 }, kup: { r: 0.85, h: 1.5 }, canavar: { r: 1.3, h: 3.3 },
+  piyon: { r: 1.1, h: 3.1 }, isci: { r: 1.45, h: 1 }, ev: { r: 1.3, h: 1.1 }, kale: { r: 1.45, h: 1.1 },
+  yol: { r: 2.3, h: 0.9 }, kup: { r: 0.85, h: 1.5 }, canavar: { r: 1.65, h: 1.45 },
 };
 const GOVDE_RENK = { kart: 0xd9d6cc, kare: 0x8f7d62, altigen: 0x8f7d62 };
 const PUL_RENK = [0xc0392b, 0x2f6fdb, 0x2e9e5b, 0xe0b024, 0x23262d, 0xeceae2, 0x8e4fc4, 0xe07b2a];
@@ -89,12 +90,14 @@ function yuvarlakKup(b, r) {
   return g;
 }
 
-// Ayakta duran figürün geometrisi (taban y=0, ön yüz +z).
+// Silüetli ahşap parçalar, üstten bakıldığında da biçimleri seçilebilsin diye yüzü yukarı bakar.
 function figurGeo(sekil) {
   const yatik = (sekil2, derinlik, egim = 0.12) => {
     const g = new THREE.ExtrudeGeometry(sekil2, { depth: derinlik, bevelEnabled: true, bevelThickness: egim, bevelSize: egim, bevelSegments: 2, curveSegments: 10 });
-    g.translate(0, 0, -derinlik / 2);
-    g.computeVertexNormals();
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox;
+    g.translate(0, -(min.y + max.y) / 2, -min.z);
+    g.rotateX(-Math.PI / 2);
     return g;
   };
   const yol = (noktalar) => { const s = new THREE.Shape(); noktalar.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); return s; };
@@ -107,8 +110,8 @@ function figurGeo(sekil) {
       s.lineTo(-1.2, 1.75); s.quadraticCurveTo(-1.35, 1.35, -0.7, 1.25); s.quadraticCurveTo(-0.65, 0.95, -1.2, 0.12);
       return yatik(s, 0.75);
     }
-    case 'ev': return yatik(yol([[-1.0, 0.12], [1.0, 0.12], [1.0, 1.25], [0, 2.15], [-1.0, 1.25]]), 1.6);
-    case 'kale': return yatik(yol([[-1.1, 0.1], [1.1, 0.1], [1.1, 2.75], [0.7, 2.75], [0.7, 2.4], [0.22, 2.4], [0.22, 2.75], [-0.22, 2.75], [-0.22, 2.4], [-0.7, 2.4], [-0.7, 2.75], [-1.1, 2.75]]), 2.0, 0.1);
+    case 'ev': return yatik(yol([[-1.0, 0.12], [1.0, 0.12], [1.0, 1.25], [0, 2.15], [-1.0, 1.25]]), 0.85);
+    case 'kale': return yatik(yol([[-1.1, 0.1], [1.1, 0.1], [1.1, 2.75], [0.7, 2.75], [0.7, 2.4], [0.22, 2.4], [0.22, 2.75], [-0.22, 2.75], [-0.22, 2.4], [-0.7, 2.4], [-0.7, 2.75], [-1.1, 2.75]]), 0.9, 0.1);
     case 'canavar': {
       const s = new THREE.Shape();
       s.moveTo(-1.15, 0.1);
@@ -116,7 +119,12 @@ function figurGeo(sekil) {
       s.lineTo(1.25, 1.9); s.lineTo(0.95, 2.55); s.lineTo(1.25, 3.2); s.lineTo(0.55, 2.85);
       s.quadraticCurveTo(0, 3.1, -0.55, 2.85); s.lineTo(-1.25, 3.2); s.lineTo(-0.95, 2.55); s.lineTo(-1.25, 1.9);
       s.closePath();
-      return yatik(s, 1.2);
+      for (const x of [-.52, .52]) {
+        const goz = new THREE.Path();
+        goz.absarc(x, 1.92, .32, 0, Math.PI * 2, true);
+        s.holes.push(goz);
+      }
+      return yatik(s, 1.2, .07);
     }
     case 'yol': { const g = new THREE.BoxGeometry(4.4, 0.9, 0.8); g.translate(0, 0.45, 0); return g; }
     case 'kup': { const g = yuvarlakKup(1.5, 0.18); g.translate(0, 0.75, 0); return g; }
@@ -179,18 +187,99 @@ function yuvarlakYol(g, x, y, w, h, r) {
   g.closePath();
 }
 
+// Baskı zemini. Izgaralar gerçek karo boylarında ve masanın merkezine sabit.
+// Görsel kılavuzlar oyun alanını sınırlamaz, kenarların dışında da oynanabilir.
+const BASKI = {
+  kervan: ['#412218', '#ffcf82', 106, 72], yayla: ['#10392f', '#f7dd91', 110, 68],
+  magara: ['#082639', '#7ee8ed', 96, 68], meclis: ['#331521', '#efc17a', 108, 60],
+  vampir: ['#211631', '#ffaec1', 120, 84], yabanci: ['#112e3c', '#eeb861', 108, 60],
+  renkli: ['#141f44', '#fdebab', 62, 48],
+};
+
+function baskiCiz(g, id, P, W, H) {
+  const [taban, renk, w, h] = BASKI[id];
+  g.save();
+  g.translate(W / 2, H / 2);
+  g.scale(P, P);
+  g.fillStyle = taban;
+  g.fillRect(-MASA.x, -MASA.z, MASA.x * 2, MASA.z * 2);
+  const x = -w / 2, y = -h / 2;
+  g.save();
+  yuvarlakYol(g, x, y, w, h, 4);
+  g.clip();
+  resimCiz(g, KAPAK[id], x, y, w, h);
+  const isik = g.createRadialGradient(0, 0, 0, 0, 0, w * .66);
+  isik.addColorStop(0, taban + 'ee');
+  isik.addColorStop(.52, taban + 'c9');
+  isik.addColorStop(1, taban + '40');
+  g.fillStyle = isik;
+  g.fillRect(x, y, w, h);
+  g.restore();
+  g.strokeStyle = renk + '88';
+  for (const [pay, kalin] of [[0, .34], [1, .12]]) {
+    g.lineWidth = kalin;
+    yuvarlakYol(g, x + pay, y + pay, w - 2 * pay, h - 2 * pay, 4 - pay);
+    g.stroke();
+  }
+  g.strokeStyle = renk + '80';
+  g.fillStyle = taban + '80';
+  g.lineWidth = .16;
+  function yuva(cx, cy, en, boy) {
+    yuvarlakYol(g, cx - en / 2, cy - boy / 2, en, boy, 1);
+    g.fill(); g.stroke();
+  }
+  if (id === 'kervan') {
+    const r = 6;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      if (Math.abs(i + j) > 2) continue;
+      const cx = Math.sqrt(3) * r * (i + j / 2), cy = 1.5 * r * j;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k + .5) * Math.PI / 3;
+        g.lineTo(cx + Math.cos(a) * (r - .23), cy + Math.sin(a) * (r - .23));
+      }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    yuva(0, -27, 40, 7);
+    yuva(36, 6, 5, 5);
+    for (const cx of [-36, 36]) yuva(cx, 0, 16, 33);
+  } else if (id === 'magara') {
+    for (const cx of [-12, 0, 12]) for (const cy of [-12, 0, 12]) yuva(cx, cy, 11.6, 11.6);
+    yuva(0, -25, 50, 11);
+    for (const cx of [-30, 30]) yuva(cx, 0, 17, 39);
+  } else if (id === 'yayla') {
+    yuva(-38, -1.75, 10, 39);
+    yuva(0, -21, 50, 7);
+    yuva(0, -3.75, 64, 25.5);
+    for (let j = -2; j <= 2; j++) yuva(j * 8, 17, 7, 10);
+  } else {
+    g.save();
+    if (id === 'vampir') g.scale(46 / 30, 1);
+    const r = id === 'vampir' ? 30 : id === 'renkli' ? 12 : 22;
+    for (const c of [r, r - 1, r * .5]) {
+      g.beginPath(); g.arc(0, 0, c, 0, Math.PI * 2); g.stroke();
+    }
+    for (let i = 0; i < 72; i++) {
+      g.rotate(Math.PI / 36);
+      g.beginPath(); g.moveTo(0, r - 1); g.lineTo(0, r - (i % 6 ? 1.5 : 2.5)); g.stroke();
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
 // Masa kumaşı (tek parça, birim başına 10 px): ince doku, ortası aydınlık kenarı koyu, kenarda dikiş, ortada silik amblem.
-function kumasDokusu(taban) {
+function kumasDokusu(taban, set, c = document.createElement('canvas')) {
   const P = 10, W = MASA.x * 2 * P, H = MASA.z * 2 * P;
-  const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.fillStyle = '#' + taban.getHexString();
   g.fillRect(0, 0, W, H);
+  if (BASKI[set]) baskiCiz(g, set, P, W, H);
   g.fillStyle = g.createPattern(gurultu(256, 9000, 0.09), 'repeat');
   g.fillRect(0, 0, W, H);
   const isik = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.62);
-  isik.addColorStop(0, 'rgba(255,240,200,0.13)');
+  isik.addColorStop(0, set ? 'rgba(255,240,200,0.03)' : 'rgba(255,240,200,0.13)');
   isik.addColorStop(0.55, 'rgba(255,240,200,0.03)');
   isik.addColorStop(1, 'rgba(0,0,0,0.42)');
   g.fillStyle = isik;
@@ -203,6 +292,7 @@ function kumasDokusu(taban) {
   yuvarlakYol(g, 4 * P, 4 * P, W - 8 * P, H - 8 * P, 6 * P);
   g.stroke();
   g.restore();
+  if (BASKI[set]) return c;
   // Amblem: iki halka ve sekiz kollu yıldız
   g.save();
   g.translate(W / 2, H / 2);
@@ -218,9 +308,7 @@ function kumasDokusu(taban) {
   g.closePath();
   g.fill();
   g.restore();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return c;
 }
 
 // Ahşap kenar dokusu: damarlar x yönünde; ExtrudeGeometry uv'leri dünya birimindedir (repeat ile ölçeklenir).
@@ -434,7 +522,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   const desteGovde = govdeler.kutu.mesh;
 
   // Figürler: biçim başına örnekli ağ, renk örnek başına.
-  const figurMat = tut(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+  const figurMat = tut(new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x524539, shininess: 20 }));
   const figurler = {};
   for (const ad of Object.keys(FIGUR)) {
     const mesh = new THREE.InstancedMesh(tut(figurGeo(ad)), figurMat, KAPASITE);
@@ -540,7 +628,9 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   scene.add(vurguMesh);
 
   // Masa: kumaş + çerçeve
-  const kumasDoku = tut(kumasDokusu(kumas));
+  let baski = null;
+  const kumasDoku = tut(new THREE.CanvasTexture(kumasDokusu(kumas)));
+  kumasDoku.colorSpace = THREE.SRGBColorSpace;
   kumasDoku.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const masaMesh = new THREE.Mesh(tut(new THREE.PlaneGeometry(MASA.x * 2, MASA.z * 2).rotateX(-Math.PI / 2)),
     tut(new THREE.MeshBasicMaterial({ map: kumasDoku, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
@@ -1103,7 +1193,7 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
     const son = sonMasa;
     sonMasa = [];
     ilkGuncelleme = true;
-    cizim.guncelle({ masa: son });
+    cizim.guncelle({ masa: son, set: baski });
   };
   canvas.addEventListener('webglcontextlost', kayip);
   canvas.addEventListener('webglcontextrestored', geri);
@@ -1127,7 +1217,12 @@ export async function kur(canvas, { kalite, resimUrl, yavasKabul = false } = {})
   }
 
   const cizim = {
-    guncelle({ masa } = {}) {
+    guncelle({ masa, set = null } = {}) {
+      if (baski !== set) {
+        baski = set;
+        kumasDokusu(kumas, set, kumasDoku.image);
+        kumasDoku.needsUpdate = true;
+      }
       const liste = Array.isArray(masa) ? masa : [];
       sonMasa = liste;
       const eskiListe = [...nesneler.values()].map((o) => o.b);

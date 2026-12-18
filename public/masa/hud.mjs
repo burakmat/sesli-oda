@@ -1,8 +1,9 @@
 // Masa HTML üst katmanı: araç çubuğu, bileşen menüsü, dağıt penceresi, el istakası.
 // Kullanıcıdan gelen hiçbir metin innerHTML'e girmez; hepsi textContent ile yazılır.
-import { HAZIR } from './kamera.mjs';
+import { h, dugme, ikonDugme, kapak, oyunKarti } from './arayuz.mjs';
+import { HAZIR, yaklas } from './kamera.mjs';
 import { atlas, setAtlas, yuzResmi, yuzUv } from './bilesen/yuzler.mjs';
-import { masadakiSet, setBicim, setKarti, setListesi, setSurum } from './bilesen/setler.mjs';
+import { masadakiSet, setArkasi, setBicim, setKarti, setListesi, setSurum } from './bilesen/setler.mjs';
 import { OYUNCU_RENKLERI } from './oyuncu.mjs';
 import { listeGruplari, zarOzeti } from './kisayollar.mjs';
 import { elOlay as elKarar, yeniElSecim } from './el-secim.mjs';
@@ -14,7 +15,7 @@ const PUL_ADLARI = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı', 'Siyah', 'Beyaz', '
 const PUL_RENKLERI = ['#c0392b', '#2f6fdb', '#2e9e5b', '#e0b024', '#23262d', '#eceae2', '#8e4fc4', '#e07b2a'];
 // Figürler (sunucu FIGURLER ile aynı sıra) ve renkleri: 0..9 oyuncu paleti, 10..13 nötr (cizim.mjs FIGUR_RENK).
 const FIGUR_ADLARI = [['piyon', 'Piyon'], ['isci', 'İşçi'], ['ev', 'Ev'], ['kale', 'Kale'], ['yol', 'Yol'], ['kup', 'Küp'], ['canavar', 'Yaratık']];
-const FIGUR_RENKLERI = [...OYUNCU_RENKLERI, '#2b2b30', '#efefe8', '#8a8f98', '#8b5a2b'];
+const FIGUR_RENKLERI = [...OYUNCU_RENKLERI, '#494861', '#efefe8', '#8a8f98', '#8b5a2b'];
 const FIGUR_RENK_ADLARI = ['Kırmızı', 'Mavi', 'Sarı', 'Mor', 'Turuncu', 'Turkuaz', 'Pembe', 'Yeşil', 'Beyaz', 'Lacivert', 'Siyah', 'Krem', 'Gri', 'Kahve'];
 const KALITELER = [['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek'], ['duz', 'Düz']];
 const SIMGE = { S: '♠', H: '♥', D: '♦', C: '♣' };
@@ -22,19 +23,6 @@ const DEGER = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 const ONAY_MS = 4000;
 const SURUKLE_PX = 8;        // istaka kartı: bundan az kıpırdama tık sayılır
 const UZUN_BASMA_MS = 500;   // dokunmatik: istaka kartına uzun basma menüyü açar
-
-function h(etiket, sinif, metin, oz = {}) {
-  const e = document.createElement(etiket);
-  if (sinif) e.className = sinif;
-  if (metin !== undefined) e.textContent = metin;
-  for (const [k, v] of Object.entries(oz)) e.setAttribute(k, v);
-  return e;
-}
-const dugme = (metin, onclick, sinif = 'sm', oz = {}) => {
-  const b = h('button', sinif, metin, { type: 'button', ...oz });
-  b.onclick = onclick;
-  return b;
-};
 
 // Kart adı (istaka etiketi): dilden bağımsız simge + değer.
 export function kartAdi(kod) {
@@ -104,19 +92,34 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     arac.classList.toggle('acik', ac);
     cekmece.setAttribute('aria-expanded', String(ac));
   };
-  const cekmece = dugme('Araçlar', () => cekmeceAc(!arac.classList.contains('acik')), 'sm masa-cekmece', { 'aria-expanded': 'false' });
-
+  const cekmece = ikonDugme('settings', 'Araçlar', () => cekmeceAc(!arac.classList.contains('acik')), false);
+  cekmece.setAttribute('aria-expanded', 'false');
+  dinle(document, 'pointerdown', (e) => {
+    if (arac.classList.contains('acik') && !arac.contains(e.target) && !cekmece.contains(e.target)) cekmeceAc(false);
+  }, true);
+  dinle(kap, 'keydown', (e) => {
+    if (e.key === 'Escape' && (arac.classList.contains('acik') || !oyuncuKutu.hidden)) {
+      oyuncuKutu.hidden = true;
+      oyuncuAc.setAttribute('aria-expanded', 'false');
+      e.stopPropagation();
+      cekmeceAc(false);
+      odak();
+    }
+  });
   const parca = h('div', 'masa-grup');
+  const parcaEkle = async (spec) => {
+    if (sonuc(await ag.ekle(spec))) { cekmeceAc(false); odak(); }
+  };
   parca.append(
-    dugme('Deste ekle', () => ag.ekle({ tur: 'deste' }).then(sonuc)),
-    dugme('Jokerli deste', () => ag.ekle({ tur: 'deste', joker: true }).then(sonuc)),
+    dugme('Deste ekle', () => parcaEkle({ tur: 'deste' })),
+    dugme('Jokerli deste', () => parcaEkle({ tur: 'deste', joker: true })),
   );
   // Zar düğmesi ve adet seçici: seçilen adette zar tek istekle eklenir.
   const zarAdet = h('select', 'masa-zar-adet', undefined, { 'aria-label': 'Zar adedi' });
   for (let n = 1; n <= 6; n++) zarAdet.append(Object.assign(h('option', undefined, String(n)), { value: String(n) }));
   zarAdet.value = '1';
   parca.append(
-    dugme('Zar', () => ag.ekle({ tur: 'zar', adet: Number(zarAdet.value) }).then(sonuc)),
+    dugme('Zar', () => parcaEkle({ tur: 'zar', adet: Number(zarAdet.value) })),
     zarAdet,
   );
   const pulDugme = dugme('Pul', () => {
@@ -132,7 +135,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     b.onclick = () => {
       pulSecici.hidden = true;
       pulDugme.setAttribute('aria-expanded', 'false');
-      ag.ekle({ tur: 'pul', renk: i }).then(sonuc);
+      parcaEkle({ tur: 'pul', renk: i });
     };
     pulSecici.append(b);
   });
@@ -149,7 +152,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     try {
       const data = await kucult(f);
       if (!data) return toast('Bu resim çok büyük.');
-      sonuc(await ag.ekle({ tur: 'tahta', data, type: 'image/jpeg' }));
+      await parcaEkle({ tur: 'tahta', data, type: 'image/jpeg' });
     } catch (e) {
       toast('Bu dosya açılamadı.');
     }
@@ -184,7 +187,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     sekilSatir.append(dugme(ad, () => {
       figurSecici.hidden = true;
       figurDugme.setAttribute('aria-expanded', 'false');
-      ag.ekle({ tur: 'figur', sekil, renk: Math.max(0, figurRenk) }).then(sonuc);
+      parcaEkle({ tur: 'figur', sekil, renk: Math.max(0, figurRenk) });
     }, 'sm'));
   }
   figurSecici.append(renkSatir, sekilSatir);
@@ -195,69 +198,109 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   }, true);
   parca.append(pulDugme, pulSecici, figurDugme, figurSecici, dugme('Tahta resmi', () => dosya.click()), dosya);
 
-  // Hazır setler: seçilen set masaya kurulur; kişi sayısına göre adet değişen setlerde kişi seçilir
-  // (varsayılan masadakilerin sayısı, setin aralığına kırpılır).
-  async function setleriAc() {
-    if (!setListesi().length && setVerisi) await setVerisi();
-    if (!setListesi().length) return toast('Setler yüklenemedi, tekrar dene.');
-    const ac = setSecici.hidden;
-    if (ac) setSeciciDoldur();
-    setSecici.hidden = !ac;
-    setDugme.setAttribute('aria-expanded', String(ac));
-    if (ac && arac.classList.contains('acik')) arac.scrollTop += setSecici.getBoundingClientRect().top - arac.getBoundingClientRect().top - 8; // çekmecede düğmelerin altında kalır
-  }
-  const setDugme = dugme('Setler', setleriAc, 'sm primary', { 'aria-expanded': 'false', 'aria-haspopup': 'true' });
+  // Boş masada ve üst çubuktan açılan aynı oyun kitaplığı.
+  const setDugme = ikonDugme('gamepad', 'Oyun seç', setleriAc, false);
+  setDugme.setAttribute('aria-expanded', 'false');
   const setSecici = h('div', 'masa-set-secici', undefined, { role: 'group', 'aria-label': 'Hazır setler' });
   setSecici.hidden = true;
-  const setKapat = () => { setSecici.hidden = true; setDugme.setAttribute('aria-expanded', 'false'); };
-  function setSeciciDoldur() {
-    const masada = new Set([ben(), ...oturanlar()].filter(Boolean)).size;
-    setSecici.replaceChildren(...setListesi().map((st) => {
-      const satir = h('div', 'masa-set');
-      const bilgi = h('div', 'masa-set-bilgi');
-      bilgi.append(h('strong', undefined, st.ad), h('span', undefined, st.aciklama));
-      satir.append(bilgi);
-      let kisi = null;
-      if (st.kisi) {
-        kisi = h('select', 'masa-set-kisi', undefined, { 'aria-label': 'Kişi sayısı' });
-        for (let n = st.kisi[0]; n <= st.kisi[1]; n++) kisi.append(Object.assign(h('option', undefined, st.anlatici ? `${n} oyuncu + anlatıcı` : `${n} kişi`), { value: String(n) }));
-        kisi.value = String(Math.min(st.kisi[1], Math.max(st.kisi[0], masada - (st.anlatici ? 1 : 0))));
-        satir.append(kisi);
-      }
-      const kur = (yeniTur) => {
-        setKapat();
-        ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined, ...(yeniTur ? { yeniTur: true } : {}) }).then((r) => {
-          if (!sonuc(r)) return;
-          cekmeceAc(false); // dar ekranda kurulan masa görünsün
-          if (!yeniTur && st.kurallar.length) kurallarAc(st); // kuran önce nasıl oynanacağını görür
-        });
-      };
-      // Yeni tur: setin yalnız turluk parçaları (ör. yeni gizli yerle rol destesi) yeniden konur.
-      if (st.yeniTur) satir.append(dugme('Yeni tur', () => kur(true), 'sm', { title: 'Önceki turun rol kartlarını toplar, yeni gizli yerle rol destesini koyar' }));
-      if (st.kurallar && st.kurallar.length) satir.append(dugme('Kurallar', () => { setKapat(); kurallarAc(st); }, 'sm ghost'));
-      // Masada parça varsa set eskilerin üstüne biner: ilk tık uyarır, ikinci tık kurar (ONAY_MS içinde).
-      let kurOnay = 0;
-      const kurDugme = dugme('Kur', () => {
-        const dolu = (durumSon.bilesenler || []).some((b) => b.tur !== 'el' && !b.sahip);
-        if (dolu && !kurOnay) {
-          kurDugme.textContent = 'Masa dolu — üstüne kur';
-          kurDugme.classList.add('tehlike');
-          kurOnay = setTimeout(() => { kurOnay = 0; kurDugme.textContent = 'Kur'; kurDugme.classList.remove('tehlike'); }, ONAY_MS);
-          return;
-        }
-        clearTimeout(kurOnay);
-        kurOnay = 0;
-        kur(false);
-      }, 'sm', { title: 'Masada parça varsa set onların üstüne kurulur' });
-      satir.append(kurDugme);
-      return satir;
-    }));
+  const raf = h('div', 'masa-raf');
+  const baslik = h('div', 'masa-raf-baslik');
+  const kapat = ikonDugme('x', 'Kapat', () => setKapat(true));
+  baslik.append(h('strong', '', 'Oyun seç'), kapat);
+  const aciklama = h('p', '', 'Odadaki herkes aynı masada oynar. Parçaları siz hareket ettirirsiniz.');
+  setSecici.append(baslik, aciklama, raf);
+  let detay = null;
+  let onceBos = false;
+  function detayKapat() {
+    detay?.remove();
+    detay = null;
+    setSecici.inert = false;
   }
-  dinle(document, 'pointerdown', (e) => {
-    if (setSecici.hidden || setSecici.contains(e.target) || setDugme.contains(e.target)) return;
-    setKapat();
-  }, true);
-  parca.prepend(setDugme, setSecici);
+  function setKapat(odakla = false) {
+    detayKapat();
+    setSecici.hidden = true;
+    const c = tuval();
+    if (c) c.inert = false;
+    setDugme.setAttribute('aria-expanded', 'false');
+    if (odakla) odak();
+  }
+  async function setleriAc() {
+    if (!setListesi().length && setVerisi) await setVerisi();
+    if (yokEdildi || durumSon.perde?.uyuyor) return;
+    if (durumSon.kilit && !yonetici()) return toast('Masa kilitli');
+    if (!setListesi().length) return toast('Setler yüklenemedi, tekrar dene.');
+    cekmeceAc(false);
+    menuKapat();
+    yakinKapat();
+    kurallarKapat();
+    kisayollarKapat();
+    const serbest = { id: 'serbest', ad: 'Serbest masa' };
+    raf.replaceChildren(...setListesi().map((st) => oyunKarti(st, (e) => detayAc(st, e.currentTarget))),
+      oyunKarti(serbest, () => { setKapat(); cekmeceAc(true); }));
+    setSecici.hidden = false;
+    const c = tuval();
+    if (c) c.inert = true;
+    setSecici.scrollTop = 0;
+    setDugme.setAttribute('aria-expanded', 'true');
+    kapat.focus({ preventScroll: true });
+  }
+  setSecici.onkeydown = (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); setKapat(true); }
+  };
+
+  function detayAc(st, kaynak) {
+    detayKapat();
+    const masada = new Set([ben(), ...oturanlar()].filter(Boolean)).size;
+    const perde = h('div', 'masa-detay');
+    detay = perde;
+    setSecici.inert = true;
+    const geri = () => { detayKapat(); kaynak.focus({ preventScroll: true }); };
+    const kutu = h('div', 'masa-detay-icerik', undefined, { role: 'dialog', 'aria-label': st.ad });
+    const geriDugme = ikonDugme('back', 'Geri', geri);
+    const manset = h('div', 'masa-manset');
+    manset.append(kapak(st.id), geriDugme, h('strong', '', st.ad));
+    const govde = h('div', 'masa-detay-govde');
+    govde.append(h('p', '', st.aciklama));
+    if (st.kurallar.length) {
+      const bilgi = h('details');
+      bilgi.append(h('summary', '', 'Kurallar'), kuralListesi(st));
+      govde.append(bilgi);
+    }
+    const alt = h('div', 'masa-detay-alt');
+    let kisi = null;
+    if (st.kisi) {
+      kisi = h('select', 'masa-set-kisi', undefined, { 'aria-label': 'Kişi sayısı' });
+      for (let n = st.kisi[0]; n <= st.kisi[1]; n++) kisi.append(Object.assign(h('option', undefined, st.anlatici ? `${n} oyuncu + anlatıcı` : `${n} kişi`), { value: String(n) }));
+      kisi.value = String(Math.min(st.kisi[1], Math.max(st.kisi[0], masada - (st.anlatici ? 1 : 0))));
+      alt.append(kisi);
+    }
+    const kur = async (yeniTur) => {
+      alt.inert = true;
+      const r = await ag.ekle({ tur: 'set', set: st.id, kisi: kisi ? Number(kisi.value) : undefined, ...(yeniTur ? { yeniTur: true } : {}) });
+      alt.inert = false;
+      if (sonuc(r) && detay === perde) setKapat(true);
+    };
+    if (st.yeniTur && masaSeti?.id === st.id) alt.append(dugme('Yeni tur', () => kur(true), 'sm', { title: 'Önceki turun rol kartlarını toplar, yeni gizli yerle rol destesini koyar' }));
+    // Dolu masanın üstüne set eklemeyi ikinci bir tıkla doğrula.
+    let kurOnay = 0;
+    const kurDugme = dugme('Oyunu kur', () => {
+      if (durumSon.bilesenler.some((b) => b.tur !== 'el' && !b.sahip) && !kurOnay) {
+        kurDugme.textContent = 'Masa dolu — üstüne kur';
+        kurDugme.classList.add('tehlike');
+        kurOnay = setTimeout(() => { kurOnay = 0; kurDugme.textContent = 'Oyunu kur'; kurDugme.classList.remove('tehlike'); }, ONAY_MS);
+        return;
+      }
+      clearTimeout(kurOnay);
+      kur(false);
+    }, 'primary');
+    alt.append(kurDugme);
+    kutu.append(manset, govde, alt);
+    perde.append(kutu);
+    perde.onclick = (e) => { if (e.target === perde) geri(); };
+    perde.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); geri(); } };
+    kap.append(perde);
+    geriDugme.focus({ preventScroll: true });
+  }
 
   const gorunum = h('div', 'masa-grup');
   const kamDugmeleri = [['ustten', 'Üstten'], ['koltugum', 'Koltuğum'], ['elim', 'Elim']];
@@ -268,17 +311,19 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   for (const [d, ad] of KALITELER) kaliteSec.append(Object.assign(h('option', undefined, ad), { value: d }));
   kaliteSec.value = KALITELER.some(([d]) => d === kayitli) ? kayitli : 'orta';
   kaliteSec.onchange = () => cizim.kalite(kaliteSec.value);
-  const tamEkran = dugme('Tam ekran', () => {
+  const tamEkran = ikonDugme('expand', 'Tam ekran', () => {
     const k = kap.parentElement;
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else (k.requestFullscreen || k.webkitRequestFullscreen)?.call(k);
   });
   // Masada bir set kuruluysa kuralları herkesin elinin altında (yalnız kuranın değil).
   let masaSeti = null;
-  const kuralDugme = dugme('Kurallar', () => masaSeti && kurallarAc(masaSeti), 'sm', { 'aria-haspopup': 'dialog' });
+  const kuralDugme = ikonDugme('info', 'Kurallar', () => kuralKutu ? kurallarKapat(true) : masaSeti && kurallarAc(masaSeti), false);
+  kuralDugme.classList.add('masa-kurallar-ac');
+  kuralDugme.setAttribute('aria-haspopup', 'dialog');
   kuralDugme.hidden = true;
   const kisayolDugme = dugme('Kısayollar', () => kisayollar(), 'sm', { 'aria-expanded': 'false', 'aria-haspopup': 'dialog' });
-  gorunum.append(kuralDugme, kisayolDugme, kaliteSec, tamEkran);
+  gorunum.append(kisayolDugme, kaliteSec);
 
   const yonetim = h('div', 'masa-grup');
   const kilitDugme = dugme('Masayı kilitle', () => ag.yonet({ tur: 'kilit', acik: !durumSon.kilit }).then(sonuc));
@@ -309,7 +354,39 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   perdeKaldirDugme.hidden = true;
   perdeEtiket.hidden = true;
   perdeGrup.append(perdeDugme, perdeKaldirDugme, perdeEtiket);
-  arac.append(parca, gorunum, perdeGrup, yonetim, kilitEtiket);
+  parca.prepend(h('strong', '', 'Parça ekle'));
+  gorunum.prepend(h('strong', '', 'Görünüm'));
+  arac.append(parca, gorunum, perdeGrup, yonetim);
+  const ust = h('div', 'masa-ust');
+  const oyunAdi = h('strong', 'masa-oyun-adi');
+  const yakinlas = (oran) => kamera.koy(yaklas(kamera.al(), oran));
+  const olcek = h('div', 'masa-olcek');
+  olcek.append(ikonDugme('minus', 'Uzaklaştır', () => yakinlas(0.8)),
+    ikonDugme('locate', 'Masayı sığdır', () => kamera.koy(kamera.hazir('ustten'))),
+    ikonDugme('plus', 'Yakınlaştır', () => yakinlas(1.25)));
+  const yardim = h('div', 'masa-yardim' + (dokunmatik ? ' mobil' : ''));
+  for (const [tus, ne] of dokunmatik
+    ? [['Sürükle', 'parçayı taşı'], ['Uzun bas', 'parçanın seçenekleri']]
+    : [['Sürükle', 'parçayı taşı'], ['Sağ tık', 'parçanın seçenekleri'], ['Z', 'Yakından bak']]) {
+    yardim.append(h('kbd', '', tus), h('span', '', ne));
+  }
+  const oyuncuKutu = h('ul', 'masa-oyuncular', undefined, { 'aria-label': 'Masadakiler' });
+  oyuncuKutu.hidden = true;
+  const oyuncuAc = ikonDugme('users', 'Masadakiler', () => {
+    oyuncuKutu.hidden = !oyuncuKutu.hidden;
+    oyuncuAc.setAttribute('aria-expanded', String(!oyuncuKutu.hidden));
+  });
+  oyuncuAc.classList.add('masa-kisiler');
+  const oyuncuAdet = h('span');
+  oyuncuAc.append(oyuncuAdet);
+  oyuncuAc.setAttribute('aria-expanded', 'false');
+  dinle(document, 'pointerdown', (e) => {
+    if (!oyuncuAc.contains(e.target) && !oyuncuKutu.contains(e.target)) {
+      oyuncuKutu.hidden = true;
+      oyuncuAc.setAttribute('aria-expanded', 'false');
+    }
+  }, true);
+  ust.append(setDugme, oyunAdi, kilitEtiket, kuralDugme, oyuncuAc, cekmece, tamEkran);
 
   // ---- Menü ----
   function menuKapat(odakla = false) {
@@ -317,6 +394,15 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     menuAcik.remove();
     menuAcik = null;
     if (odakla) odak();
+  }
+
+  // Aynı bilgi masaüstünde imlecin yanında, telefonda uzun basma menüsünde görünür.
+  function parcaBilgisi(b) {
+    if (b?.tur === 'figur') return { ad: FIGUR_ADLARI.find(([sekil]) => sekil === b.sekil)?.[1] };
+    if (b?.tur !== 'kart' && b?.tur !== 'deste') return {};
+    const kod = b.acik && (b.kod || b.ust);
+    const ad = kod ? kartAdi(kod) : setArkasi(b.arka)?.yazi || 'Kapalı kart';
+    return { ad: b.tur === 'deste' ? ad + ' × ' + b.adet : ad, etki: kod?.k && setKarti(kod.k)?.metin };
   }
 
   function menuOgeleri(id) {
@@ -363,6 +449,13 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     const ogeler = menuOgeleri(id);
     if (!ogeler.length) return;
     const m = h('div', 'masa-menu', undefined, { role: 'menu' });
+    const { ad, etki } = parcaBilgisi(elSon.find((b) => b.id === id) || bul(id));
+    if (ad) {
+      const bilgi = h('div', 'masa-menu-bilgi');
+      bilgi.append(h('strong', '', ad));
+      if (etki) bilgi.append(h('span', '', etki));
+      m.append(bilgi);
+    }
     for (const [etiket, f] of ogeler) {
       const b = h('button', undefined, etiket, { type: 'button', role: 'menuitem' });
       b.onclick = () => { menuKapat(true); f(); };
@@ -445,6 +538,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (odakla) odak();
   }
   function perdeAc() {
+    cekmeceAc(false);
     perdeKapat();
     menuKapat();
     dagitKapat();
@@ -506,13 +600,14 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
   function perdeCiz(p) {
     const uyuyor = !!(p && p.uyuyor);
     const uyanikPerde = !!p && !p.uyuyor;
-    for (const e of [cekmece, arac, istaka]) e.inert = uyuyor; // örtünün altındakiler klavyeyle de kullanılamaz
+    for (const e of [ust, olcek, arac, istaka]) e.inert = uyuyor; // örtünün altındakiler klavyeyle de kullanılamaz
     if (uyuyor) {
       // Uyuyanda açık kalan her pencere ve sürükleme kapanır.
       menuKapat();
       dagitKapat();
       perdeKapat();
       setKapat();
+      cekmeceAc(false);
       kisayollarKapat();
       kurallarKapat();
       yakinKapat();
@@ -541,17 +636,20 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     kuralKutu = null;
     if (odakla) odak();
   }
+  function kuralListesi(st) {
+    const liste = h('ol', 'masa-kural-liste');
+    for (const k of st.kurallar) liste.append(h('li', undefined, k));
+    return liste;
+  }
   function kurallarAc(st) {
     kurallarKapat();
     menuKapat();
     dagitKapat();
     const kutu = h('div', 'masa-kisayol masa-kural', undefined, { role: 'dialog', 'aria-label': `${st.ad}: kurallar` });
     const baslik = h('div', 'masa-kisayol-baslik');
-    const kapatDugme = dugme('Kapat', () => kurallarKapat(true), 'sm ghost');
-    baslik.append(h('strong', undefined, st.ad), kapatDugme);
-    const liste = h('ol', 'masa-kural-liste');
-    for (const k of st.kurallar) liste.append(h('li', undefined, k));
-    kutu.append(baslik, h('p', 'masa-kural-ozet', st.aciklama), liste);
+    const kapatDugme = ikonDugme('x', 'Kapat', () => kurallarKapat(true));
+    baslik.append(kapak(st.id), h('strong', undefined, st.ad), kapatDugme);
+    kutu.append(baslik, h('p', 'masa-kural-ozet', st.aciklama), kuralListesi(st));
     if (dokunmatik) kutu.append(h('p', 'masa-kural-ozet', 'Dokunmatikte: sağ tık ve tuşlar yerine parçaya uzun bas; işaret için boş yere uzun bas.'));
     kutu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { kurallarKapat(true); e.preventDefault(); e.stopPropagation(); } });
     kap.append(kutu);
@@ -609,6 +707,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (odakla) odak();
   }
   function kisayollar() {
+    cekmeceAc(false);
     if (kisayolKutu) return kisayollarKapat(true);
     menuKapat();
     dagitKapat();
@@ -687,15 +786,25 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     ipucuCiz();
   }
 
-  // İmleç yanındaki ipucu: yalnız elde seçili kart varken ve imleç masadayken.
+  // Elde seçim yokken yalnızca görünen yüz, kapalıysa arka adı ve deste adedi.
   function ipucuCiz() {
     const o = sonIpucu;
-    if (!elSecim.secili || !o || !o.hedef) { ipucuEt.hidden = true; return; }
-    ipucuEt.textContent = o.hedef === 'deste' ? 'Desteye ekle' : o.alt ? 'Buraya kapalı koy' : 'Buraya koy';
-    const r = kap.getBoundingClientRect();
-    ipucuEt.style.left = (o.x - r.left) + 'px';
-    ipucuEt.style.top = (o.y - r.top) + 'px';
+    const b = o?.id && bul(o.id);
+    if (!o || (elSecim.secili ? !o.hedef : !b)) { ipucuEt.hidden = true; return; }
+    const { ad: yazi, etki } = elSecim.secili
+      ? { ad: o.hedef === 'deste' ? 'Desteye ekle' : o.alt ? 'Buraya kapalı koy' : 'Buraya koy' }
+      : parcaBilgisi(b);
+    if (!yazi) { ipucuEt.hidden = true; return; }
+    const anahtar = yazi + '|' + (etki || '');
+    if (ipucuEt.dataset.icerik !== anahtar) {
+      ipucuEt.dataset.icerik = anahtar;
+      ipucuEt.replaceChildren(h('strong', '', yazi));
+      if (etki) ipucuEt.append(h('span', '', etki));
+    }
     ipucuEt.hidden = false;
+    const r = kap.getBoundingClientRect();
+    ipucuEt.style.left = Math.min(o.x - r.left, r.width - ipucuEt.offsetWidth - 20) + 'px';
+    ipucuEt.style.top = Math.min(o.y - r.top, r.height - ipucuEt.offsetHeight - 20) + 'px';
   }
   const altDegisti = (e) => {
     if (e.key !== 'Alt' || !sonIpucu) return;
@@ -823,6 +932,11 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     if (yenile) { yenile = false; elCiz(); }
   }
   function sifirla() {
+    setKapat();
+    oyuncuKutu.hidden = true;
+    oyuncuAc.setAttribute('aria-expanded', 'false');
+    cekmeceAc(false);
+    onceBos = false;
     temizle();
     menuKapat();
     dagitKapat();
@@ -861,32 +975,8 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     }, 'image/png');
   }
 
-  // Masadakiler: kim hangi renkte (kontrol ettiği parçanın çerçevesi bu renk).
-  const oyuncuKutu = h('ul', 'masa-oyuncular', undefined, { 'aria-label': 'Masadakiler' });
   let oyuncuAnahtar = '';
-  kap.append(cekmece, arac, oyuncuKutu, istaka, ipucuEt, ortu);
-
-  // Boş masa: ilk gelene ne yapabileceğini söyler; ilk parçayla kaybolur.
-  const bos = h('div', 'masa-bos', undefined, { role: 'group', 'aria-label': 'Masa boş' });
-  const bosDugmeler = h('div', 'masa-bos-dugmeler');
-  bosDugmeler.append(
-    dugme('Hazır oyun kur', () => {
-      cekmeceAc(true); // dar ekranda araç çubuğu çekmecededir
-      if (setSecici.hidden) setleriAc();
-    }, 'primary'),
-    dugme('Deste ekle', () => ag.ekle({ tur: 'deste' }).then(sonuc), ''),
-  );
-  const ipuclari = h('ul', 'masa-bos-ipuclari');
-  for (const [tus, ne] of dokunmatik
-    ? [['Sürükle', 'parçayı taşı'], ['Uzun bas', 'parçanın seçenekleri'], ['İki parmak', 'yakınlaştır, döndür']]
-    : [['Sürükle', 'parçayı taşı'], ['Sağ tık', 'parçanın seçenekleri'], ['?', 'bütün kısayollar']]) {
-    const li = h('li');
-    li.append(h('kbd', undefined, tus), h('span', undefined, ne));
-    ipuclari.append(li);
-  }
-  bos.append(h('strong', undefined, 'Masa boş'), h('p', undefined, 'Hazır bir oyun kur ya da kendi parçalarını ekle. Odadaki herkes aynı masayı görür ve oynatır.'), bosDugmeler, ipuclari);
-  bos.hidden = true;
-  kap.insertBefore(bos, arac);
+  kap.append(ust, arac, oyuncuKutu, olcek, yardim, istaka, ipucuEt, setSecici, ortu);
 
   const hud = {
     toast,
@@ -899,7 +989,7 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
     seciliKart: () => elSon.find((b) => b.id === elSecim.secili) || null,
     seciliTemizle() { elOlay({ tur: 'esc' }); },
     elOlay,
-    // kontrol.mjs: imleç tuvaldeyken { x, y, hedef, alt }, çıkınca null.
+    // kontrol.mjs: imleç tuvaldeyken { x, y, hedef, alt, id? }, çıkınca null.
     ipucu(o) {
       sonIpucu = o && typeof o === 'object' ? o : null;
       ipucuCiz();
@@ -924,9 +1014,11 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
         if (o.kart > 0) li.append(h('span', 'masa-oyuncu-kart', String(o.kart), { title: 'Eldeki kart', 'aria-label': `Eldeki kart: ${o.kart}` }));
         return li;
       }));
-      oyuncuKutu.hidden = l.length === 0;
+      oyuncuAdet.textContent = String(l.length);
+      oyuncuAc.hidden = !l.length;
+      oyuncuAc.style.setProperty('--ben', l.find((o) => o.ben)?.renk || 'transparent');
     },
-    durum(d) {
+    durum(d, yeniSet = masadakiSet(d?.bilesenler)) {
       durumSon = d || { kilit: false, bilesenler: [] };
       kilitDugme.textContent = durumSon.kilit ? 'Masayı aç' : 'Masayı kilitle';
       kilitEtiket.hidden = !durumSon.kilit;
@@ -935,12 +1027,16 @@ export function kur(kap, { ag, cizim, kamera, ben: benAl, toast = () => {}, otur
       perdeCiz(durumSon.perde || null);
       const uyuyor = !!(durumSon.perde && durumSon.perde.uyuyor);
       const bilesenler = durumSon.bilesenler || [];
-      // renkler yalnız sunucu görünümünde var: durum gelmeden (dolu masada) karşılama yanıp sönmesin.
-      bos.hidden = !durumSon.renkler || uyuyor || bilesenler.length > 0 || (durumSon.kilit && !yonetici());
-      masaSeti = masadakiSet(bilesenler);
+      const bos = !!durumSon.renkler && !uyuyor && !bilesenler.length && (!durumSon.kilit || yonetici());
+      if (bos && !onceBos) setleriAc();
+      if (!bos && onceBos) setKapat(!uyuyor);
+      onceBos = bos;
+      if (yeniSet !== masaSeti || !oyunAdi.textContent) oyunAdi.textContent = yeniSet?.ad || 'Serbest masa';
+      masaSeti = yeniSet;
       if (masaSeti && !masaSeti.kurallar.length) masaSeti = null;
       kuralDugme.hidden = !masaSeti;
-      if (masaSeti) kuralDugme.title = masaSeti.ad;
+      if (kuralKutu && !masaSeti) kurallarKapat();
+      if (!setSecici.hidden && !bos && durumSon.kilit && !yonetici()) setKapat();
     },
     coz() {
       yokEdildi = true;

@@ -1,13 +1,14 @@
 // Masa giriş noktası: Oyunlar sekmesinde Masa açılınca ac(), başka yere geçilince kapat() çağrılır.
 // three.js yalnız ilk açılışta (cizim.mjs içinden) yüklenir; ikinci ac() aynı Cizim'i yeniden kullanır.
 // kapat() yalnız dinlemeyi bırakır; Cizim yok edilmez (yokEt, tuvali bir daha kullanılamaz yapar).
+import { sanatYukle } from './bilesen/sanat.mjs';
 import { baglan } from './ag.mjs';
 import { bagla } from './kontrol.mjs';
 import { kur as hudKur } from './hud.mjs';
 import { HAZIR, hazirKamera, sinirla } from './kamera.mjs';
 import { cerceveler, elEtiketleri, kartSayilari, oyuncuListesi, oyuncuRengi } from './oyuncu.mjs';
 import { layout } from './sahne/serbest.mjs';
-import { kartDiliSec, setBicim, setleriYukle } from './bilesen/setler.mjs';
+import { kartDiliSec, masadakiSet, setBicim, setleriYukle, setResmiGeldi } from './bilesen/setler.mjs';
 
 let kurulum = null;   // { kap, cizim, hud, ag, secenek }
 let kuruluyor = null; // ilk kurulum sözü
@@ -18,7 +19,7 @@ let durum = { surum: 0, kilit: false, bilesenler: [] };
 const yerelKonum = new Map(); // id -> [x, z] (kendi sürüklediğim parça)
 const tutulan = new Map();    // id -> tutan adı
 let kam = { ...HAZIR.koltugum };
-let kamIlk = true; // ilk açılışta durum gelince masadakiler çerçevelenir
+let sigdir = true; // HUD güncellendikten sonra yeni masanın tamamını çerçevele
 let cizimIstegi = 0;
 let yenidenSayac = 0;
 
@@ -66,12 +67,9 @@ function hudKenar(c) {
   const r = c.getBoundingClientRect();
   const gorunur = (e) => e && !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   let ust = 0, alt = 0;
-  for (const e of kap.querySelectorAll('.masa-arac, .masa-oyuncular, .masa-cekmece')) {
-    if (!gorunur(e)) continue;
-    const b = e.getBoundingClientRect();
-    if (b.top < r.top + r.height / 2) ust = Math.max(ust, b.bottom - r.top);
-  }
-  const el = kap.querySelector('.masa-el');
+  const cubuk = kap.querySelector('.masa-ust');
+  if (gorunur(cubuk)) ust = cubuk.getBoundingClientRect().bottom - r.top;
+  const el = kap.querySelector('.masa-el:not([hidden])') || kap.querySelector('.masa-olcek');
   if (gorunur(el) && el.children.length) {
     const b = el.getBoundingClientRect();
     if (b.bottom > r.top + r.height / 2) alt = Math.max(alt, r.bottom - b.top);
@@ -91,12 +89,17 @@ function ciz() {
   const d = gorunum();
   const ben = secenek.ad();
   const s = layout(d, { ben, oturanlar: halka(secenek.oturanlar(), ben) });
-  cizim.guncelle({ masa: s.masa });
+  const set = masadakiSet(d.bilesenler);
+  cizim.guncelle({ masa: s.masa, set: set?.id });
   for (const [id, by] of tutulan) cizim.kaldir(id, !!by);
   const renkler = d.renkler || {};
   cizim.cerceveler(cerceveler({ masa: s.masa, tutulan, yerel: yerelKonum.keys(), ben, renkler }));
   hud.el(s.el);
-  hud.durum(d);
+  hud.durum(d, set);
+  if (sigdir) {
+    kameraKoy(hazirAl('ustten'));
+    sigdir = false;
+  }
   cizim.etiketler(elEtiketleri(s.eller, renkler));
   hud.oyuncular(oyuncuListesi(renkler, secenek.oturanlar(), ben, kartSayilari(s.eller, ben, s.el.length)));
 }
@@ -108,6 +111,7 @@ function planla() {
 
 function durumGeldi(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.bilesenler)) return;
+  if (!durum.bilesenler.length && d.bilesenler.length) sigdir = true;
   durum = d; // surum sunucu yeniden başlayınca sıfırlanabilir: yalnızca en son gelen geçerli
   // Perde indi (uyuyorum): masadan bir şey kalmaz; tutulanlar ve yerel sürüklemeler unutulur.
   if (d.perde && d.perde.uyuyor) {
@@ -156,7 +160,8 @@ function tutuldu(m) {
 function dokundu(m) {
   if (!m || !Array.isArray(m.idler) || !acik || !kurulum) return;
   const renk = oyuncuRengi(durum.renkler, m.by);
-  if (renk) kurulum.cizim.dokun(m.idler, renk);
+  // Yeni bir set kurulurken her parçanın aynı anda parlaması yüzleri örtüyor.
+  if (renk && !(sigdir && m.idler.length > 1)) kurulum.cizim.dokun(m.idler, renk);
 }
 function tasindi(m) {
   if (!m || typeof m.id !== 'string' || yerelKonum.has(m.id)) return;
@@ -219,7 +224,7 @@ function dilEsitle() {
 
 function setVerisi() {
   if (!setIstegi) {
-    setIstegi = fetch('/masa/setler.json?v=masa17')
+    setIstegi = fetch('/masa/setler.json?v=masa18')
       .then((r) => (r.ok ? r.json() : null))
       .then((v) => { if (v) setleriYukle(v); else setIstegi = null; })
       .catch(() => { setIstegi = null; });
@@ -228,12 +233,13 @@ function setVerisi() {
 }
 
 async function kurulumYap(kap, secenek) {
-  await setVerisi();
+  const [{ kur }] = await Promise.all([
+    import('./cizim.mjs'), setVerisi(), sanatYukle(() => { setResmiGeldi(); planla(); }),
+  ]);
   kartDiliSec(window.I18N?.lang);
   window.addEventListener('langchange', dilEsitle);
   const canvas = kap.querySelector('canvas');
   const hudKap = kap.querySelector('.masa-hud');
-  const { kur } = await import('./cizim.mjs');
   let cizim = await kur(canvas, {});
   if (cizim.yavas) {
     // Yazılım WebGL: kullanıcıya düz görünüm önerilir; kabul ederse yavaşlığı bilerek, düz kaliteyle açılır.
@@ -305,17 +311,15 @@ export async function ac(kap, secenek) {
   window.addEventListener('orientationchange', boyutDegisti);
   const tamam = await sunucuAc(bu);
   if (tamam && bu === oturum && acik) {
-    // Durum geldi: ilk açılışta ve dar ekranda masadakiler çerçevelenir; sonra kullanıcının açısı korunur.
-    if (kamIlk || dar()) kameraKoy(hazirAl('ustten'));
-    kamIlk = false;
+    sigdir = true;
     ciz();
-    kurulum.canvas.focus({ preventScroll: true });
+    if (durum.bilesenler.length) kurulum.canvas.focus({ preventScroll: true });
   }
 }
 
 // Dar ekranda yön değişince/yeniden boyutlanınca kamera üstten görünüme geri kilitlenir.
 function boyutDegisti() {
-  if (acik && dar()) kameraKoy(kam);
+  if (acik && (dar() || kam.egim === HAZIR.ustten.egim)) kameraKoy(hazirAl('ustten'));
 }
 
 // Sekmeden çıkınca: dinleme ve çizim durur, Cizim ve HUD yerinde kalır.
